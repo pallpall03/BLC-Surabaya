@@ -53,6 +53,7 @@ function baca(): Faq[] {
 function tulis(data: Faq[]) {
   try {
     window.localStorage.setItem(KUNCI, JSON.stringify(data));
+    window.dispatchEvent(new Event("faq-berubah"));
   } catch {
     // Abaikan jika penyimpanan gagal
   }

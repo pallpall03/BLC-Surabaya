@@ -50,7 +50,36 @@ function baca(): Lokasi[] {
 
   try {
     const tersimpan = localStorage.getItem(KUNCI);
-    return tersimpan ? JSON.parse(tersimpan) as Lokasi[] : dataAwal;
+    if (!tersimpan) return dataAwal;
+
+    const data: unknown = JSON.parse(tersimpan);
+    if (Array.isArray(data)) return data as Lokasi[];
+
+    if (data && typeof data === "object") {
+      const website = (data as Record<string, unknown>).website;
+      if (Array.isArray(website)) {
+        const hasil = website.flatMap((item: unknown, index: number): Lokasi[] => {
+          if (!item || typeof item !== "object") return [];
+          const lama = item as Record<string, unknown>;
+          if (typeof lama.nama !== "string") return [];
+
+          const bawaan = dataAwal.find((lokasi) => lokasi.nama === lama.nama);
+          return [{
+            id: typeof lama.id === "number" ? lama.id : Date.now() + index,
+            nama: lama.nama,
+            alamat: bawaan?.alamat ?? "",
+            kecamatan: bawaan?.kecamatan ?? "",
+            telepon: bawaan?.telepon ?? "",
+            maps: bawaan?.maps ?? "",
+            status: "aktif",
+          }];
+        });
+        localStorage.setItem(KUNCI, JSON.stringify(hasil));
+        return hasil;
+      }
+    }
+
+    return dataAwal;
   } catch {
     return dataAwal;
   }
@@ -58,6 +87,7 @@ function baca(): Lokasi[] {
 
 function tulis(data: Lokasi[]) {
   localStorage.setItem(KUNCI, JSON.stringify(data));
+  window.dispatchEvent(new Event("lokasi-berubah"));
 }
 
 export async function ambilLokasi(): Promise<Lokasi[]> {

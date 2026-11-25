@@ -13,33 +13,9 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import { ambilTim, simpanTim, type AnggotaTim } from "./data";
 
-type Anggota = {
-  id: number;
-  nama: string;
-  jabatan: string;
-  foto: string;
-  aktif: boolean;
-  urutan: number;
-};
-
-const KUNCI = "blc-tim";
 const MAKS_UKURAN = 2 * 1024 * 1024;
-
-function bacaTim(): Anggota[] {
-  if (typeof window === "undefined") return [];
-
-  try {
-    const data = localStorage.getItem(KUNCI);
-    return data ? JSON.parse(data) : [];
-  } catch {
-    return [];
-  }
-}
-
-function simpanTim(data: Anggota[]) {
-  localStorage.setItem(KUNCI, JSON.stringify(data));
-}
 
 // Mengubah foto menjadi gambar yang lebih ringan
 function kompresFoto(file: File): Promise<string> {
@@ -78,7 +54,7 @@ function kompresFoto(file: File): Promise<string> {
 }
 
 export default function HalamanTimBlc() {
-  const [daftar, setDaftar] = useState<Anggota[]>([]);
+  const [daftar, setDaftar] = useState<AnggotaTim[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [cari, setCari] = useState("");
 
@@ -92,7 +68,7 @@ export default function HalamanTimBlc() {
   const [menyimpan, setMenyimpan] = useState(false);
 
   useEffect(() => {
-    setDaftar(bacaTim());
+    setDaftar(ambilTim());
     setMemuat(false);
   }, []);
 
@@ -122,7 +98,7 @@ export default function HalamanTimBlc() {
     setModal({});
   }
 
-  function bukaUbah(a: Anggota) {
+  function bukaUbah(a: AnggotaTim) {
     setNama(a.nama);
     setJabatan(a.jabatan);
     setAktif(a.aktif);
@@ -169,7 +145,7 @@ export default function HalamanTimBlc() {
         fotoFinal = await kompresFoto(file);
       }
 
-      const anggotaBaru: Anggota = {
+      const anggotaBaru: AnggotaTim = {
         id: id ?? Date.now(),
         nama: nama.trim(),
         jabatan: jabatan.trim(),
@@ -195,7 +171,7 @@ export default function HalamanTimBlc() {
     }
   }
 
-  function handleHapus(a: Anggota) {
+  function handleHapus(a: AnggotaTim) {
     if (!window.confirm(`Hapus "${a.nama}" dari tim?`)) return;
 
     const dataBaru = daftar.filter((x) => x.id !== a.id);
@@ -203,7 +179,7 @@ export default function HalamanTimBlc() {
     setDaftar(dataBaru);
   }
 
-  function handleToggle(a: Anggota) {
+  function handleToggle(a: AnggotaTim) {
     const dataBaru = daftar.map((x) =>
       x.id === a.id ? { ...x, aktif: !x.aktif } : x
     );

@@ -1,47 +1,76 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
-import SectionWrap from "./SectionWrap";
-import { ambilInformasi, type Informasi as ItemInformasi } from "../administrator/konten/data";
-import { ambilIkon } from "@/app/administrator/konten/ikon";
+import {
+  ambilProfilBlc,
+  profilBlcAwal,
+  type ProfilBlc,
+} from "../administrator/konten/data";
 
 export default function Informasi() {
-  const [daftar, setDaftar] = useState<ItemInformasi[]>([]);
+  const [profil, setProfil] = useState<ProfilBlc>(profilBlcAwal);
 
   useEffect(() => {
-    ambilInformasi().then((data) =>
-      setDaftar(data.filter((i) => i.aktif).sort((a, b) => a.urutan - b.urutan))
-    );
+    let aktif = true;
+    const muat = () => {
+      void ambilProfilBlc().then((data) => {
+        if (aktif) setProfil(data);
+      });
+    };
+    muat();
+    window.addEventListener("konten-berubah", muat);
+    const perbarui = (event: StorageEvent) => {
+      if (event.key === "blc-konten-profil" || event.key === null) muat();
+    };
+    window.addEventListener("storage", perbarui);
+    return () => {
+      aktif = false;
+      window.removeEventListener("konten-berubah", muat);
+      window.removeEventListener("storage", perbarui);
+    };
   }, []);
 
   return (
-    <SectionWrap
-      id="informasi"
-      judul="Informasi"
-      deskripsi="Hal-hal yang perlu kamu ketahui tentang layanan BLC Surabaya."
-    >
-      {daftar.length === 0 ? (
-        <p className="text-center text-sm text-slate-400">Belum ada informasi.</p>
-      ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {daftar.map((item) => {
-            const Ikon = ambilIkon(item.ikon);
-            return (
-              <div
-                key={item.id}
-                id={`info-${item.id}`}
-                className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-100"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
-                  <Ikon size={24} />
-                </span>
-                <h3 className="mt-4 font-semibold text-slate-800">{item.judul}</h3>
-                <p className="mt-1 text-sm text-slate-500">{item.ringkas}</p>
-              </div>
-            );
-          })}
+    <section id="informasi" className="scroll-mt-20 bg-white px-4 py-20 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-12 text-center">
+          <h2 className="text-sm font-bold uppercase tracking-[0.25em] text-orange-500">Tentang Kami</h2>
+          <h3 className="mt-3 text-3xl font-extrabold text-slate-800">
+            Broadband Learning Center Surabaya
+          </h3>
+          <span className="mx-auto mt-5 block h-1 w-16 rounded-full bg-orange-500" />
         </div>
-      )}
-    </SectionWrap>
+
+        <div className="grid items-center gap-10 lg:grid-cols-2">
+          <div className="order-2 lg:order-1">
+            <p className="max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
+              {profil.deskripsi ||
+                "Broadband Learning Center adalah program Pemerintah Kota Surabaya yang menyediakan pelatihan komputer dengan Gratis yang tersebar di seluruh Kota Surabaya."}
+            </p>
+            <a
+              href="/informasi/profil"
+              className="mt-7 inline-flex rounded-md bg-orange-500 px-7 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+            >
+              Selengkapnya
+            </a>
+          </div>
+          <div className="order-1 flex justify-center lg:order-2">
+            {profil.gambar ? (
+              <img
+                src={profil.gambar}
+                alt={profil.judul}
+                className="max-h-96 w-full max-w-lg rounded-2xl object-cover"
+              />
+            ) : (
+              <img
+                src="https://blc.surabaya.go.id/asset/new2/images/svg/about.svg"
+                alt="Tentang Broadband Learning Center Surabaya"
+                className="w-full max-w-lg"
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

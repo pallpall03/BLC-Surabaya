@@ -19,11 +19,34 @@ export default function Navbar() {
     setInfoBuka(false);
   }
 
+  function alamatInformasi(slug: string) {
+    const halamanTetap: Record<string, string> = {
+      "profil-blc": "/informasi/profil",
+      "janji-layanan": "/informasi/janji-layanan",
+      "standar-layanan": "/informasi/standar-layanan",
+      belajar: "/informasi/belajar",
+      daftar: "/informasi/daftar",
+    };
+    return halamanTetap[slug] || `/informasi/${slug}`;
+  }
+
   // isi dropdown Informasi diatur dari admin
   useEffect(() => {
-    ambilInformasi().then((data) =>
-      setDaftarInfo(data.filter((i) => i.aktif).sort((a, b) => a.urutan - b.urutan))
-    );
+    const muat = () => {
+      void ambilInformasi().then((data) =>
+        setDaftarInfo(data.filter((i) => i.aktif).sort((a, b) => a.urutan - b.urutan))
+      );
+    };
+    muat();
+    window.addEventListener("konten-berubah", muat);
+    const perbarui = (event: StorageEvent) => {
+      if (event.key === "blc-konten-informasi" || event.key === null) muat();
+    };
+    window.addEventListener("storage", perbarui);
+    return () => {
+      window.removeEventListener("konten-berubah", muat);
+      window.removeEventListener("storage", perbarui);
+    };
   }, []);
 
   // tandai menu sesuai section yang sedang terlihat
@@ -53,21 +76,24 @@ export default function Navbar() {
   }, []);
 
   const kelasMenu = (id: string) =>
-    `rounded-full px-4 py-2 text-sm transition ${
+    `rounded-full px-3 py-2 text-sm font-semibold transition ${
       aktif === id
-        ? "bg-orange-50 font-semibold text-orange-600"
-        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+        ? "bg-orange-50 text-orange-600"
+        : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
     }`;
 
   return (
     <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-      <nav className="relative w-full max-w-4xl rounded-full border border-slate-200 bg-white/85 px-3 py-2 shadow-lg shadow-slate-200/60 backdrop-blur">
+      <nav className="relative w-full max-w-6xl rounded-full border border-slate-200 bg-white/90 px-3 py-2 shadow-lg shadow-slate-200/60 backdrop-blur">
         <div className="flex items-center justify-between">
-          <button onClick={() => ke("beranda")} className="flex items-center gap-2 pl-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 text-xs font-extrabold text-white">
+          <button onClick={() => ke("beranda")} className="flex items-center gap-2">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-500 text-xl font-black text-white shadow-md shadow-orange-200">
               blc
             </span>
-            <span className="font-bold tracking-tight text-slate-800">BLC Surabaya</span>
+            <span className="text-left font-bold leading-tight tracking-tight text-slate-800">
+              <span className="block text-sm text-orange-500">Broadband</span>
+              <span className="block text-sm">Learning Center</span>
+            </span>
           </button>
 
           {/* MENU DESKTOP */}
@@ -95,7 +121,10 @@ export default function Navbar() {
                           return (
                             <button
                               key={item.id}
-                              onClick={() => ke(`info-${item.id}`)}
+                              onClick={() => {
+                                setInfoBuka(false);
+                                window.location.assign(alamatInformasi(item.slug));
+                              }}
                               className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-slate-600 transition hover:bg-orange-50 hover:text-orange-600"
                             >
                               <Ikon size={16} /> {item.judul}
@@ -126,15 +155,37 @@ export default function Navbar() {
         {/* MENU HP */}
         {mobile && (
           <div className="mt-2 space-y-1 border-t border-slate-100 px-2 pb-2 pt-3 md:hidden">
-            {menuNavbar.map((m) => (
-              <button
-                key={m.label}
-                onClick={() => ke(m.id)}
-                className={`block w-full text-left ${kelasMenu(m.id)}`}
-              >
-                {m.label}
-              </button>
-            ))}
+            {menuNavbar.map((m) =>
+              m.anak ? (
+                <div key={m.label}>
+                  <button
+                    onClick={() => ke(m.id)}
+                    className={`block w-full text-left ${kelasMenu(m.id)}`}
+                  >
+                    {m.label}
+                  </button>
+                  <div className="ml-3 border-l border-slate-100 pl-3">
+                    {daftarInfo.map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => window.location.assign(alamatInformasi(item.slug))}
+                        className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-orange-50"
+                      >
+                        {item.judul}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <button
+                  key={m.label}
+                  onClick={() => ke(m.id)}
+                  className={`block w-full text-left ${kelasMenu(m.id)}`}
+                >
+                  {m.label}
+                </button>
+              )
+            )}
           </div>
         )}
       </nav>

@@ -1,24 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Home, Info, Pencil, Phone, Plus, Save, Trash2, X } from "lucide-react";
+import { Building2, CheckCircle2, Home, ImagePlus, Info, Pencil, Phone, Plus, Save, Trash2, X } from "lucide-react";
 import {
   ambilBeranda,
   ambilInformasi,
   ambilKontak,
+  ambilProfilBlc,
   berandaAwal,
+  profilBlcAwal,
   hapusInformasi,
   kontakAwal,
   simpanBeranda,
   simpanInformasi,
   simpanKontak,
+  simpanProfilBlc,
   type Beranda,
   type Informasi,
   type Kontak,
+  type ProfilBlc,
 } from "./data";
 import { ambilIkon, daftarIkon } from "./ikon";
 
-type Bagian = "beranda" | "informasi" | "kontak";
+type Bagian = "beranda" | "profil" | "informasi" | "kontak";
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-100";
@@ -28,6 +32,7 @@ export default function HalamanKonten() {
   const [bagian, setBagian] = useState<Bagian>("beranda");
   const [beranda, setBeranda] = useState<Beranda>(berandaAwal);
   const [kontak, setKontak] = useState<Kontak>(kontakAwal);
+  const [profil, setProfil] = useState<ProfilBlc>(profilBlcAwal);
   const [daftar, setDaftar] = useState<Informasi[]>([]);
   const [memuat, setMemuat] = useState<boolean>(true);
   const [menyimpan, setMenyimpan] = useState<boolean>(false);
@@ -38,17 +43,20 @@ export default function HalamanKonten() {
   const [modal, setModal] = useState<{ id?: number } | null>(null);
   const [judul, setJudul] = useState("");
   const [ringkas, setRingkas] = useState("");
+  const [konten, setKonten] = useState("");
+  const [slug, setSlug] = useState("");
   const [ikon, setIkon] = useState("Info");
   const [urutan, setUrutan] = useState<number>(1);
   const [aktif, setAktif] = useState<boolean>(true);
   const [galatModal, setGalatModal] = useState("");
 
   useEffect(() => {
-    Promise.all([ambilBeranda(), ambilInformasi(), ambilKontak()])
-      .then(([b, i, k]) => {
+    Promise.all([ambilBeranda(), ambilInformasi(), ambilKontak(), ambilProfilBlc()])
+      .then(([b, i, k, p]) => {
         setBeranda(b);
         setDaftar(i);
         setKontak(k);
+        setProfil(p);
       })
       .finally(() => setMemuat(false));
   }, []);
@@ -101,6 +109,65 @@ export default function HalamanKonten() {
     kabari("Konten beranda berhasil disimpan.");
   }
 
+  // ---------- PROFIL BLC ----------
+  async function handlePilihGambarProfil(file: File | null) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setGalat("File harus berupa gambar.");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setGalat("Ukuran gambar maksimal 3 MB.");
+      return;
+    }
+
+    setGalat("");
+    setMenyimpan(true);
+    try {
+      const hasil = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const gambar = new Image();
+          gambar.onload = () => {
+            const canvas = document.createElement("canvas");
+            const rasio = Math.min(1, 1200 / gambar.width, 800 / gambar.height);
+            canvas.width = Math.round(gambar.width * rasio);
+            canvas.height = Math.round(gambar.height * rasio);
+            const context = canvas.getContext("2d");
+            if (!context) return reject(new Error("Gagal memproses gambar."));
+            context.drawImage(gambar, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+          };
+          gambar.onerror = () => reject(new Error("Gambar tidak dapat dibaca."));
+          gambar.src = reader.result as string;
+        };
+        reader.onerror = () => reject(new Error("Gagal membaca gambar."));
+        reader.readAsDataURL(file);
+      });
+      setProfil((lama) => ({ ...lama, gambar: hasil }));
+    } catch {
+      setGalat("Gagal memproses gambar. Gunakan file JPG, PNG, atau WEBP yang lebih kecil.");
+    } finally {
+      setMenyimpan(false);
+    }
+  }
+
+  async function handleSimpanProfil() {
+    if (!profil.judul.trim()) return setGalat("Judul profil wajib diisi.");
+    if (!profil.deskripsi.trim()) return setGalat("Deskripsi profil wajib diisi.");
+    setGalat("");
+    setMenyimpan(true);
+    await simpanProfilBlc({
+      ...profil,
+      judul: profil.judul.trim(),
+      deskripsi: profil.deskripsi.trim(),
+      visi: profil.visi.trim(),
+      misi: profil.misi.trim(),
+    });
+    setMenyimpan(false);
+    kabari("Profil BLC berhasil disimpan.");
+  }
+
   // ---------- KONTAK ----------
   async function handleSimpanKontak() {
     if (!kontak.alamat.trim() && !kontak.telepon.trim() && !kontak.email.trim()) {
@@ -117,6 +184,8 @@ export default function HalamanKonten() {
   function bukaTambah() {
     setJudul("");
     setRingkas("");
+    setKonten("");
+    setSlug("");
     setIkon("Info");
     setUrutan(daftar.length + 1);
     setAktif(true);
@@ -127,6 +196,8 @@ export default function HalamanKonten() {
   function bukaUbah(i: Informasi) {
     setJudul(i.judul);
     setRingkas(i.ringkas);
+    setKonten(i.konten || "");
+    setSlug(i.slug || "");
     setIkon(i.ikon);
     setUrutan(i.urutan);
     setAktif(i.aktif);
@@ -138,7 +209,10 @@ export default function HalamanKonten() {
     const id = modal?.id;
     if (!judul.trim() || !ringkas.trim()) return setGalatModal("Judul dan ringkasan wajib diisi.");
 
-    const hasil = await simpanInformasi({ judul: judul.trim(), ringkas: ringkas.trim(), ikon, urutan, aktif }, id);
+    const hasil = await simpanInformasi(
+      { judul: judul.trim(), ringkas: ringkas.trim(), konten: konten.trim(), slug: slug.trim() || undefined, ikon, urutan, aktif },
+      id
+    );
     setDaftar((lama) => (id ? lama.map((i) => (i.id === id ? hasil : i)) : [...lama, hasil]));
     setModal(null);
   }
@@ -180,6 +254,7 @@ export default function HalamanKonten() {
         <div className="flex gap-2 overflow-x-auto border-b border-slate-100 px-6 pt-4">
           {[
             { kode: "beranda" as const, label: "Beranda", ikon: Home },
+            { kode: "profil" as const, label: "Profil BLC", ikon: Building2 },
             { kode: "informasi" as const, label: "Informasi", ikon: Info },
             { kode: "kontak" as const, label: "Kontak", ikon: Phone },
           ].map((b) => {
@@ -296,6 +371,152 @@ export default function HalamanKonten() {
 
             {galat && <p className="text-sm text-red-600">{galat}</p>}
             <div className="flex justify-end border-t border-slate-100 pt-4">{tombolSimpan(handleSimpanBeranda)}</div>
+          </div>
+        ) : bagian === "profil" ? (
+          <div className="grid gap-6 p-6 lg:grid-cols-[1fr_320px]">
+            <div className="space-y-5">
+              <div>
+                <h3 className="text-lg font-semibold text-slate-800">Profil BLC</h3>
+                <p className="text-sm text-slate-400">Konten yang tampil pada section Profil landing page.</p>
+              </div>
+
+              <div>
+                <label className={labelClass}>Judul Profil</label>
+                <input
+                  value={profil.judul}
+                  onChange={(e) => setProfil((lama) => ({ ...lama, judul: e.target.value }))}
+                  className={inputClass}
+                  placeholder="Profil BLC Surabaya"
+                />
+              </div>
+
+              <div>
+                <label className={labelClass}>Deskripsi BLC</label>
+                <textarea
+                  value={profil.deskripsi}
+                  onChange={(e) => setProfil((lama) => ({ ...lama, deskripsi: e.target.value }))}
+                  rows={5}
+                  className={inputClass}
+                  placeholder="Tuliskan deskripsi mengenai BLC Surabaya..."
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Visi</label>
+                  <textarea
+                    value={profil.visi}
+                    onChange={(e) => setProfil((lama) => ({ ...lama, visi: e.target.value }))}
+                    rows={5}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Misi</label>
+                  <textarea
+                    value={profil.misi}
+                    onChange={(e) => setProfil((lama) => ({ ...lama, misi: e.target.value }))}
+                    rows={5}
+                    className={inputClass}
+                    placeholder="Satu misi per baris"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className={labelClass}>Tujuan BLC</label>
+                <textarea
+                  value={profil.tujuan}
+                  onChange={(e) => setProfil((lama) => ({ ...lama, tujuan: e.target.value }))}
+                  rows={8}
+                  className={inputClass}
+                  placeholder="Satu tujuan per paragraf"
+                />
+                <p className="mt-1 text-xs text-slate-400">
+                  Pisahkan tujuan dengan satu baris kosong untuk menampilkan daftar terpisah.
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className={labelClass}>Gambar Misi</label>
+                  <input
+                    value={profil.gambarMisi}
+                    onChange={(e) => setProfil((lama) => ({ ...lama, gambarMisi: e.target.value }))}
+                    className={inputClass}
+                    placeholder="URL gambar misi"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Gambar Tujuan 1</label>
+                  <input
+                    value={profil.gambarTujuan[0] || ""}
+                    onChange={(e) =>
+                      setProfil((lama) => ({
+                        ...lama,
+                        gambarTujuan: [e.target.value, lama.gambarTujuan[1] || ""],
+                      }))
+                    }
+                    className={inputClass}
+                    placeholder="URL gambar tujuan"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Gambar Tujuan 2</label>
+                  <input
+                    value={profil.gambarTujuan[1] || ""}
+                    onChange={(e) =>
+                      setProfil((lama) => ({
+                        ...lama,
+                        gambarTujuan: [lama.gambarTujuan[0] || "", e.target.value],
+                      }))
+                    }
+                    className={inputClass}
+                    placeholder="URL gambar tujuan"
+                  />
+                </div>
+              </div>
+
+              {galat && <p className="text-sm text-red-600">{galat}</p>}
+            </div>
+
+            <div>
+              <label className={labelClass}>Gambar Profil</label>
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                {profil.gambar ? (
+                  <img src={profil.gambar} alt="Preview profil BLC" className="aspect-[4/3] w-full object-cover" />
+                ) : (
+                  <div className="flex aspect-[4/3] flex-col items-center justify-center text-slate-400">
+                    <Building2 size={44} />
+                    <span className="mt-2 text-xs">Belum ada gambar</span>
+                  </div>
+                )}
+              </div>
+              <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-medium text-violet-700 transition hover:bg-violet-100">
+                <ImagePlus size={17} />
+                {profil.gambar ? "Ganti Gambar" : "Upload Gambar"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => void handlePilihGambarProfil(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              {profil.gambar && (
+                <button
+                  type="button"
+                  onClick={() => setProfil((lama) => ({ ...lama, gambar: "" }))}
+                  className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-500 transition hover:bg-slate-50"
+                >
+                  Hapus Gambar
+                </button>
+              )}
+              <p className="mt-3 text-xs leading-5 text-slate-400">JPG, PNG, atau WEBP. Maksimal 3 MB.</p>
+            </div>
+
+            <div className="flex justify-end border-t border-slate-100 pt-4 lg:col-span-2">
+              {tombolSimpan(handleSimpanProfil)}
+            </div>
           </div>
         ) : bagian === "informasi" ? (
           <>
@@ -450,6 +671,28 @@ export default function HalamanKonten() {
                   className={inputClass}
                 />
                 <p className="mt-1 text-right text-xs text-slate-400">{ringkas.length}/160</p>
+              </div>
+              <div>
+                <label className={labelClass}>Isi Halaman</label>
+                <textarea
+                  value={konten}
+                  onChange={(e) => setKonten(e.target.value)}
+                  rows={6}
+                  className={inputClass}
+                  placeholder="Konten yang tampil setelah menu diklik..."
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Alamat Halaman</label>
+                <input
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  className={inputClass}
+                  placeholder="contoh: janji-layanan"
+                />
+                <p className="mt-1 text-xs text-slate-400">
+                  Kosongkan untuk dibuat otomatis dari judul.
+                </p>
               </div>
               <div>
                 <label className={labelClass}>Urutan</label>

@@ -9,7 +9,23 @@ export default function Kontak() {
   const [k, setK] = useState<DataKontak>(kontakAwal);
 
   useEffect(() => {
-    ambilKontak().then(setK);
+    let aktif = true;
+    const muat = () => {
+      void ambilKontak().then((data) => {
+        if (aktif) setK(data);
+      });
+    };
+    const perbarui = (event: StorageEvent) => {
+      if (event.key === "blc-konten-kontak" || event.key === null) muat();
+    };
+    muat();
+    window.addEventListener("storage", perbarui);
+    window.addEventListener("konten-berubah", muat);
+    return () => {
+      aktif = false;
+      window.removeEventListener("storage", perbarui);
+      window.removeEventListener("konten-berubah", muat);
+    };
   }, []);
 
   const daftar = [

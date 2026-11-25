@@ -15,7 +15,23 @@ export default function BukuTamu() {
   const [sukses, setSukses] = useState<boolean>(false);
 
   useEffect(() => {
-    ambilBukuTamu().then(setDaftar);
+    let aktif = true;
+    const muat = () => {
+      void ambilBukuTamu().then((data) => {
+        if (aktif) setDaftar(data);
+      });
+    };
+    const perbarui = (event: StorageEvent) => {
+      if (event.key === "blc-buku-tamu" || event.key === null) muat();
+    };
+    muat();
+    window.addEventListener("storage", perbarui);
+    window.addEventListener("buku-tamu-berubah", muat);
+    return () => {
+      aktif = false;
+      window.removeEventListener("storage", perbarui);
+      window.removeEventListener("buku-tamu-berubah", muat);
+    };
   }, []);
 
   function ubah(kolom: keyof typeof kosong, nilai: string) {

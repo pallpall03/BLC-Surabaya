@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
-import SectionWrap from "./SectionWrap";
 import { ambilArtikelLanding, ambilKategori, type Artikel, type Kategori } from "../administrator/artikel/data";
 
 const KUNCI_DATA_ARTIKEL = "blc-data-artikel";
@@ -37,21 +36,23 @@ export default function ArtikelTerbaru() {
   }, []);
 
   return (
-    <SectionWrap
-      id="artikel"
-      judul="Artikel Terbaru"
-      deskripsi="Berita, informasi, dan kegiatan terbaru dari BLC Surabaya."
-    >
+    <section id="artikel" className="scroll-mt-20 bg-slate-50 px-4 py-20 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+      <div className="mb-10">
+        <p className="text-sm font-bold uppercase tracking-[0.25em] text-orange-500">Artikel</p>
+        <h2 className="mt-2 text-3xl font-extrabold text-slate-800">Artikel Terbaru</h2>
+        <p className="mt-3 max-w-2xl text-slate-500">Ikuti artikel seputar Surabaya terkini, kegiatan BLC, dan tips & trik penggunaan teknologi informasi.</p>
+      </div>
       {galat ? (
         <p role="alert" className="text-center text-sm text-red-600">{galat}</p>
       ) : artikel.length === 0 ? (
         <p className="text-center text-sm text-slate-400">Belum ada artikel yang dipublikasikan.</p>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {artikel.map((item) => (
-            <article key={item.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-100">
+            <article key={item.id} className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
               {item.foto ? (
-                <img src={item.foto} alt="" className="h-48 w-full object-cover" />
+                <img src={item.foto} alt="" className="h-52 w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
               ) : (
                 <div className="flex h-48 items-center justify-center bg-gradient-to-br from-orange-50 to-violet-50 text-orange-500">
                   <span className="text-4xl font-bold">BLC</span>
@@ -73,6 +74,7 @@ export default function ArtikelTerbaru() {
           ))}
         </div>
       )}
-    </SectionWrap>
+      </div>
+    </section>
   );
 }

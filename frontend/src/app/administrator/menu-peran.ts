@@ -41,6 +41,7 @@ export const konfigAdministrator: KonfigPeran = {
       ikon: Database,
       anak: [
         { label: "Artikel", href: `${ADMIN}/artikel`, ikon: Newspaper },
+        { label: "Konten Website", href: `${ADMIN}/konten`, ikon: Database },
         { label: "Foto Slider", href: `${ADMIN}/slider`, ikon: Images },
         { label: "Lokasi BLC", href: `${ADMIN}/lokasi`, ikon: MapPin },
         { label: "Kategori Artikel", href: `${ADMIN}/artikel`, ikon: Tag },

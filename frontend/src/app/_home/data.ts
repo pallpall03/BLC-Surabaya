@@ -21,7 +21,7 @@ export type MenuNavbar = {
 };
 
 export const daftarInformasi: ItemInformasi[] = [
-  { id: "tentang-kami", judul: "Tentang Kami", ringkas: "Mengenal Broadband Learning Center Surabaya dan misinya.", ikon: Users },
+  { id: "profil-blc", judul: "Profil BLC", ringkas: "Kenali profil Broadband Learning Center Surabaya.", ikon: Users },
   { id: "janji-layanan", judul: "Janji Layanan", ringkas: "Komitmen kami dalam melayani warga.", ikon: HandHeart },
   { id: "standar-layanan", judul: "Standar Layanan", ringkas: "Ketentuan dan standar layanan yang berlaku.", ikon: BadgeCheck },
   { id: "belajar", judul: "Belajar", ringkas: "Kelas dan pelatihan yang tersedia di BLC.", ikon: GraduationCap },
@@ -32,13 +32,20 @@ export const menuNavbar: MenuNavbar[] = [
   { label: "Beranda", id: "beranda" },
   { label: "Informasi", id: "informasi", anak: true },
   { label: "Artikel", id: "artikel" },
-  { label: "FAQ", id: "faq" },
   { label: "Lokasi", id: "lokasi" },
   { label: "Buku Tamu", id: "buku-tamu" },
   { label: "Kontak", id: "kontak" },
 ];
 
-export const idSection = ["beranda", "informasi", "artikel", "faq", "lokasi", "buku-tamu", "kontak"];
+export const idSection = [
+  "beranda",
+  "informasi",
+  "artikel",
+  "lokasi",
+  "testimoni",
+  "buku-tamu",
+  "kontak",
+];
 
 export const statistik = [
   { angka: "12+", label: "Lokasi BLC" },

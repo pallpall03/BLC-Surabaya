@@ -27,3 +27,70 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@keyframes profile-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes profile-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes profile-pulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+.profile-enter {
+  animation: profile-enter 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.profile-enter-delay-1 {
+  animation-delay: 100ms;
+}
+
+.profile-enter-delay-2 {
+  animation-delay: 180ms;
+}
+
+.profile-enter-delay-3 {
+  animation-delay: 260ms;
+}
+
+.profile-float {
+  animation: profile-float 5s ease-in-out infinite;
+}
+
+.profile-pulse {
+  animation: profile-pulse 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-enter,
+  .profile-enter-delay-1,
+  .profile-enter-delay-2,
+  .profile-enter-delay-3,
+  .profile-float,
+  .profile-pulse {
+    animation: none;
+  }
+}
+
