@@ -15,23 +15,9 @@ export default function BukuTamu() {
   const [sukses, setSukses] = useState<boolean>(false);
 
   useEffect(() => {
-    let aktif = true;
-    const muat = () => {
-      void ambilBukuTamu().then((data) => {
-        if (aktif) setDaftar(data);
-      });
-    };
-    const perbarui = (event: StorageEvent) => {
-      if (event.key === "blc-buku-tamu" || event.key === null) muat();
-    };
-    muat();
-    window.addEventListener("storage", perbarui);
-    window.addEventListener("buku-tamu-berubah", muat);
-    return () => {
-      aktif = false;
-      window.removeEventListener("storage", perbarui);
-      window.removeEventListener("buku-tamu-berubah", muat);
-    };
+    ambilBukuTamu()
+      .then((data) => setDaftar(Array.isArray(data) ? data : []))
+      .catch(() => setDaftar([]));
   }, []);
 
   function ubah(kolom: keyof typeof kosong, nilai: string) {
@@ -114,7 +100,7 @@ export default function BukuTamu() {
         </div>
 
         <div className="max-h-[480px] space-y-3 overflow-y-auto pr-1">
-          {daftar.length === 0 ? (
+          {(!Array.isArray(daftar) || daftar.length === 0) ? (
             <p className="py-8 text-center text-sm text-slate-400">Belum ada pesan.</p>
           ) : (
             daftar.map((p) => (

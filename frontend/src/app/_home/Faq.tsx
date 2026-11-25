@@ -9,23 +9,15 @@ export default function Faq() {
   const [daftar, setDaftar] = useState<ItemFaq[]>([]);
 
   useEffect(() => {
-    let aktif = true;
-    const muat = () => {
-      void ambilFaq().then((data) => {
-        if (aktif) setDaftar(data.filter((f) => f.aktif).sort((a, b) => a.urutan - b.urutan));
-      });
-    };
-    const perbarui = (event: StorageEvent) => {
-      if (event.key === "blc-faq" || event.key === null) muat();
-    };
-    muat();
-    window.addEventListener("storage", perbarui);
-    window.addEventListener("faq-berubah", muat);
-    return () => {
-      aktif = false;
-      window.removeEventListener("storage", perbarui);
-      window.removeEventListener("faq-berubah", muat);
-    };
+    ambilFaq()
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setDaftar(data.filter((f) => f.aktif).sort((a, b) => a.urutan - b.urutan));
+        } else {
+          setDaftar([]);
+        }
+      })
+      .catch(() => setDaftar([]));
   }, []);
 
   return (

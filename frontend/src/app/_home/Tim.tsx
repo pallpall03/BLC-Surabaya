@@ -2,20 +2,23 @@
 
 import { useEffect, useState } from "react";
 import SectionWrap from "./SectionWrap";
-import { ambilTim, type AnggotaTim } from "../administrator/tim_blc/data";
+import { ambilTimBlc, type TimBlc } from "../administrator/tim_blc/data";
 
 export default function Tim() {
-  const [daftar, setDaftar] = useState<AnggotaTim[]>([]);
+  const [daftar, setDaftar] = useState<TimBlc[]>([]);
 
   useEffect(() => {
     let aktif = true;
-    const muat = () => {
-      if (aktif) {
-        setDaftar(ambilTim().filter((anggota) => anggota.aktif).sort((a, b) => a.urutan - b.urutan));
+    const muat = async () => {
+      try {
+        const data = await ambilTimBlc();
+        if (aktif) setDaftar(data.filter((anggota) => !anggota.is_delete));
+      } catch (error) {
+        console.error("Gagal memuat tim BLC:", error);
       }
     };
     const perbarui = (event: StorageEvent) => {
-      if (event.key === "blc-tim" || event.key === null) muat();
+      if (event.key === "blc-tim-admin" || event.key === null) muat();
     };
 
     muat();
@@ -35,16 +38,16 @@ export default function Tim() {
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {daftar.map((anggota) => (
           <article key={anggota.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-center shadow-sm">
-            {anggota.foto ? (
-              <img src={anggota.foto} alt={anggota.nama} className="h-52 w-full object-cover" />
+            {anggota.avatar?.startsWith("data:") || anggota.avatar?.startsWith("http") ? (
+              <img src={anggota.avatar} alt={anggota.nama_lengkap} className="h-52 w-full object-cover" />
             ) : (
               <div className="flex h-52 items-center justify-center bg-orange-50 text-5xl font-bold text-orange-300">
-                {anggota.nama.charAt(0).toUpperCase()}
+                {anggota.nama_lengkap.charAt(0).toUpperCase()}
               </div>
             )}
             <div className="p-4">
-              <h3 className="font-semibold text-slate-800">{anggota.nama}</h3>
-              <p className="mt-1 text-sm text-slate-500">{anggota.jabatan}</p>
+              <h3 className="font-semibold text-slate-800">{anggota.nama_lengkap}</h3>
+              <p className="mt-1 text-sm capitalize text-slate-500">{anggota.role}</p>
             </div>
           </article>
         ))}

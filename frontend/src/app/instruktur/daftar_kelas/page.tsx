@@ -114,7 +114,18 @@ export default function DaftarKelasPage() {
 
   const jumlah = (f: Filter) => (f === "Semua" ? kelas.length : kelas.filter((k) => k.status === f).length);
 
-<<<<<<< HEAD
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-orange-50/60 px-4 py-8 sm:px-8">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex items-center justify-center h-64">
+            <div className="animate-spin rounded-full h-12 w-12 border-4 border-orange-500 border-t-transparent" />
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   const statistik: { kunci: Filter; label: string; icon: LucideIcon; warna: string; aktif: string }[] = [
     { kunci: "Semua", label: "Semua kelas", icon: CalendarDays, warna: "bg-light-primary text-primary", aktif: "border-primary" },
     { kunci: "Aktif", label: "Kelas aktif", icon: Activity, warna: "bg-light-success text-success", aktif: "border-success" },
@@ -134,30 +145,6 @@ export default function DaftarKelasPage() {
           <div className="card-toolbar">
             {/* TODO: ganti dengan ekspor PDF dari backend jika perlu */}
             <button type="button" onClick={() => window.print()} className="btn btn-sm btn-light-primary d-inline-flex align-items-center gap-2">
-=======
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-orange-50/60 px-4 py-8 sm:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="flex items-center justify-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-orange-500 border-t-transparent" />
-          </div>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className="min-h-screen bg-orange-50/60 px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <HeaderHalaman icon={CalendarDays} judul="Daftar kelas" deskripsi="Lihat jadwal kelas aktif dan kelola semua kelas." />
-
-        <section className={`${kartu} mb-6`}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 font-semibold text-slate-900"><Clock size={20} className="text-orange-500" /> Jadwal kelas aktif</h2>
-            <button type="button" onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl border border-orange-200 px-4 py-2 text-sm font-medium text-orange-700 hover:bg-orange-50">
->>>>>>> 76d4f7dd648545a996f558989eb874d401051596
               <Printer size={16} /> Cetak jadwal
             </button>
           </div>

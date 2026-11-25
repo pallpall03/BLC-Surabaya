@@ -56,10 +56,8 @@ export default function LayoutAdministrator({ children }: { children: ReactNode 
 
   return (
     <AuthGuard role="superadmin">
-      {/* urutan penting: plugins.bundle.css dulu, baru style.bundle.css */}
       {/* eslint-disable-next-line @next/next/no-css-tags */}
       <link rel="stylesheet" href="/metronic/assets/plugins/global/plugins.bundle.css" precedence="default" />
-      {/* eslint-disable-next-line @next/next/no-css-tags */}
       <link rel="stylesheet" href="/metronic/assets/css/style.bundle.css" precedence="default" />
       <PanelShell konfig={konfig}>{children}</PanelShell>
     </AuthGuard>

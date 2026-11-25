@@ -62,11 +62,6 @@ export default function PesertaKelasPage() {
     return tersedia.filter((p) => (!q || p.nama.toLowerCase().includes(q) || p.nik.includes(q)) && (!area || p.blc === area));
   }, [tersedia, cari, area]);
 
-<<<<<<< HEAD
-  if (!kelas) {
-    return <div className="card"><div className="card-body text-center text-gray-600 py-15">Kelas tidak ditemukan.</div></div>;
-  }
-=======
   if (loading) {
     return (
       <main className="min-h-screen bg-orange-50/60 px-4 py-8 sm:px-8">
@@ -80,7 +75,6 @@ export default function PesertaKelasPage() {
   }
 
   if (!kelas) return <main className="p-10 text-center text-slate-600">Kelas tidak ditemukan.</main>;
->>>>>>> 76d4f7dd648545a996f558989eb874d401051596
 
   const semua = tampil.length > 0 && tampil.every((p) => dipilih.includes(p.id));
   const toggle = (pid: number) => setDipilih((d) => (d.includes(pid) ? d.filter((x) => x !== pid) : [...d, pid]));

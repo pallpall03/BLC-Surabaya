@@ -2,71 +2,91 @@
 
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
-import { ambilLokasi, type Lokasi as DataLokasi } from "../administrator/lokasi/data";
+import SectionWrap from "./SectionWrap";
+import {
+  ambilLokasi,
+  buatLinkGoogleMaps,
+  type Lokasi as LokasiType,
+} from "../administrator/lokasi/data";
 
 export default function Lokasi() {
-  const [daftar, setDaftar] = useState<DataLokasi[]>([]);
+  const [daftar, setDaftar] = useState<LokasiType[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let aktif = true;
-    const muat = () => {
-      void ambilLokasi().then((data) => {
-        if (aktif) setDaftar(data.filter((lokasi) => lokasi.status === "aktif"));
+    ambilLokasi()
+      .then((data) => {
+        const list = Array.isArray(data) ? data.filter((item) => item.aktif) : [];
+        setDaftar(list);
+      })
+      .catch((err) => {
+        console.error("Gagal memuat lokasi di halaman utama:", err);
+        setDaftar([]);
+      })
+      .finally(() => {
+        setLoading(false);
       });
-    };
-    const perbarui = (event: StorageEvent) => {
-      if (event.key === "blc-lokasi" || event.key === null) muat();
-    };
-
-    muat();
-    window.addEventListener("storage", perbarui);
-    window.addEventListener("lokasi-berubah", muat);
-    return () => {
-      aktif = false;
-      window.removeEventListener("storage", perbarui);
-      window.removeEventListener("lokasi-berubah", muat);
-    };
   }, []);
 
+  const daftarLokasi = Array.isArray(daftar) ? daftar : [];
+
   return (
-    <section id="lokasi" className="scroll-mt-20 overflow-hidden bg-white px-4 py-20 sm:px-6">
-      <div className="mx-auto max-w-6xl">
-      <div className="mb-10 text-center">
-        <h2 className="text-3xl font-extrabold text-slate-800">LOKASI</h2>
-        <p className="mx-auto mt-3 max-w-2xl text-slate-500">Letak BLC sudah tersebar di beberapa titik daerah Kota Surabaya agar dapat dinikmati masyarakat luas.</p>
-        <span className="mx-auto mt-5 block h-1 w-16 rounded-full bg-orange-500" />
-      </div>
+    <SectionWrap
+      id="lokasi"
+      judul="Lokasi BLC"
+      deskripsi="Pilih BLC terdekat dari tempat tinggalmu."
+    >
+      {loading ? (
+        <p className="text-center text-sm text-slate-400">Memuat data lokasi...</p>
+      ) : (
+        <>
+          {daftarLokasi.length === 0 ? (
+            <p className="text-center text-sm text-slate-400">Belum ada lokasi.</p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {daftarLokasi.map((l) => {
+                const linkMaps =
+                  buatLinkGoogleMaps(l.latitude, l.longitude) ||
+                  `https://www.google.com/maps/search/${encodeURIComponent(
+                    (l.nama_blc || "") + " Surabaya"
+                  )}`;
 
-      <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.25fr]">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[
-            "Surabaya Timur",
-            "Surabaya Selatan",
-            "Surabaya Barat",
-            "Surabaya Utara",
-          ].map((wilayah) => (
-            <div key={wilayah} className="rounded-lg border border-slate-200 bg-white p-5 text-center font-bold text-slate-700 shadow-sm">
-              <MapPin className="mx-auto mb-2 text-orange-500" size={20} />
-              {wilayah}
+                return (
+                  <a
+                    key={l.id}
+                    href={linkMaps}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-orange-300 hover:shadow-md"
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600">
+                      <MapPin size={20} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-slate-800">
+                        {l.nama_blc}
+                      </p>
+                      <p className="truncate text-xs text-slate-400">
+                        {l.alamat ? l.alamat : "Buka di Google Maps"}
+                      </p>
+                    </div>
+                  </a>
+                );
+              })}
             </div>
-          ))}
-        </div>
-        <img
-          src="https://blc.surabaya.go.id/asset/new2/images/wilayahsby.png"
-          alt="Peta lokasi BLC Surabaya"
-          className="mx-auto w-full max-w-xl"
-        />
-      </div>
-
-      <div className="mt-8 text-center">
-        <a href="/lokasi" className="inline-flex rounded-md bg-orange-500 px-7 py-3 text-sm font-bold text-white transition hover:bg-orange-600">
-          SELENGKAPNYA
-        </a>
-      </div>
-      {daftar.length === 0 ? (
-        null
-      ) : null}
-      </div>
-    </section>
+          )}
+          <img
+            src="https://blc.surabaya.go.id/asset/new2/images/wilayahsby.png"
+            alt="Peta lokasi BLC Surabaya"
+            className="mx-auto mt-8 w-full max-w-xl"
+          />
+          <div className="mt-8 text-center">
+            <a href="/lokasi" className="inline-flex rounded-md bg-orange-500 px-7 py-3 text-sm font-bold text-white transition hover:bg-orange-600">
+              SELENGKAPNYA
+            </a>
+          </div>
+        </>
+      )}
+    </SectionWrap>
   );
 }

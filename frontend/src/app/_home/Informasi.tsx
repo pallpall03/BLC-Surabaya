@@ -13,15 +13,20 @@ export default function Informasi() {
   useEffect(() => {
     let aktif = true;
     const muat = () => {
-      void ambilProfilBlc().then((data) => {
-        if (aktif) setProfil(data);
-      });
+      void ambilProfilBlc()
+        .then((data) => {
+          if (aktif) setProfil(data);
+        })
+        .catch((error) => {
+          console.error("Gagal memuat profil BLC:", error);
+        });
     };
-    muat();
-    window.addEventListener("konten-berubah", muat);
     const perbarui = (event: StorageEvent) => {
       if (event.key === "blc-konten-profil" || event.key === null) muat();
     };
+
+    muat();
+    window.addEventListener("konten-berubah", muat);
     window.addEventListener("storage", perbarui);
     return () => {
       aktif = false;

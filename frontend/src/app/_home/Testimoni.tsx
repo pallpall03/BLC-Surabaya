@@ -8,13 +8,22 @@ export default function Testimoni() {
 
   useEffect(() => {
     let aktif = true;
-    const muat = () => {
-      if (aktif) {
-        setDaftar(
-          ambilTestimoni()
-            .filter((item) => item.status === "aktif")
-            .sort((a, b) => new Date(b.modifiedAt).getTime() - new Date(a.modifiedAt).getTime())
-        );
+    const muat = async () => {
+      try {
+        const data = await ambilTestimoni();
+        if (aktif) {
+          setDaftar(
+            data
+              .filter((item) => item.status === "aktif")
+              .sort(
+                (a, b) =>
+                  new Date(b.updatedAt ?? b.createdAt ?? 0).getTime() -
+                  new Date(a.updatedAt ?? a.createdAt ?? 0).getTime()
+              )
+          );
+        }
+      } catch (error) {
+        console.error("Gagal memuat testimoni:", error);
       }
     };
     const perbarui = (event: StorageEvent) => {

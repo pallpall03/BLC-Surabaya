@@ -21,11 +21,6 @@ export default function UbahKelasPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-<<<<<<< HEAD
-  if (!kelas) {
-    return <div className="card"><div className="card-body text-center text-gray-600 py-15">Kelas tidak ditemukan.</div></div>;
-  }
-=======
   // Fetch data
   useEffect(() => {
     const fetchData = async () => {
@@ -47,7 +42,6 @@ export default function UbahKelasPage() {
     };
     fetchData();
   }, [kelasId]);
->>>>>>> 76d4f7dd648545a996f558989eb874d401051596
 
   const lain = kelasList.filter((k) => k.id !== kelasId);
   const bentrok = cariBentrok(lain, nilai.sesi, nilai.hari);
