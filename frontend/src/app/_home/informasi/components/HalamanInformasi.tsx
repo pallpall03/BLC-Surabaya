@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
   ambilInformasi,
@@ -52,13 +53,13 @@ export default function HalamanInformasi({
     <div className="min-h-screen bg-white text-slate-700">
       <main className="px-4 pb-16 pt-10 sm:px-6 sm:pt-12">
         <div className="mx-auto max-w-5xl">
-          <a
+          <Link
             href="/"
             className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-orange-600"
           >
             <ArrowLeft size={17} />
             Kembali ke Beranda
-          </a>
+          </Link>
 
           {memuat ? (
             <p className="py-20 text-center text-sm text-slate-400">

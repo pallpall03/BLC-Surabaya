@@ -101,7 +101,7 @@ export default function UbahKelasPage() {
       </div>
 
       <FormKelas nilai={nilai} onChange={(n) => { setError(""); setNilai(n); }} onSubmit={simpan}
-        bentrok={bentrok} error={error} kembali="/instruktur/daftar_kelas" />
+        saving={saving} bentrok={bentrok} error={error} kembali="/instruktur/daftar_kelas" />
     </>
   );
 }

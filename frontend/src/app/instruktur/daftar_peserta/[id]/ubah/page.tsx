@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Card, Field, inp, PopupSukses } from "../../components/elemenform";
 import FormPassword from "../../components/formpassword";
-import { getPeserta, updatePeserta, validasiPeserta, getPesertaOpsi, type PesertaDetail, type PesertaOpsi } from "@/lib/api";
+import { getPeserta, updatePeserta, type PesertaDetail } from "@/lib/api";
 
 type Nilai = {
   nik: string; nama: string; tanggalLahir: string; jenisKelamin: "L" | "P";
@@ -46,36 +46,34 @@ export default function UbahPesertaPage() {
   const [seret, setSeret] = useState(false);
   const [sukses, setSukses] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [opsi, setOpsi] = useState<PesertaOpsi | null>(null);
+  const [initialForm, setInitialForm] = useState<Nilai | null>(null);
 
   const preview = useMemo(() => (fotoBaru ? URL.createObjectURL(fotoBaru) : null), [fotoBaru]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  // Fetch data peserta dan opsi
+  // Fetch data peserta
   useEffect(() => {
     const fetchData = async () => {
       if (!id) return;
       try {
-        const [pesertaRes, opsiRes] = await Promise.all([
-          getPeserta(Number(id)),
-          getPesertaOpsi(),
-        ]);
+        const pesertaRes = await getPeserta(Number(id));
         const p: PesertaDetail = pesertaRes.data;
-                setForm({
-                  nik: p.nik || "",
-                  nama: p.nama || "",
-                  tanggalLahir: p.tanggal_lahir || "",
-                  jenisKelamin: p.jk || "L",
-                  alamat: p.alamat || "",
-                  kecamatan: p.kecamatan || "",
-                  kelurahan: p.kelurahan || "",
-                  email: p.email || "",
-                  telepon: p.phone || "",
-                  kategori: p.kategori || "",
-                  materi: "", // Will be loaded from kelas/sesi
-                });
+        const loaded: Nilai = {
+          nik: p.nik || "",
+          nama: p.nama || "",
+          tanggalLahir: p.tanggal_lahir || "",
+          jenisKelamin: p.jk || "L",
+          alamat: p.alamat || "",
+          kecamatan: p.kecamatan || "",
+          kelurahan: p.kelurahan || "",
+          email: p.email || "",
+          telepon: p.phone || "",
+          kategori: p.kategori || "",
+          materi: "", // Will be loaded from kelas/sesi
+        };
+        setForm(loaded);
+        setInitialForm(loaded);
         setFotoLama(!!p.tanggal_lahir); // using this as proxy for "has photo"
-        setOpsi(opsiRes.data);
       } catch (e) {
         console.error("Gagal memuat data peserta:", e);
       } finally {
@@ -100,14 +98,6 @@ export default function UbahPesertaPage() {
     email: form.email || "", telepon: form.telepon || "",
     kategori: form.kategori || "", materi: form.materi || "",
   }), [form]);
-
-  // Use initial data as reference - we'll track from when data loaded
-  const [initialForm, setInitialForm] = useState<Nilai | null>(null);
-  useEffect(() => {
-    if (!initialForm && form.nama) {
-      setInitialForm({ ...form });
-    }
-  }, [form, initialForm]);
 
   const ref = initialForm || awal;
   const berubah = (Object.keys(ref) as (keyof Nilai)[]).filter((k) => form[k] !== ref[k]);
@@ -180,7 +170,7 @@ export default function UbahPesertaPage() {
       await updatePeserta(Number(id!), payload);
       setSukses(form.nama);
       if (initialForm) setInitialForm({ ...form });
-    } catch (e) {
+    } catch {
           setErrors({ general: "Gagal menyimpan perubahan. Coba lagi." });
         } finally {
           setSaving(false);

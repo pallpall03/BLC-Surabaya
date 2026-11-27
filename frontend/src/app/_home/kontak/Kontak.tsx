@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, Mail, MapPin, Phone } from "lucide-react";
-import SectionWrap from "./SectionWrap";
-import { ambilKontak, kontakAwal, type Kontak as DataKontak } from "../administrator/konten/data";
+import Link from "next/link";
+import { ArrowRight, Clock, Mail, MapPin, Phone } from "lucide-react";
+import SectionWrap from "../SectionWrap";
+import { ambilKontak, kontakAwal, type Kontak as DataKontak } from "../../administrator/konten/data";
 
 export default function Kontak() {
   const [k, setK] = useState<DataKontak>(kontakAwal);
@@ -50,6 +51,14 @@ export default function Kontak() {
             </div>
           );
         })}
+      </div>
+      <div className="mt-8 text-center">
+        <Link
+          href="/kontak"
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f7931e] to-[#ffa83d] px-7 py-3 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5"
+        >
+          Kirim Kritik &amp; Saran <ArrowRight size={16} />
+        </Link>
       </div>
     </SectionWrap>
   );

@@ -583,6 +583,7 @@ export default function PanelShell({
                     <div className="border-t border-slate-100 p-2">
                       <Link
                         href="/login"
+                        onClick={() => void logout()}
                         className="flex items-center gap-3 rounded-lg px-3 py-2 text-red-500 transition hover:bg-red-50"
                       >
                         <LogOut size={16} /> Keluar

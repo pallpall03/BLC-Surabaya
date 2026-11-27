@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, Building2, Eye, Target } from "lucide-react";
+import Link from "next/link";
 import {
   ambilProfilBlc,
   profilBlcAwal,
@@ -55,13 +56,13 @@ export default function HalamanProfilBLC() {
 
       <main className="relative px-4 pb-20 pt-8 sm:px-6 sm:pt-10">
         <div className="mx-auto max-w-6xl">
-          <a
+          <Link
             href="/"
             className="profile-enter inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-500 shadow-sm backdrop-blur transition hover:-translate-x-1 hover:border-orange-200 hover:text-orange-600"
           >
             <ArrowLeft size={17} />
             Kembali ke Beranda
-          </a>
+          </Link>
 
           {memuat ? (
             <div className="flex min-h-[420px] items-center justify-center">

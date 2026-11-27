@@ -5,7 +5,7 @@ import {
   ambilProfilBlc,
   profilBlcAwal,
   type ProfilBlc,
-} from "../administrator/konten/data";
+} from "../../administrator/konten/data";
 
 export default function Informasi() {
   const [profil, setProfil] = useState<ProfilBlc>(profilBlcAwal);
@@ -61,12 +61,14 @@ export default function Informasi() {
           </div>
           <div className="order-1 flex justify-center lg:order-2">
             {profil.gambar ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={profil.gambar}
                 alt={profil.judul}
                 className="max-h-96 w-full max-w-lg rounded-2xl object-cover"
               />
             ) : (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src="https://blc.surabaya.go.id/asset/new2/images/svg/about.svg"
                 alt="Tentang Broadband Learning Center Surabaya"

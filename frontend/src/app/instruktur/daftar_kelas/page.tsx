@@ -9,7 +9,7 @@ import {
 import HeaderHalaman from "./components/headerhalaman";
 import JadwalKelas from "./components/jadwalkelas";
 import { jamSesi } from "./data";
-import { getKelas, createKelas, updateKelas, deleteKelas, type Kelas } from "@/lib/api";
+import { getKelas, updateKelas, deleteKelas, type Kelas } from "@/lib/api";
 
 type Filter = "Semua" | "Aktif" | "Selesai";
 
@@ -18,59 +18,40 @@ export default function DaftarKelasPage() {
   const [filter, setFilter] = useState<Filter>("Semua");
   const [cari, setCari] = useState("");
   const [pesan, setPesan] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-    // Fetch kelas dari API
-    const fetchKelas = async () => {
-      try {
-        setLoading(true);
-        const res = await getKelas();
-        setKelas(res.data ?? []);
-      } catch (e) {
+  // Fetch kelas dari API
+  useEffect(() => {
+    let batal = false;
+    getKelas()
+      .then((res) => {
+        if (!batal) setKelas(res.data ?? []);
+      })
+      .catch((e) => {
         console.error(e);
-        setPesan("Gagal memuat data kelas");
-        setTimeout(() => setPesan(""), 3000);
-      } finally {
-        setLoading(false);
-      }
+        if (!batal) {
+          setPesan("Gagal memuat data kelas");
+          setTimeout(() => setPesan(""), 3000);
+        }
+      })
+      .finally(() => {
+        if (!batal) setLoading(false);
+      });
+    return () => {
+      batal = true;
     };
+  }, []);
 
-    useEffect(() => {
-      fetchKelas();
-    }, []);
+  const tampil = useMemo(() => {
+    const q = cari.trim().toLowerCase();
+    return kelas.filter((k) =>
+      (filter === "Semua" || k.status === filter) &&
+      (!q || k.nama.toLowerCase().includes(q) || k.materi.toLowerCase().includes(q))
+    );
+  }, [kelas, filter, cari]);
 
-    const tampil = useMemo(() => {
-      const q = cari.trim().toLowerCase();
-      return kelas.filter((k) =>
-        (filter === "Semua" || k.status === filter) &&
-        (!q || k.nama.toLowerCase().includes(q) || k.materi.toLowerCase().includes(q))
-      );
-    }, [kelas, filter, cari]);
-
-    const toast = (t: string) => { setPesan(t); setTimeout(() => setPesan(""), 3000); };
-
-    const handleCreate = async (data: Omit<Kelas, "id" | "totalPeserta">) => {
-      try {
-        setSubmitting(true);
-        const res = await createKelas({
-          nama_kelas: data.nama,
-          materi_id: data.materi,
-          sesi_id: data.sesi,
-          hari: data.hari,
-          lokasi_blc_id: 1, // TODO: get from user context
-        });
-        setKelas((prev) => [...prev, res.data]);
-        toast("Kelas berhasil dibuat");
-        return true;
-      } catch (e) {
-        console.error(e);
-        toast("Gagal membuat kelas");
-        return false;
-      } finally {
-        setSubmitting(false);
-      }
-    };
+  const toast = (t: string) => { setPesan(t); setTimeout(() => setPesan(""), 3000); };
 
     const handleUpdate = async (id: number, data: Partial<Kelas>) => {
       try {
@@ -238,17 +219,17 @@ export default function DaftarKelasPage() {
                               <Link href={`/instruktur/daftar_kelas/${k.id}/peserta`} className="btn btn-sm btn-primary d-inline-flex align-items-center gap-2">
                                 <UserPlus size={15} /> Isi peserta
                               </Link>
-                              <button type="button" onClick={() => ubahStatus(k.id, "Selesai")} title="Tandai selesai" aria-label={`Tandai ${k.nama} selesai`}
+                              <button type="button" disabled={submitting} onClick={() => ubahStatus(k.id, "Selesai")} title="Tandai selesai" aria-label={`Tandai ${k.nama} selesai`}
                                 className="btn btn-icon btn-sm btn-light btn-active-light-success"><CheckCircle2 size={16} /></button>
                             </>
                           ) : (
-                            <button type="button" onClick={() => ubahStatus(k.id, "Aktif")} className="btn btn-sm btn-light d-inline-flex align-items-center gap-2">
+                            <button type="button" disabled={submitting} onClick={() => ubahStatus(k.id, "Aktif")} className="btn btn-sm btn-light d-inline-flex align-items-center gap-2">
                               <RotateCcw size={15} /> Aktifkan
                             </button>
                           )}
                           <Link href={`/instruktur/daftar_kelas/${k.id}/ubah`} title="Ubah" aria-label={`Ubah ${k.nama}`}
                             className="btn btn-icon btn-sm btn-light btn-active-light-primary"><Pencil size={16} /></Link>
-                          <button type="button" onClick={() => hapus(k)} title="Hapus" aria-label={`Hapus ${k.nama}`}
+                          <button type="button" disabled={submitting} onClick={() => hapus(k)} title="Hapus" aria-label={`Hapus ${k.nama}`}
                             className="btn btn-icon btn-sm btn-light btn-active-light-danger"><Trash2 size={16} /></button>
                         </div>
                       </td>

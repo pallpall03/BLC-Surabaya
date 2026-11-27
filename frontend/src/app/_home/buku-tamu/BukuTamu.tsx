@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Send } from "lucide-react";
-import SectionWrap from "./SectionWrap";
-import { ambilBukuTamu, kirimBukuTamu, type BukuTamu as Pesan } from "../administrator/buku_tamu/data";
+import SectionWrap from "../SectionWrap";
+import { ambilBukuTamu, kirimBukuTamu, type BukuTamu as Pesan } from "../../administrator/buku_tamu/data";
 
 const kosong = { nama: "", instansi: "", email: "", telepon: "", pesan: "" };
 

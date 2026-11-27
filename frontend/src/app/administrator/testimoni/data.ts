@@ -61,6 +61,27 @@ function kabariPerubahan(data?: Testimoni[]) {
   }
 }
 
+type RawTestimoni = {
+  id: number | string;
+  nama?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  isiTestimoni?: string | null;
+  isi_testimoni?: string | null;
+  keperluan?: string | null;
+  isi?: string | null;
+  rating?: number | string | null;
+  lokasiBlcId?: number | null;
+  lokasi_blc_id?: number | null;
+  namaLokasi?: string | null;
+  nama_lokasi?: string | null;
+  status?: string | null;
+  createdAt?: string;
+  created_at?: string;
+  updatedAt?: string;
+  updated_at?: string;
+};
+
 export async function ambilTestimoni(): Promise<Testimoni[]> {
   try {
     const res = await fetch(`${API_BASE_URL}/testimoni`, {
@@ -71,9 +92,9 @@ export async function ambilTestimoni(): Promise<Testimoni[]> {
 
     if (!res.ok) throw new Error("API error: " + res.status);
     const json = await res.json();
-    const raw = Array.isArray(json) ? json : json.data ?? [];
+    const raw: RawTestimoni[] = Array.isArray(json) ? json : json.data ?? [];
 
-    const list: Testimoni[] = raw.map((item: any) => ({
+    const list: Testimoni[] = raw.map((item) => ({
       id: Number(item.id),
       nama: item.nama || "",
       phone: item.phone || null,
@@ -127,7 +148,7 @@ export async function simpanTestimoni(
     const fresh = await ambilTestimoni();
     kabariPerubahan(fresh);
     return { success: true, data: fresh };
-  } catch (e: any) {
+  } catch (e: unknown) {
     console.warn("API simpan testimoni gagal, fallback simpan lokal:", e);
 
     const data = bacaData();

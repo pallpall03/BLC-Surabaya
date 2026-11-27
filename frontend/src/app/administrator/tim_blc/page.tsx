@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
   ChevronDown,
   Pencil,
   Plus,
@@ -127,7 +125,22 @@ export default function TimBlcAdminPage() {
   }
 
   useEffect(() => {
-    muatData();
+    let batal = false;
+    Promise.all([ambilTimBlc(), ambilLokasi()])
+      .then(([dataTim, dataLok]) => {
+        if (batal) return;
+        setDaftar(dataTim);
+        setDaftarLokasi(dataLok);
+      })
+      .catch((e) => {
+        console.error("Gagal inisialisasi data:", e);
+      })
+      .finally(() => {
+        if (!batal) setMemuat(false);
+      });
+    return () => {
+      batal = true;
+    };
   }, []);
 
   // Filter & Search
@@ -235,8 +248,8 @@ export default function TimBlcAdminPage() {
         setModalTerbuka(false);
         await muatData();
       }
-    } catch (err: any) {
-      setGalat(err.message || "Gagal menyimpan data.");
+    } catch (err: unknown) {
+      setGalat(err instanceof Error ? err.message : "Gagal menyimpan data.");
     } finally {
       setMenyimpan(false);
     }
@@ -253,8 +266,8 @@ export default function TimBlcAdminPage() {
       if (berhasil) {
         setDaftar((prev) => prev.filter((x) => x.id !== item.id));
       }
-    } catch (err: any) {
-      alert(err.message || "Gagal menghapus personil");
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Gagal menghapus personil");
     }
   }
 
@@ -267,8 +280,8 @@ export default function TimBlcAdminPage() {
           prev.map((x) => (x.id === item.id ? { ...x, is_delete: statusBaru } : x))
         );
       }
-    } catch (err: any) {
-      alert(err.message || "Gagal mengubah status personil");
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Gagal mengubah status personil");
     }
   }
 
@@ -429,6 +442,7 @@ export default function TimBlcAdminPage() {
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           {getAvatarUrl(item.avatar) ? (
+                            // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={getAvatarUrl(item.avatar)!}
                               alt={item.nama_lengkap}
@@ -646,6 +660,7 @@ export default function TimBlcAdminPage() {
                 </label>
                 <div className="flex items-center gap-4">
                   {getAvatarUrl(avatar) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={getAvatarUrl(avatar)!}
                       alt="Preview Foto"

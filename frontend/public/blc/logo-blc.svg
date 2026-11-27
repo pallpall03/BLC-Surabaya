@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="48" fill="#F7931E"/>
+  <circle cx="50" cy="50" r="48" fill="none" stroke="#FFB04D" stroke-width="3"/>
+  <text x="50" y="62" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="36" font-weight="700" fill="#fff" letter-spacing="-2">blc</text>
+</svg>

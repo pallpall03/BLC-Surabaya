@@ -484,6 +484,7 @@ export default function HalamanKonten() {
               <label className={labelClass}>Gambar Profil</label>
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                 {profil.gambar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={profil.gambar} alt="Preview profil BLC" className="aspect-[4/3] w-full object-cover" />
                 ) : (
                   <div className="flex aspect-[4/3] flex-col items-center justify-center text-slate-400">

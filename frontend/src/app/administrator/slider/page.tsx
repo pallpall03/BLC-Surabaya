@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { FileImage, ImagePlus, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { FileImage, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { ambilSlider, simpanSlider, type FotoSlider } from "./data";
 
 type FormSlider = Omit<FotoSlider, "id">;
@@ -56,7 +56,13 @@ export default function HalamanSlider() {
   const [memprosesGambar, setMemprosesGambar] = useState(false);
 
   useEffect(() => {
-    setDaftar(ambilSlider());
+    let batal = false;
+    Promise.resolve().then(() => {
+      if (!batal) setDaftar(ambilSlider());
+    });
+    return () => {
+      batal = true;
+    };
   }, []);
 
   const terurut = useMemo(
@@ -211,6 +217,7 @@ export default function HalamanSlider() {
             {memprosesGambar && <p className="mt-2 text-xs text-slate-500">Memproses gambar...</p>}
             {form.gambar && (
               <div className="mt-3 flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={form.gambar} alt="Pratinjau gambar slide" className="h-16 w-24 rounded-lg object-cover" />
                 <button type="button" onClick={() => ubahForm("gambar", "")} className="text-sm font-medium text-red-600 hover:underline">
                   Hapus gambar
@@ -254,6 +261,7 @@ export default function HalamanSlider() {
           {terurut.map((slide) => (
             <article key={slide.id} className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               {slide.gambar ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img src={slide.gambar} alt="" className="h-20 w-28 shrink-0 rounded-xl object-cover" />
               ) : (
                 <div className="flex h-20 w-28 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
