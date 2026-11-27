@@ -10,12 +10,13 @@ export default function HalamanBukuTamu() {
   const [email, setEmail] = useState("");
   const [telepon, setTelepon] = useState("");
   const [pesan, setPesan] = useState("");
-  const [jebakan, setJebakan] = useState("");
+  const [jebakan, setJebakan] = useState(""); // kolom tersembunyi untuk menjebak bot
   const [galat, setGalat] = useState("");
   const [proses, setProses] = useState<boolean>(false);
   const [sukses, setSukses] = useState<boolean>(false);
 
   async function handleKirim() {
+    // bot biasanya mengisi semua kolom, termasuk yang tersembunyi: pura-pura berhasil
     if (jebakan) {
       setSukses(true);
       return;
@@ -52,6 +53,7 @@ export default function HalamanBukuTamu() {
   return (
     <section className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-orange-50 px-6 pb-16 pt-32">
       <div className="mx-auto grid max-w-5xl items-start gap-10 md:grid-cols-2">
+        {/* KIRI: pengantar */}
         <div>
           <p className="text-sm font-semibold uppercase tracking-widest text-orange-500">
             Buku Tamu
@@ -65,6 +67,7 @@ export default function HalamanBukuTamu() {
           </p>
         </div>
 
+        {/* KANAN: form / pesan sukses */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg shadow-sky-100 sm:p-8">
           {sukses ? (
             <div className="flex flex-col items-center py-8 text-center">
@@ -144,6 +147,7 @@ export default function HalamanBukuTamu() {
                 <p className="mt-1 text-right text-xs text-slate-400">{pesan.length}/1000</p>
               </div>
 
+              {/* kolom jebakan bot: tidak terlihat oleh manusia */}
               <input
                 value={jebakan}
                 onChange={(e) => setJebakan(e.target.value)}

@@ -4,7 +4,6 @@ namespace App\Modules\Admin\Data\TimBlc\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
-use App\Modules\Admin\Data\TimBlc\Domain\TimBlc;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,10 +15,6 @@ final class TimBlcController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-<<<<<<< HEAD
-        $tim = $this->repository->getAktif();
-        return response()->json(['data' => array_map(fn (TimBlc $item) => $this->publik($item), $tim)]);
-=======
         if ($request->query('status') === 'aktif') {
             return response()->json(['data' => $this->repository->getAktif()]);
         }
@@ -29,7 +24,6 @@ final class TimBlcController extends Controller
     public function aktif(): JsonResponse
     {
         return response()->json(['data' => $this->repository->getAktif()]);
->>>>>>> 8243e2e945cd328a787142c23a6d7858d8b15720
     }
 
     public function store(Request $request): JsonResponse
@@ -59,7 +53,7 @@ final class TimBlcController extends Controller
         if (!$tim) {
             return response()->json(['message' => 'Tim BLC not found'], 404);
         }
-        return response()->json(['data' => $this->publik($tim)]);
+        return response()->json(['data' => $tim]);
     }
 
     public function update(Request $request, int $id): JsonResponse
@@ -83,18 +77,5 @@ final class TimBlcController extends Controller
     {
         $this->repository->delete($id);
         return response()->json(['message' => 'Deleted']);
-    }
-
-    /** @return array<string, mixed> */
-    private function publik(TimBlc $tim): array
-    {
-        return [
-            'id' => $tim->id,
-            'namaLengkap' => $tim->namaLengkap,
-            'role' => $tim->role,
-            'avatar' => $tim->avatar,
-            'lokasiBlcId' => $tim->lokasiBlcId,
-            'isSurabaya' => $tim->isSurabaya,
-        ];
     }
 }

@@ -15,17 +15,7 @@ export type FormTestimoni = {
   status: StatusTestimoni;
 };
 
-<<<<<<< HEAD
-export const daftarInformasi: ItemInformasi[] = [
-  { id: "profil-blc", judul: "Profil BLC", ringkas: "Kenali profil Broadband Learning Center Surabaya.", ikon: Users },
-  { id: "janji-layanan", judul: "Janji Layanan", ringkas: "Komitmen kami dalam melayani warga.", ikon: HandHeart },
-  { id: "standar-layanan", judul: "Standar Layanan", ringkas: "Ketentuan dan standar layanan yang berlaku.", ikon: BadgeCheck },
-  { id: "belajar", judul: "Belajar", ringkas: "Kelas dan pelatihan yang tersedia di BLC.", ikon: GraduationCap },
-  { id: "daftar", judul: "Daftar", ringkas: "Cara mendaftar sebagai peserta pelatihan.", ikon: ClipboardList },
-];
-=======
 const API_BASE_URL = "/api/v1";
->>>>>>> 7d8f78ec6c7639b6d7ec30d9477c0c69b54b5b29
 
 /**
  * Di database status-nya: pending | tampil | ditolak.
@@ -166,39 +156,8 @@ export async function ubahStatusTestimoni(
 export const menuNavbar = [
   { label: "Beranda", id: "beranda", anak: false },
   { label: "Informasi", id: "informasi", anak: true },
-<<<<<<< HEAD
-  { label: "Artikel", id: "artikel" },
-  { label: "Lokasi", id: "lokasi" },
-  { label: "Buku Tamu", id: "buku-tamu" },
-  { label: "Kontak", id: "kontak" },
-];
-
-export const idSection = [
-  "beranda",
-  "informasi",
-  "artikel",
-  "lokasi",
-  "testimoni",
-  "buku-tamu",
-  "kontak",
-];
-
-export const statistik = [
-  { angka: "12+", label: "Lokasi BLC" },
-  { angka: "50+", label: "Kelas Pelatihan" },
-  { angka: "1000+", label: "Peserta" },
-];
-
-export const kontak = {
-  alamat: "Surabaya, Jawa Timur",
-  telepon: "(031) 0000 0000", // ganti nomor asli
-  email: "blc@surabaya.go.id", // ganti email asli
-  jam: "Senin–Jumat, 08.00–16.00 WIB",
-};
-=======
   { label: "Artikel", id: "artikel", anak: false },
   { label: "Lokasi", id: "lokasi", anak: false },
   { label: "Testimoni", id: "testimoni", anak: false },
   { label: "Pengguna", id: "pengguna", anak: false },
 ];
->>>>>>> 7d8f78ec6c7639b6d7ec30d9477c0c69b54b5b29

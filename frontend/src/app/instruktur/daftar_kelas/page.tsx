@@ -2,23 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { UseDataTable } from "@/components/data-table";
-import { useState } from "react";
-import { LuLu, Lupa, LogOut } from "lucide-react";
+import {
+  Activity, CalendarDays, CheckCircle2, Clock, Pencil, Plus, Printer, RotateCcw, Search, SearchX, Trash2, UserPlus, Users,
+  type LucideIcon,
+} from "lucide-react";
 import HeaderHalaman from "./components/headerhalaman";
 import JadwalKelas from "./components/jadwalkelas";
 import { jamSesi } from "./data";
-<<<<<<< HEAD
-import { getKelas, updateKelas, deleteKelas, type Kelas } from "@/lib/api";
-=======
-<<<<<<< HEAD
-import { getKelas, getKelasOpsi, updateKelas, deleteKelas, type Kelas, type Sesi } from "@/lib/api";
-=======
 import { getKelas, createKelas, updateKelas, deleteKelas, type Kelas } from "@/lib/api";
 import { useCrudNotification } from "@/components/CrudNotification";
->>>>>>> 8243e2e945cd328a787142c23a6d7858d8b15720
->>>>>>> 7d8f78ec6c7639b6d7ec30d9477c0c69b54b5b29
 
 type Filter = "Semua" | "Aktif" | "Selesai";
 
@@ -27,65 +19,6 @@ export default function DaftarKelasPage() {
   const [kelas, setKelas] = useState<Kelas[]>([]);
   const [filter, setFilter] = useState<Filter>("Semua");
   const [cari, setCari] = useState("");
-<<<<<<< HEAD
-  const [pesan, setPesan] = useState("");
-<<<<<<< HEAD
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-
-  // Fetch kelas dari API
-  useEffect(() => {
-    let batal = false;
-    getKelas()
-      .then((res) => {
-        if (!batal) setKelas(res.data ?? []);
-      })
-      .catch((e) => {
-        console.error(e);
-        if (!batal) {
-          setPesan("Gagal memuat data kelas");
-          setTimeout(() => setPesan(""), 3000);
-        }
-      })
-      .finally(() => {
-        if (!batal) setLoading(false);
-      });
-    return () => {
-      batal = true;
-    };
-  }, []);
-
-  const tampil = useMemo(() => {
-    const q = cari.trim().toLowerCase();
-    return kelas.filter((k) =>
-      (filter === "Semua" || k.status === filter) &&
-      (!q || k.nama.toLowerCase().includes(q) || k.materi.toLowerCase().includes(q))
-    );
-  }, [kelas, filter, cari]);
-
-  const toast = (t: string) => { setPesan(t); setTimeout(() => setPesan(""), 3000); };
-=======
-  const [sesi, setSesi] = useState<Sesi[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    const toast = useCallback((t: string) => { setPesan(t); setTimeout(() => setPesan(""), 3000); }, []);
-
-    const fetchKelas = useCallback(async () => {
-      try {
-        const [res, opsiRes] = await Promise.all([getKelas(), getKelasOpsi()]);
-        setKelas(res.data ?? []);
-        setSesi(opsiRes.data.sesi);
-      } catch (e) {
-        toast(e instanceof Error ? e.message : "Gagal memuat data kelas");
-      } finally {
-        setLoading(false);
-      }
-    }, [toast]);
-
-    useEffect(() => {
-      void Promise.resolve().then(() => { setLoading(true); return fetchKelas(); });
-    }, [fetchKelas]);
-=======
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -107,7 +40,6 @@ export default function DaftarKelasPage() {
   useEffect(() => {
     void fetchKelas();
   }, [fetchKelas, reloadKey]);
->>>>>>> 8243e2e945cd328a787142c23a6d7858d8b15720
 
     const tampil = useMemo(() => {
       const q = cari.trim().toLowerCase();
@@ -117,8 +49,6 @@ export default function DaftarKelasPage() {
       );
     }, [kelas, filter, cari]);
 
-<<<<<<< HEAD
-=======
     const handleCreate = async (data: Omit<Kelas, "id" | "totalPeserta">) => {
       try {
         setSubmitting(true);
@@ -140,16 +70,14 @@ export default function DaftarKelasPage() {
         setSubmitting(false);
       }
     };
->>>>>>> 7d8f78ec6c7639b6d7ec30d9477c0c69b54b5b29
 
->>>>>>> 8243e2e945cd328a787142c23a6d7858d8b15720
     const handleUpdate = async (id: number, data: Partial<Kelas>) => {
       try {
+        setSubmitting(true);
         const payload: Record<string, unknown> = {};
         if (data.nama !== undefined) payload.nama_kelas = data.nama;
-        if (data.materi_id !== undefined) payload.materi_id = data.materi_id;
-        if (data.sesi_id !== undefined) payload.sesi_id = data.sesi_id;
-        if (data.lokasi_blc_id !== undefined) payload.lokasi_blc_id = data.lokasi_blc_id;
+        if (data.materi !== undefined) payload.materi_id = data.materi;
+        if (data.sesi !== undefined) payload.sesi_id = data.sesi;
         if (data.hari !== undefined) payload.hari = data.hari;
         if (data.status !== undefined) payload.status = data.status === "Aktif" ? 1 : 0;
         const res = await updateKelas(id, payload);
@@ -157,13 +85,11 @@ export default function DaftarKelasPage() {
         showNotification({ type: "success", title: "Kelas diperbarui", message: "Kelas berhasil diperbarui." });
         return true;
       } catch (e) {
-<<<<<<< HEAD
-        toast(e instanceof Error ? e.message : "Gagal memperbarui kelas");
-=======
         console.error(e);
         showNotification({ type: "error", title: "Kelas gagal diperbarui", message: e instanceof Error ? e.message : "Gagal memperbarui kelas." });
->>>>>>> 8243e2e945cd328a787142c23a6d7858d8b15720
         return false;
+      } finally {
+        setSubmitting(false);
       }
     };
 
@@ -187,21 +113,6 @@ export default function DaftarKelasPage() {
 
   const jumlah = (f: Filter) => (f === "Semua" ? kelas.length : kelas.filter((k) => k.status === f).length);
 
-<<<<<<< HEAD
-  if (loading) {
-    return (
-      <main className="min-h-screen bg-orange-50/60 px-4 py-8 sm:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="flex items-center justify-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-orange-500 border-t-transparent" />
-          </div>
-        </div>
-      </main>
-    );
-  }
-
-=======
->>>>>>> 7d8f78ec6c7639b6d7ec30d9477c0c69b54b5b29
   const statistik: { kunci: Filter; label: string; icon: LucideIcon; warna: string; aktif: string }[] = [
     { kunci: "Semua", label: "Semua kelas", icon: CalendarDays, warna: "bg-light-primary text-primary", aktif: "border-primary" },
     { kunci: "Aktif", label: "Kelas aktif", icon: Activity, warna: "bg-light-success text-success", aktif: "border-success" },
@@ -224,10 +135,6 @@ export default function DaftarKelasPage() {
               <Printer size={16} /> Cetak jadwal
             </button>
           </div>
-<<<<<<< HEAD
-          <JadwalKelas kelas={kelas} sesi={sesi} />
-        </section>
-=======
         </div>
         <div className="card-body" aria-busy={loading}>
           {loading ? (
@@ -249,7 +156,6 @@ export default function DaftarKelasPage() {
           )}
         </div>
       </div>
->>>>>>> 8243e2e945cd328a787142c23a6d7858d8b15720
 
       {/* Kartu statistik (bisa diklik untuk memfilter) */}
       <div className="row g-5 g-xl-6 mb-6">
@@ -320,16 +226,6 @@ export default function DaftarKelasPage() {
                 </thead>
                 <tbody className="text-gray-600 fw-semibold">
                   {tampil.map((k) => (
-<<<<<<< HEAD
-                    <tr key={k.id} className="transition hover:bg-orange-50/60">
-                      <td className="px-4 py-3">
-                        <span className="block font-medium text-slate-900">{k.nama}</span>
-                        <span className="text-xs text-slate-500">{k.tanggal || "Jadwal mingguan"}</span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        <span className="block">Sesi {k.sesi}</span>
-                        <span className="text-xs text-slate-500">{k.waktuSesi ?? jamSesi(k.sesi)}</span>
-=======
                     <tr key={k.id}>
                       <td>
                         <span className="d-block fw-bold text-gray-900">{k.nama}</span>
@@ -338,7 +234,6 @@ export default function DaftarKelasPage() {
                       <td>
                         <span className="d-block">Sesi {k.sesi}</span>
                         <span className="fs-8 text-gray-500">{jamSesi(k.sesi)}</span>
->>>>>>> 8243e2e945cd328a787142c23a6d7858d8b15720
                       </td>
                       <td>
                         <div className="d-flex flex-wrap gap-1">
@@ -359,17 +254,17 @@ export default function DaftarKelasPage() {
                               <Link href={`/instruktur/daftar_kelas/${k.id}/peserta`} className="btn btn-sm btn-primary d-inline-flex align-items-center gap-2">
                                 <UserPlus size={15} /> Isi peserta
                               </Link>
-                              <button type="button" disabled={submitting} onClick={() => ubahStatus(k.id, "Selesai")} title="Tandai selesai" aria-label={`Tandai ${k.nama} selesai`}
+                              <button type="button" onClick={() => ubahStatus(k.id, "Selesai")} title="Tandai selesai" aria-label={`Tandai ${k.nama} selesai`}
                                 className="btn btn-icon btn-sm btn-light btn-active-light-success"><CheckCircle2 size={16} /></button>
                             </>
                           ) : (
-                            <button type="button" disabled={submitting} onClick={() => ubahStatus(k.id, "Aktif")} className="btn btn-sm btn-light d-inline-flex align-items-center gap-2">
+                            <button type="button" onClick={() => ubahStatus(k.id, "Aktif")} className="btn btn-sm btn-light d-inline-flex align-items-center gap-2">
                               <RotateCcw size={15} /> Aktifkan
                             </button>
                           )}
                           <Link href={`/instruktur/daftar_kelas/${k.id}/ubah`} title="Ubah" aria-label={`Ubah ${k.nama}`}
                             className="btn btn-icon btn-sm btn-light btn-active-light-primary"><Pencil size={16} /></Link>
-                          <button type="button" disabled={submitting} onClick={() => hapus(k)} title="Hapus" aria-label={`Hapus ${k.nama}`}
+                          <button type="button" onClick={() => hapus(k)} title="Hapus" aria-label={`Hapus ${k.nama}`}
                             className="btn btn-icon btn-sm btn-light btn-active-light-danger"><Trash2 size={16} /></button>
                         </div>
                       </td>
