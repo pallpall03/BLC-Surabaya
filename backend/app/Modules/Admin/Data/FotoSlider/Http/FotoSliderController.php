@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Admin\Data\FotoSlider\Contracts\FotoSliderRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 final class FotoSliderController extends Controller
 {
@@ -60,5 +62,25 @@ final class FotoSliderController extends Controller
     {
         $this->repository->delete($id);
         return response()->json(['message' => 'Deleted']);
+    }
+
+    public function upload(Request $request): JsonResponse
+    {
+        $request->validate([
+            'gambar' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120', // 5MB
+        ]);
+
+        $file = $request->file('gambar');
+        $filename = Str::uuid() . '.' . $file->getClientOriginalExtension();
+        $path = $file->storeAs('slider', $filename, 'public');
+
+        $url = Storage::url($path);
+
+        return response()->json([
+            'data' => [
+                'url' => $url,
+                'path' => $path,
+            ],
+        ]);
     }
 }

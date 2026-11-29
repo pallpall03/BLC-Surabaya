@@ -60,7 +60,7 @@ class User extends Authenticatable implements JWTSubject
     }
 
     /** Akun nonaktif tidak boleh login dan token lamanya langsung ditolak. */
-    public function aktif(): bool
+    public function isAktif(): bool
     {
         return $this->is_aktif !== false;
     }

@@ -15,6 +15,8 @@ class RoleSeeder extends Seeder
             ['slug' => 'instruktur', 'name' => 'Instruktur'],
             ['slug' => 'operator', 'name' => 'Operator'],
             ['slug' => 'peserta', 'name' => 'Peserta'],
+            ['slug' => 'ketua_tim', 'name' => 'Ketua Tim'],
+            ['slug' => 'koordinator_wilayah', 'name' => 'Koordinator Wilayah'],
         ];
 
         foreach ($roles as $role) {

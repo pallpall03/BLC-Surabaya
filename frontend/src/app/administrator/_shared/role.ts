@@ -3,7 +3,9 @@ export type RoleUser =
   | "operator"
   | "instruktur"
   | "koordinator"
-  | "peserta";
+  | "peserta"
+  | "ketua_tim"
+  | "koordinator_wilayah";
 
 // Daftar role yang dipakai di Manajemen User, Role & Hak Akses, dan Manajemen Menu.
 export const daftarRole: { kode: RoleUser; label: string }[] = [
@@ -12,4 +14,6 @@ export const daftarRole: { kode: RoleUser; label: string }[] = [
   { kode: "instruktur", label: "Instruktur" },
   { kode: "koordinator", label: "Koordinator" },
   { kode: "peserta", label: "Peserta" },
+  { kode: "ketua_tim", label: "Ketua Tim" },
+  { kode: "koordinator_wilayah", label: "Koordinator Wilayah" },
 ];

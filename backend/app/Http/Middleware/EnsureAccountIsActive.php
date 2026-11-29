@@ -28,7 +28,7 @@ final class EnsureAccountIsActive
             return $next($request);
         }
 
-        if ($user !== null && ! $user->aktif()) {
+        if ($user !== null && ! $user->isAktif()) {
             return response()->json([
                 'message' => 'Akun tidak aktif. Hubungi admin.',
                 'redirect_to' => '/login',

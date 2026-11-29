@@ -134,7 +134,7 @@ export default function HalamanBeranda() {
 
         setAktivitasBulanan(bulanGrafik);
         setTestimoniMenunggu(
-          Array.isArray(testimoni) ? testimoni.filter((item) => item.status === "nonaktif").length : 0
+          Array.isArray(testimoni) ? testimoni.filter((item) => item.status === "ditolak").length : 0
         );
       } finally {
         if (!batal) setMemuat(false);

@@ -90,7 +90,7 @@ final class AuthController extends Controller
             ], 401)->header('Cache-Control', 'no-store')->withCookie(DashboardAccess::forgetCookie());
         }
 
-        if (! $user->aktif()) {
+        if (! $user->isAktif()) {
             return response()->json([
                 'message' => 'Akun tidak aktif. Hubungi admin.',
                 'redirect_to' => '/login',

@@ -17,6 +17,8 @@ final class DashboardAccess
             Role::SUPERADMIN => '/administrator',
             Role::OPERATOR => '/operator',
             Role::INSTRUKTUR => '/instruktur',
+            Role::KETUA_TIM => '/ketua-tim',
+            Role::KOORDINATOR_WILAYAH => '/koordinator-wilayah',
         ];
     }
 
