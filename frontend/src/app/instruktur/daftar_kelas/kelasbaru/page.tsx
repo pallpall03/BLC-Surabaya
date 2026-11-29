@@ -4,18 +4,16 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarPlus, Clock, RotateCcw } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
-import { createKelas, getKelas, getKelasOpsi } from "@/lib/api";
+import { createKelas, getKelas, getKelasOpsi } from "../api";
 import HeaderHalaman from "../components/headerhalaman";
 import JadwalKelas from "../components/jadwalkelas";
 import FormKelas, { type NilaiKelas, type OpsiKelas } from "../components/formkelas";
 import { cariBentrok, validasiKelas, type Kelas } from "../data";
-import { getKelas, getKelasOpsi, createKelas } from "@/lib/api";
-import { useCrudNotification } from "@/components/CrudNotification";
 
 export default function BuatKelasPage() {
   const router = useRouter();
   const { showNotification } = useCrudNotification();
-  const [nilai, setNilai] = useState<NilaiKelas>({ nama: "", sesi: 0, hari: [] as string[], materi: "", lokasiBlcId: 0 });
+  const [nilai, setNilai] = useState<NilaiKelas>({ nama: "", sesi: 0, hari: [] as string[], materi: "", lokasiBlcId: 0, kapasitas: 15 });
   const [opsi, setOpsi] = useState<OpsiKelas>({ sesi: [], materi: [], blc: [] });
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -71,6 +69,7 @@ export default function BuatKelasPage() {
     e.preventDefault();
     if (!nilai.nama.trim()) return setError("Nama kelas wajib diisi.");
     if (!nilai.lokasiBlcId) return setError("Pilih BLC.");
+    if (!Number.isInteger(nilai.kapasitas) || nilai.kapasitas < 1 || nilai.kapasitas > 500) return setError("Kapasitas kelas harus 1–500 peserta.");
     const pesan = validasiKelas(nilai.hari, nilai.materi, bentrok);
     if (pesan) {
       setError(pesan);
@@ -79,7 +78,7 @@ export default function BuatKelasPage() {
     }
     setSaving(true);
     try {
-      await createKelas({ nama_kelas: nilai.nama.trim(), materi_id: nilai.materi, sesi_id: nilai.sesi, hari: nilai.hari, lokasi_blc_id: nilai.lokasiBlcId });
+      await createKelas({ nama_kelas: nilai.nama.trim(), materi_id: nilai.materi, sesi_id: nilai.sesi, hari: nilai.hari, lokasi_blc_id: nilai.lokasiBlcId, kapasitas: nilai.kapasitas });
       showNotification({ type: "success", title: "Kelas dibuat", message: "Kelas baru berhasil disimpan." });
       router.push("/instruktur/daftar_kelas");
     } catch (e) {

@@ -129,11 +129,11 @@ export default function DaftarPesertaPage() {
   }, [showNotification]);
 
   useEffect(() => {
-    void fetchData();
+    void Promise.resolve().then(fetchData);
   }, [fetchData]);
 
   useEffect(() => {
-    void fetchOpsi();
+    void Promise.resolve().then(fetchOpsi);
   }, [fetchOpsi]);
 
   const daftarArea = useMemo(() => opsi?.blc ?? [], [opsi]);
@@ -170,12 +170,12 @@ export default function DaftarPesertaPage() {
 
   const handleToggleValidasi = async (p: Peserta) => {
     try {
-      await validasiPeserta(id, !currentStatus);
+      await validasiPeserta(p.id, !p.tervalidasi);
       await fetchData();
       showNotification({
         type: "success",
-        title: currentStatus ? "Validasi dibatalkan" : "Peserta tervalidasi",
-        message: currentStatus ? "Validasi peserta dibatalkan." : "Peserta berhasil divalidasi.",
+        title: p.tervalidasi ? "Validasi dibatalkan" : "Peserta tervalidasi",
+        message: p.tervalidasi ? "Validasi peserta dibatalkan." : "Peserta berhasil divalidasi.",
       });
     } catch (e) {
       showNotification({
@@ -400,7 +400,7 @@ export default function DaftarPesertaPage() {
                       <td><span className="d-inline-flex align-items-center gap-2"><MapPin size={15} className="text-primary" />{p.blc}</span></td>
                       <td><JenisKelamin jk={p.jk} /></td>
                       <td><StatusBadge ok={p.tervalidasi} /></td>
-                      <td><Aksi p={p} onValidasi={() => handleToggleValidasi(p.id, p.tervalidasi)} onHapus={() => handleHapus(p)} /></td>
+                      <td><Aksi p={p} onValidasi={() => void handleToggleValidasi(p)} onHapus={() => handleHapus(p)} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -428,7 +428,7 @@ export default function DaftarPesertaPage() {
                       </div>
                     </div>
                     <div className="card-footer py-3">
-                      <Aksi p={p} onValidasi={() => handleToggleValidasi(p.id, p.tervalidasi)} onHapus={() => handleHapus(p)} />
+                      <Aksi p={p} onValidasi={() => void handleToggleValidasi(p)} onHapus={() => handleHapus(p)} />
                     </div>
                   </article>
                 </div>

@@ -7,10 +7,12 @@ import { ArrowLeft, PencilLine } from "lucide-react";
 import HeaderHalaman from "../../components/headerhalaman";
 import FormUjian, { type NilaiUjian } from "../../components/formujian";
 import { getUjianDetail, saveUjian, type Ujian } from "@/lib/api";
+import { useCrudNotification } from "@/components/CrudNotification";
 
 export default function UbahUjianPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { showNotification } = useCrudNotification();
   const [ujian, setUjian] = useState<Ujian | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

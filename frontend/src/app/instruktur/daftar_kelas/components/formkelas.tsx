@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BookOpen, CalendarDays, Check, Clock, MapPin, Save } from "lucide-react";
+import { AlertTriangle, BookOpen, CalendarDays, Check, Clock, MapPin, Save, Users } from "lucide-react";
 import { HARI } from "../data";
 import type { Materi, Sesi } from "@/lib/api";
 
-export type NilaiKelas = { nama: string; sesi: number; hari: string[]; materi: string; lokasiBlcId: number };
+export type NilaiKelas = { nama: string; sesi: number; hari: string[]; materi: string; lokasiBlcId: number; kapasitas: number };
 export type OpsiKelas = { sesi: Sesi[]; materi: Materi[]; blc: { id: number; nama_blc: string }[] };
 
 export default function FormKelas({ nilai, onChange, onSubmit, saving, bentrok, error, kembali, opsi }: {
@@ -76,6 +76,12 @@ export default function FormKelas({ nilai, onChange, onSubmit, saving, bentrok, 
         <select id="lokasi-kelas" value={nilai.lokasiBlcId || ""} onChange={(e) => onChange({ ...nilai, lokasiBlcId: Number(e.target.value) })} className={input}>
           <option value="">Pilih BLC</option>{opsi.blc.map((b) => <option key={b.id} value={b.id}>{b.nama_blc}</option>)}
         </select>
+      </div>
+
+      <div>
+        <label htmlFor="kapasitas-kelas" className={label}><Users size={18} className="text-orange-500" /> Kapasitas kelas</label>
+        <input id="kapasitas-kelas" type="number" min={1} max={500} value={nilai.kapasitas} onChange={(e) => onChange({ ...nilai, kapasitas: Number(e.target.value) })} className={input} />
+        <p className="mt-2 text-xs text-slate-500">Default 15 peserta. Jumlah peserta aktif tidak boleh melebihi kapasitas.</p>
       </div>
 
       {bentrok.length > 0 && <p className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"><AlertTriangle size={16} /> Jadwal bentrok pada hari {bentrok.join(", ")}. Pilih sesi atau hari yang masih kosong.</p>}

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
 
 /**
  * Skema akhir tim_blc:

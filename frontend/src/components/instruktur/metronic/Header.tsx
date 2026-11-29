@@ -1,11 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
 import { logout } from "@/lib/api";
 import { useShell } from "./shell-context";
 
 const JUDUL: [string, string][] = [
+  ["/instruktur/master_pelatihan/materi", "Manajemen materi & modul"],
+  ["/instruktur/master_pelatihan/kategori", "Manajemen kategori materi"],
+  ["/instruktur/master_pelatihan/laporan", "Laporan hasil pelatihan"],
+  ["/instruktur/master_pelatihan/repository", "Repository materi"],
+  ["/instruktur/master_pelatihan", "Master pelatihan"],
   ["/instruktur/daftar_peserta/tambah_peserta", "Tambah peserta"],
   ["/instruktur/daftar_peserta/*/ubah", "Ubah peserta"],
   ["/instruktur/daftar_peserta", "Daftar peserta"],
@@ -19,11 +25,12 @@ const JUDUL: [string, string][] = [
   ["/instruktur/pengunjung/pengunjung", "Daftar pengunjung"],
   ["/instruktur/tambah_pengunjung", "Tambah pengunjung"],
   ["/instruktur/sosialisasi", "Sosialisasi"],
+  ["/instruktur/profil", "Profil instruktur"],
   ["/instruktur/master_ujian/ujianbaru", "Buat ujian baru"],
   ["/instruktur/master_ujian/*/ubah", "Ubah ujian"],
   ["/instruktur/master_ujian/*/peserta", "Isi peserta ujian"],
   ["/instruktur/master_ujian", "Master ujian"],
-  ["/instruktur/laporan_instruktur", "Aktivitas & laporan pengunjung"],
+  ["/instruktur/laporan_instruktur", "Foto kegiatan & laporan pengunjung"],
   ["/instruktur/tes", "Tes Metronic"],
 ];
 
@@ -73,7 +80,7 @@ export default function Header() {
 
   const bukaMenu = () => {
     setAkun((value) => !value);
-    requestAnimationFrame(() => menu.current?.querySelector<HTMLButtonElement>("button")?.focus());
+    requestAnimationFrame(() => menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
   };
 
   const keluar = async () => {
@@ -117,7 +124,7 @@ export default function Header() {
               if (event.key === "ArrowDown") {
                 event.preventDefault();
                 setAkun(true);
-                requestAnimationFrame(() => menu.current?.querySelector<HTMLButtonElement>("button")?.focus());
+                requestAnimationFrame(() => menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
               }
             }}
           >
@@ -138,10 +145,10 @@ export default function Header() {
               onKeyDown={(event) => {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  const buttons = Array.from(menu.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
-                  const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-                  const next = (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
-                  buttons[next]?.focus();
+                  const items = Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+                  const index = items.indexOf(document.activeElement as HTMLElement);
+                  const next = (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+                  items[next]?.focus();
                 }
               }}
             >
@@ -153,6 +160,14 @@ export default function Header() {
                 <UserRound size={15} /> Instruktur BLC Surabaya
               </div>
               <div className="dropdown-divider" />
+              <Link
+                href="/instruktur/profil"
+                role="menuitem"
+                className="dropdown-item d-flex align-items-center gap-2"
+                onClick={() => setAkun(false)}
+              >
+                <UserRound size={16} /> Profil
+              </Link>
               <button
                 type="button"
                 role="menuitem"

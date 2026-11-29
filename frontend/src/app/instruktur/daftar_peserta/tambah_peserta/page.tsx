@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { createPeserta, getPesertaOpsi, type PesertaOpsi } from "@/lib/api";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { PopupSukses } from "../components/elemenform";
 
 type FormPeserta = {
   nik: string; nama: string; tanggalLahir: string; jenisKelamin: "L" | "P" | "";
@@ -112,9 +113,14 @@ export default function TambahPesertaPage() {
     if (!form.isSurabaya && !form.kecamatanLain.trim()) next.kecamatanLain = "Kecamatan luar Surabaya wajib diisi.";
     if (!form.isSurabaya && !form.kelurahanLain.trim()) next.kelurahanLain = "Kelurahan luar Surabaya wajib diisi.";
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length === 0) return true;
+    showNotification({ type: "error", title: "Peserta gagal disimpan", message: "Periksa kembali isian formulir." });
+    return false;
+  };
 
-    if (!form.jenisKelamin) return;
+  const simpan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.jenisKelamin || !validasi()) return;
     setSaving(true);
     setError("");
     try {
@@ -125,13 +131,13 @@ export default function TambahPesertaPage() {
         email: form.email, telepon: form.telepon, kategori_peserta_id: Number(form.kategoriId),
         lokasi_blc_id: Number(form.lokasiBlcId), is_surabaya: form.isSurabaya,
       });
+      setSukses(form.nama);
       showNotification({
         type: "success",
         title: "Peserta tersimpan",
         message: `${form.nama} berhasil ditambahkan.`,
         action: { label: "Lihat daftar peserta", onClick: () => router.push(KEMBALI) },
       });
-      router.push("/instruktur/daftar_peserta");
     } catch (e) {
       const pesan = e instanceof Error ? e.message : "Peserta belum berhasil disimpan. Coba lagi.";
       setError(pesan);
@@ -202,6 +208,7 @@ export default function TambahPesertaPage() {
         )}
       </div>
       {!loading && !opsi?.kategori.length && <p className="mx-auto mt-4 flex max-w-3xl items-center gap-2 text-sm text-amber-700"><AlertCircle size={16} /> Belum ada kategori peserta; hubungi admin untuk melengkapi data master.</p>}
+      {sukses && <PopupSukses judul="Peserta tersimpan" pesan={`Data ${sukses} berhasil ditambahkan.`} tombol="Lihat daftar peserta" onLanjut={() => router.push(KEMBALI)} />}
     </main>
   );
 }

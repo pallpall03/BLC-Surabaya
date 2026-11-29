@@ -20,11 +20,13 @@ class KelasModel extends Model
         'lokasi_blc_id',
         'hari',
         'status',
+        'kapasitas',
         'is_delete',
     ];
 
     protected $casts = [
         'status' => 'integer',
+        'kapasitas' => 'integer',
         'is_delete' => 'boolean',
     ];
 

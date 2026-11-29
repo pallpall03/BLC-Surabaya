@@ -87,10 +87,19 @@ final class EloquentUjianRepository implements UjianRepository
     public function opsi(int $instrukturId): array
     {
         $materi = MateriModel::query()
-            ->where('is_delete', false)
-            ->orderBy('id_index')
-            ->orderBy('id')
-            ->get(['id', 'nama_materi'])
+            ->leftJoin('kategori_materi', 'kategori_materi.id', '=', 'materi.kategori_materi_id')
+            ->where('materi.is_delete', false)
+            ->where('materi.is_aktif', true)
+            ->where(function ($query): void {
+                $query->whereNull('materi.kategori_materi_id')
+                    ->orWhere(function ($kategori): void {
+                        $kategori->where('kategori_materi.is_delete', false)
+                            ->where('kategori_materi.is_aktif', true);
+                    });
+            })
+            ->orderBy('materi.id_index')
+            ->orderBy('materi.id')
+            ->get(['materi.id', 'materi.nama_materi'])
             ->map(fn (MateriModel $item): array => [
                 'id' => $item->id,
                 'nama' => $item->nama_materi,
@@ -99,9 +108,9 @@ final class EloquentUjianRepository implements UjianRepository
 
         $kelas = $this->kelasQuery($instrukturId)
             ->with(['materi', 'lokasiBlc'])
-            ->withCount(['kelasPeserta' => fn (Builder $query): Builder => $query
+            ->withCount(['kelasPeserta' => fn ($query) => $query
                 ->where('kelas_peserta.is_delete', false)
-                ->whereHas('peserta', fn (Builder $peserta): Builder => $peserta->where('peserta.is_delete', false))])
+                ->whereHas('peserta', fn ($peserta) => $peserta->where('peserta.is_delete', false))])
             ->orderBy('nama_kelas')
             ->orderBy('id')
             ->get()
@@ -309,7 +318,7 @@ final class EloquentUjianRepository implements UjianRepository
             ->with([
                 'materi',
                 'soal',
-                'jadwal' => fn (Builder $query): Builder => $query->where('is_delete', false)->orderBy('mulai')->orderBy('id'),
+                'jadwal' => fn ($query) => $query->where('is_delete', false)->orderBy('mulai')->orderBy('id'),
                 'jadwal.kelas',
             ])
             ->withCount('soal');
@@ -326,8 +335,8 @@ final class EloquentUjianRepository implements UjianRepository
     {
         return JadwalUjianModel::query()
             ->where('jadwal_ujian.is_delete', false)
-            ->whereHas('masterUjian', fn (Builder $query): Builder => $query->where('master_ujian.is_delete', false))
-            ->whereHas('kelas', fn (Builder $query): Builder => $query
+            ->whereHas('masterUjian', fn ($query) => $query->where('master_ujian.is_delete', false))
+            ->whereHas('kelas', fn ($query) => $query
                 ->where('kelas.instruktur_id', $instrukturId)
                 ->where('kelas.is_delete', false));
     }
@@ -386,7 +395,7 @@ final class EloquentUjianRepository implements UjianRepository
     {
         return JadwalUjianModel::query()
             ->where('token', $token)
-            ->when($ignoreId !== null, fn (Builder $query): Builder => $query->whereKeyNot($ignoreId))
+            ->when($ignoreId !== null, fn ($query) => $query->whereKeyNot($ignoreId))
             ->exists();
     }
 
