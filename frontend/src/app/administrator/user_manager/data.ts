@@ -28,8 +28,24 @@ function mapLevelToRole(slug: string): RoleUser {
     instruktur: "instruktur",
     koordinator: "koordinator",
     peserta: "peserta",
+    ketua_tim: "ketua_tim",
+    koordinator_wilayah: "koordinator_wilayah",
   };
   return map[slug] ?? "peserta";
+}
+
+// Map frontend RoleUser ke backend role slug (untuk validasi di controller)
+function mapRoleToBackend(role: RoleUser): string {
+  const map: Record<RoleUser, string> = {
+    administrator: "superadmin",
+    operator: "operator",
+    instruktur: "instruktur",
+    koordinator: "koordinator",
+    peserta: "peserta",
+    ketua_tim: "ketua_tim",
+    koordinator_wilayah: "koordinator_wilayah",
+  };
+  return map[role];
 }
 
 // Transform backend user ke frontend format
@@ -86,6 +102,9 @@ export async function ambilUser(): Promise<User[]> {
 }
 
 export async function simpanUser(data: FormUser, id?: number): Promise<User> {
+  // Map frontend role ke backend role slug yang valid
+  const backendRole = mapRoleToBackend(data.role);
+
   const payload = {
     nama_lengkap: data.username,
     username: data.username,
@@ -93,7 +112,7 @@ export async function simpanUser(data: FormUser, id?: number): Promise<User> {
     password: data.password,
     password_confirmation: data.password,
     is_aktif: data.aktif,
-    role: data.role, // kirim role frontend, backend map ke role_id
+    role: backendRole, // kirim role slug yang valid untuk backend
   };
 
   try {

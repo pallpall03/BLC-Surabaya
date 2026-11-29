@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Role pengguna. Satu-satunya sumber role untuk autentikasi
  * (tabel `roles` + kolom `users.role_id` dari migrasi yang sudah ada).
  *
- * Ada 5 role: superadmin, koordinator, instruktur, operator, peserta.
+ * Ada 7 role: superadmin, koordinator, instruktur, operator, peserta, ketua_tim, koordinator_wilayah.
  */
 final class Role extends Model
 {
@@ -18,6 +18,8 @@ final class Role extends Model
     public const INSTRUKTUR = 'instruktur';
     public const OPERATOR = 'operator';
     public const PESERTA = 'peserta';
+    public const KETUA_TIM = 'ketua_tim';
+    public const KOORDINATOR_WILAYAH = 'koordinator_wilayah';
 
     protected $fillable = ['slug', 'name'];
 
@@ -32,6 +34,8 @@ final class Role extends Model
             self::INSTRUKTUR => 'Instruktur',
             self::OPERATOR => 'Operator',
             self::PESERTA => 'Peserta',
+            self::KETUA_TIM => 'Ketua Tim',
+            self::KOORDINATOR_WILAYAH => 'Koordinator Wilayah',
         ];
     }
 
