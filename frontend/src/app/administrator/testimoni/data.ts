@@ -1,4 +1,4 @@
-export type StatusTestimoni = "pending" | "aktif" | "nonaktif";
+export type StatusTestimoni = "tampil" | "pending" | "ditolak";
 
 export type Testimoni = {
   id: number;

@@ -105,6 +105,31 @@ final class TestimoniController extends Controller
         ];
     }
 
+    /** Data response: admin lihat full, public hanya field publik. */
+    private function responseData(Request $request, Testimoni $testimoni): array
+    {
+        return $this->admin($request) ? $this->toArray($testimoni) : $this->publik($testimoni);
+    }
+
+    /** @return array<string, mixed> */
+    private function toArray(Testimoni $testimoni): array
+    {
+        return [
+            'id' => $testimoni->id,
+            'nama' => $testimoni->nama,
+            'phone' => $testimoni->phone,
+            'email' => $testimoni->email,
+            'isiTestimoni' => $testimoni->isiTestimoni,
+            'rating' => $testimoni->rating,
+            'kategoriId' => $testimoni->kategoriId,
+            'lokasiBlcId' => $testimoni->lokasiBlcId,
+            'isSurabaya' => $testimoni->isSurabaya,
+            'status' => $testimoni->status,
+            'createdAt' => $testimoni->createdAt?->toISOString(),
+            'updatedAt' => $testimoni->updatedAt?->toISOString(),
+        ];
+    }
+
     private function rules(bool $partial): array
     {
         $kadang = $partial ? ['sometimes'] : [];
@@ -129,6 +154,15 @@ final class TestimoniController extends Controller
 
         if (is_string($status) && isset($peta[$status])) {
             $request->merge(['status' => $peta[$status]]);
+        }
+    }
+
+    private function admin(Request $request): bool
+    {
+        try {
+            return $request->user('api')?->hasRole(Role::SUPERADMIN) ?? false;
+        } catch (\Throwable) {
+            return false;
         }
     }
 }
