@@ -55,7 +55,19 @@ final class SimpanKelasRequest extends FormRequest
                 $wajib,
                 'string',
                 'max:50',
-                Rule::exists('materi', 'id')->where('is_delete', false),
+                Rule::exists('materi', 'id')
+                    ->where('is_delete', false)
+                    ->where('is_aktif', true)
+                    ->where(function ($query): void {
+                        $query->whereNull('kategori_materi_id')
+                            ->orWhereExists(function ($kategori): void {
+                                $kategori->selectRaw('1')
+                                    ->from('kategori_materi')
+                                    ->whereColumn('kategori_materi.id', 'materi.kategori_materi_id')
+                                    ->where('is_delete', false)
+                                    ->where('is_aktif', true);
+                            });
+                    }),
             ],
             'sesi_id' => [
                 $wajib,
@@ -72,6 +84,7 @@ final class SimpanKelasRequest extends FormRequest
                     ->where('aktif', true),
             ],
             'status' => ['sometimes', 'integer', 'in:0,1'],
+            'kapasitas' => [$wajib, 'integer', 'min:1', 'max:500'],
         ];
     }
 
@@ -95,6 +108,10 @@ final class SimpanKelasRequest extends FormRequest
             'lokasi_blc_id.required' => 'BLC wajib dipilih.',
             'lokasi_blc_id.exists' => 'BLC tidak ditemukan atau sudah tidak aktif.',
             'status.in' => 'Status kelas hanya boleh 0 atau 1.',
+            'kapasitas.required' => 'Kapasitas kelas wajib diisi.',
+            'kapasitas.integer' => 'Kapasitas kelas harus berupa angka.',
+            'kapasitas.min' => 'Kapasitas kelas minimal 1.',
+            'kapasitas.max' => 'Kapasitas kelas maksimal 500.',
         ];
     }
 

@@ -6,8 +6,9 @@ use App\Modules\Instruktur\InstrukturProfile\Domain\ValueObjects\InstrukturProfi
 use App\Modules\Instruktur\InstrukturProfile\Domain\ValueObjects\PenggunaId;
 use App\Modules\Instruktur\InstrukturProfile\Domain\ValueObjects\LokasiBlcId;
 use Illuminate\Support\Carbon;
+use JsonSerializable;
 
-final class InstrukturProfile
+final class InstrukturProfile implements JsonSerializable
 {
     private InstrukturProfileId $id;
     private PenggunaId $penggunaId;
@@ -61,4 +62,21 @@ final class InstrukturProfile
 
     public function activate(): void { $this->isAktif = true; }
     public function deactivate(): void { $this->isAktif = false; }
+
+    public function jsonSerialize(): array
+    {
+        return [
+            'id' => $this->id->getId(),
+            'pengguna_id' => $this->penggunaId->getId(),
+            'kantor_ku_user_id' => $this->kantorKuUserId,
+            'lokasi_blc_id' => $this->lokasiBlcId?->getId(),
+            'nip' => $this->nip,
+            'bidang_keahlian' => $this->bidangKeahlian,
+            'riwayat_pendidikan' => $this->riwayatPendidikan,
+            'riwayat_pelatihan' => $this->riwayatPelatihan,
+            'is_aktif' => $this->isAktif,
+            'created_at' => $this->createdAt,
+            'updated_at' => $this->updatedAt,
+        ];
+    }
 }

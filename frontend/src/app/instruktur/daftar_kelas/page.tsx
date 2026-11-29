@@ -9,14 +9,15 @@ import {
 import HeaderHalaman from "./components/headerhalaman";
 import JadwalKelas from "./components/jadwalkelas";
 import { jamSesi } from "./data";
-import { getKelas, getKelasOpsi, updateKelas, deleteKelas, type Kelas, type Sesi } from "@/lib/api";
+import { getKelas, getKelasOpsi, updateKelas, deleteKelas, type Kelas, type KelasInstruktur } from "./api";
+import type { Sesi } from "@/lib/api";
 import { useCrudNotification } from "@/components/CrudNotification";
 
 type Filter = "Semua" | "Aktif" | "Selesai";
 
 export default function DaftarKelasPage() {
   const { showNotification } = useCrudNotification();
-  const [kelas, setKelas] = useState<Kelas[]>([]);
+  const [kelas, setKelas] = useState<KelasInstruktur[]>([]);
   const [filter, setFilter] = useState<Filter>("Semua");
   const [cari, setCari] = useState("");
   const [sesi, setSesi] = useState<Sesi[]>([]);
@@ -52,7 +53,7 @@ export default function DaftarKelasPage() {
     );
   }, [kelas, filter, cari]);
 
-    const handleUpdate = async (id: number, data: Partial<Kelas>) => {
+    const handleUpdate = async (id: number, data: Partial<KelasInstruktur>) => {
       try {
         const payload: Record<string, unknown> = {};
         if (data.nama !== undefined) payload.nama_kelas = data.nama;
@@ -61,6 +62,7 @@ export default function DaftarKelasPage() {
         if (data.lokasi_blc_id !== undefined) payload.lokasi_blc_id = data.lokasi_blc_id;
         if (data.hari !== undefined) payload.hari = data.hari;
         if (data.status !== undefined) payload.status = data.status === "Aktif" ? 1 : 0;
+        if (data.kapasitas !== undefined) payload.kapasitas = data.kapasitas;
         const res = await updateKelas(id, payload);
         setKelas((prev) => prev.map((k) => (k.id === id ? res.data : k)));
         showNotification({ type: "success", title: "Kelas diperbarui", message: "Kelas berhasil diperbarui." });
@@ -223,7 +225,16 @@ export default function DaftarKelasPage() {
                           ? <span className="badge badge-light-success fs-8 py-2 px-3">Aktif</span>
                           : <span className="badge badge-light fs-8 py-2 px-3">Selesai</span>}
                       </td>
-                      <td><span className="d-inline-flex align-items-center gap-2"><Users size={15} className="text-primary" />{k.totalPeserta}</span></td>
+                      <td>
+                        <div className="d-flex flex-column gap-1">
+                          <span className="d-inline-flex align-items-center gap-2"><Users size={15} className="text-primary" />{k.totalPeserta} / {k.kapasitas} peserta</span>
+                          {k.sisaKapasitas === 0 ? (
+                            <span className="badge badge-light-danger fs-8 py-2 px-3 align-self-start">Penuh</span>
+                          ) : (
+                            <span className="text-xs text-gray-500">Sisa {k.sisaKapasitas} kursi</span>
+                          )}
+                        </div>
+                      </td>
                       <td>
                         <div className="d-flex align-items-center justify-content-end gap-2">
                           {k.status === "Aktif" ? (

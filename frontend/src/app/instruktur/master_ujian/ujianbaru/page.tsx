@@ -6,11 +6,9 @@ import { FilePlus2 } from "lucide-react";
 import HeaderHalaman from "../components/headerhalaman";
 import FormUjian, { type NilaiUjian } from "../components/formujian";
 import { saveUjian } from "@/lib/api";
-import { useCrudNotification } from "@/components/CrudNotification";
 
 export default function UjianBaruPage() {
   const router = useRouter();
-  const { showNotification } = useCrudNotification();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 

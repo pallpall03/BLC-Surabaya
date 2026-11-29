@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  CalendarDays, ChevronLeft, ChevronRight, FileText, ImagePlus, Plus, Printer, Save, Trash2, X,
+  CalendarDays, ChevronLeft, ChevronRight, ImagePlus, Plus, Printer, Save, Trash2, X,
 } from "lucide-react";
 import {
   deleteLaporan, getLaporan, getLaporanOpsi, saveLaporan, apiGet,

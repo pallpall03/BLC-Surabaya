@@ -137,7 +137,7 @@ export default function LaporanInstrukturPage() {
           <div className="flex items-center gap-4">
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/25"><ClipboardList size={28} /></span>
             <div>
-              <h1 className="text-2xl font-semibold">Aktivitas &amp; Laporan Pengunjung</h1>
+              <h1 className="text-2xl font-semibold">Foto Kegiatan &amp; Laporan Pengunjung</h1>
               <p className="mt-1 text-sm text-orange-50">Catat aktivitas pelayanan, unggah foto, dan cetak laporan pengunjung per bulan.</p>
             </div>
           </div>
@@ -145,7 +145,7 @@ export default function LaporanInstrukturPage() {
         </header>
 
         <div className="flex w-full rounded-xl border border-orange-100 bg-white p-1 shadow-md sm:w-fit print:hidden" role="tablist" aria-label="Laporan pengunjung">
-          {([["laporan", ClipboardList, "Laporan aktivitas"], ["foto", Camera, "Input foto & kegiatan"]] as const).map(([key, Icon, label], index) => (
+          {([["laporan", ClipboardList, "Aktivitas & Laporan"], ["foto", Camera, "Foto Kegiatan"]] as const).map(([key, Icon, label], index) => (
             <button key={key} id={`pengunjung-tab-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls={`pengunjung-panel-${key}`} tabIndex={tab === key ? 0 : -1} onKeyDown={(event) => pindahTab(event, index)} onClick={() => setTab(key)} className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm transition sm:flex-none ${tab === key ? "bg-orange-500 font-medium text-white shadow-sm" : "text-slate-500 hover:text-orange-700"}`}><Icon size={17} /> {label}</button>
           ))}
         </div>

@@ -7,7 +7,7 @@ import HeaderHalaman from "../../components/headerhalaman";
 import JadwalKelas from "../../components/jadwalkelas";
 import FormKelas, { type NilaiKelas, type OpsiKelas } from "../../components/formkelas";
 import { cariBentrok, validasiKelas, type Kelas } from "../../data";
-import { getKelas, getKelasDetail, getKelasOpsi, updateKelas } from "@/lib/api";
+import { getKelas, getKelasDetail, getKelasOpsi, updateKelas } from "../../api";
 import { useCrudNotification } from "@/components/CrudNotification";
 
 export default function UbahKelasPage() {
@@ -17,23 +17,24 @@ export default function UbahKelasPage() {
   const kelasId = Number(id);
   const [kelas, setKelas] = useState<Kelas | null>(null);
   const [kelasList, setKelasList] = useState<Kelas[]>([]);
-  const [nilai, setNilai] = useState<NilaiKelas>({ nama: "", sesi: 0, hari: [], materi: "", lokasiBlcId: 0 });
+  const [nilai, setNilai] = useState<NilaiKelas>({ nama: "", sesi: 0, hari: [], materi: "", lokasiBlcId: 0, kapasitas: 15 });
   const [opsi, setOpsi] = useState<OpsiKelas>({ sesi: [], materi: [], blc: [] });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let aktif = true;
-    setLoading(true);
+    void Promise.resolve().then(() => {
+      if (aktif) setLoading(true);
+    });
     Promise.all([getKelasDetail(kelasId), getKelas(), getKelasOpsi()]).then(([detailRes, listRes, opsiRes]) => {
       if (!aktif) return;
       const data = detailRes.data;
       setKelas(data);
       setKelasList(listRes.data ?? []);
       setOpsi(opsiRes.data);
-      setNilai({ nama: data.nama, sesi: data.sesi_id, hari: data.hari, materi: data.materi_id, lokasiBlcId: data.lokasi_blc_id });
+      setNilai({ nama: data.nama, sesi: data.sesi_id, hari: data.hari, materi: data.materi_id, lokasiBlcId: data.lokasi_blc_id, kapasitas: data.kapasitas });
     }).catch((e) => {
       if (aktif) setError(e instanceof Error ? e.message : "Gagal memuat data kelas");
     }).finally(() => {
@@ -55,6 +56,7 @@ export default function UbahKelasPage() {
     e.preventDefault();
     if (!nilai.nama.trim()) return setError("Nama kelas wajib diisi.");
     if (!nilai.lokasiBlcId) return setError("Pilih BLC.");
+    if (!Number.isInteger(nilai.kapasitas) || nilai.kapasitas < 1 || nilai.kapasitas > 500) return setError("Kapasitas kelas harus 1–500 peserta.");
     const pesan = validasiKelas(nilai.hari, nilai.materi, bentrok);
     if (pesan) {
       setError(pesan);
@@ -65,7 +67,7 @@ export default function UbahKelasPage() {
     try {
       await updateKelas(kelasId, {
         nama_kelas: nilai.nama.trim(), sesi_id: nilai.sesi, hari: nilai.hari,
-        materi_id: nilai.materi, lokasi_blc_id: nilai.lokasiBlcId,
+        materi_id: nilai.materi, lokasi_blc_id: nilai.lokasiBlcId, kapasitas: nilai.kapasitas,
       });
       showNotification({ type: "success", title: "Kelas berhasil diperbarui", message: "Perubahan kelas berhasil disimpan." });
       router.push("/instruktur/daftar_kelas");

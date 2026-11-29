@@ -42,7 +42,7 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             $pola = '%'.$search.'%';
             $query->where(function (EloquentBuilder $inner) use ($pola): void {
                 $inner->where('nama_kelas', 'like', $pola)
-                    ->orWhereHas('materi', fn (EloquentBuilder $materi) => $materi->where('nama_materi', 'like', $pola));
+                    ->orWhereHas('materi', fn ($materi) => $materi->where('nama_materi', 'like', $pola));
             });
         }
 
@@ -63,29 +63,47 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
 
     public function createKelas(int $instrukturId, array $data): array
     {
-        $data['instruktur_id'] = $instrukturId;
-        $data['status'] = 1;
-        $data['is_delete'] = false;
+        return DB::transaction(function () use ($instrukturId, $data): array {
+            $this->validasiJadwal($instrukturId, $data);
 
-        $kelas = KelasModel::create($data);
-        $kelas->load(self::RELASI);
-        $kelas->loadCount($this->relasiPesertaAktif());
+            $data['instruktur_id'] = $instrukturId;
+            $data['status'] = 1;
+            $data['kapasitas'] = $data['kapasitas'] ?? 15;
+            $data['is_delete'] = false;
 
-        return $this->kelasToArray($kelas);
+            $kelas = KelasModel::create($data);
+            $kelas->load(self::RELASI);
+            $kelas->loadCount($this->relasiPesertaAktif());
+
+            return $this->kelasToArray($kelas);
+        });
     }
 
     public function updateKelas(int $instrukturId, int $kelasId, array $data): ?array
     {
-        $kelas = $this->kelasQuery($instrukturId)->find($kelasId);
-        if ($kelas === null) {
-            return null;
-        }
+        return DB::transaction(function () use ($instrukturId, $kelasId, $data): ?array {
+            $kelas = $this->kelasQuery($instrukturId)->lockForUpdate()->find($kelasId);
+            if ($kelas === null) {
+                return null;
+            }
 
-        $kelas->update($data);
-        $kelas->load(self::RELASI);
-        $kelas->loadCount($this->relasiPesertaAktif());
+            $this->validasiJadwal($instrukturId, $data, $kelasId);
 
-        return $this->kelasToArray($kelas);
+            if (array_key_exists('kapasitas', $data)) {
+                $jumlahPeserta = $this->jumlahPesertaAktif($kelasId);
+                if ((int) $data['kapasitas'] < $jumlahPeserta) {
+                    throw ValidationException::withMessages([
+                        'kapasitas' => 'Kapasitas tidak dapat kurang dari jumlah peserta aktif saat ini ('.$jumlahPeserta.' peserta).',
+                    ]);
+                }
+            }
+
+            $kelas->update($data);
+            $kelas->load(self::RELASI);
+            $kelas->loadCount($this->relasiPesertaAktif());
+
+            return $this->kelasToArray($kelas);
+        });
     }
 
     public function deleteKelas(int $instrukturId, int $kelasId): bool
@@ -136,10 +154,19 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
     public function opsiMateri(): array
     {
         return MateriModel::query()
-            ->where('is_delete', false)
-            ->orderBy('id_index')
-            ->orderBy('id')
-            ->get(['id', 'nama_materi'])
+            ->leftJoin('kategori_materi', 'kategori_materi.id', '=', 'materi.kategori_materi_id')
+            ->where('materi.is_delete', false)
+            ->where('materi.is_aktif', true)
+            ->where(function (EloquentBuilder $query): void {
+                $query->whereNull('materi.kategori_materi_id')
+                    ->orWhere(function (EloquentBuilder $kategori): void {
+                        $kategori->where('kategori_materi.is_delete', false)
+                            ->where('kategori_materi.is_aktif', true);
+                    });
+            })
+            ->orderBy('materi.id_index')
+            ->orderBy('materi.id')
+            ->get(['materi.id', 'materi.nama_materi'])
             ->map(fn (MateriModel $materi) => [
                 'id' => $materi->id,
                 'nama_materi' => $materi->nama_materi,
@@ -196,6 +223,15 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             $kelas = $this->kelasQuery($instrukturId)->lockForUpdate()->find($kelasId);
             if ($kelas === null) {
                 return null;
+            }
+
+            $pesertaTerdaftar = $this->pesertaAktifIds($kelasId);
+            $pesertaBaru = array_values(array_diff($pesertaIds, $pesertaTerdaftar));
+            $kapasitas = (int) ($kelas->kapasitas ?? 15);
+            if (count($pesertaTerdaftar) + count($pesertaBaru) > $kapasitas) {
+                throw ValidationException::withMessages([
+                    'peserta_ids' => 'Kapasitas kelas tidak mencukupi. Peserta aktif saat ini '.count($pesertaTerdaftar).' dari kapasitas '.$kapasitas.', dengan '.count($pesertaBaru).' peserta baru.',
+                ]);
             }
 
             $pesertaAktif = DB::table('peserta')
@@ -498,6 +534,71 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             ->all();
     }
 
+    private function validasiJadwal(int $instrukturId, array $data, ?int $kelasId = null): void
+    {
+        if (! array_key_exists('sesi_id', $data) && ! array_key_exists('hari', $data)) {
+            return;
+        }
+
+        TimBlcModel::query()
+            ->whereKey($instrukturId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($kelasId !== null) {
+            $kelas = $this->kelasQuery($instrukturId)->whereKey($kelasId)->first(['sesi_id', 'hari']);
+            $data['sesi_id'] ??= $kelas?->sesi_id;
+            $data['hari'] ??= $kelas?->hari;
+        }
+
+        $query = $this->kelasQuery($instrukturId)
+            ->where('status', 1);
+
+        if (array_key_exists('sesi_id', $data)) {
+            $query->where('sesi_id', (int) $data['sesi_id']);
+        }
+
+        if ($kelasId !== null) {
+            $query->where('id', '!=', $kelasId);
+        }
+
+        $hariBaru = preg_split('/\s+/', trim((string) ($data['hari'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $bentrok = [];
+
+        foreach ($query->get(['id', 'nama_kelas', 'hari']) as $kelas) {
+            $hariLama = preg_split('/\s+/', trim((string) $kelas->hari), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $hariBentrok = array_intersect($hariBaru, $hariLama);
+
+            if ($hariBentrok !== []) {
+                $bentrok[] = $kelas->nama_kelas.' ('.implode(', ', $hariBentrok).')';
+            }
+        }
+
+        if ($bentrok !== []) {
+            throw ValidationException::withMessages([
+                'hari' => 'Jadwal bentrok dengan kelas aktif lain: '.implode('; ', $bentrok).'.',
+            ]);
+        }
+    }
+
+    private function pesertaAktifIds(int $kelasId): array
+    {
+        return DB::table('kelas_peserta as kp')
+            ->join('peserta as p', 'p.id', '=', 'kp.peserta_id')
+            ->where('kp.kelas_id', $kelasId)
+            ->where('kp.is_delete', false)
+            ->where('p.is_delete', false)
+            ->distinct()
+            ->pluck('p.id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
+    }
+
+    private function jumlahPesertaAktif(int $kelasId): int
+    {
+        return count($this->pesertaAktifIds($kelasId));
+    }
+
     private function kelasQuery(int $instrukturId): EloquentBuilder
     {
         return KelasModel::query()
@@ -511,7 +612,7 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
     private function relasiPesertaAktif(): array
     {
         return [
-            'kelasPeserta' => fn (EloquentBuilder $query) => $query->where('is_delete', false),
+            'kelasPeserta' => fn ($query) => $query->where('is_delete', false),
         ];
     }
 
@@ -559,6 +660,8 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
     private function kelasToArray(KelasModel $kelas): array
     {
         $hari = preg_split('/\s+/', trim((string) $kelas->hari), -1, PREG_SPLIT_NO_EMPTY);
+        $jumlahPeserta = $this->jumlahPesertaAktif((int) $kelas->id);
+        $kapasitas = (int) ($kelas->kapasitas ?? 15);
 
         return [
             'id' => (int) $kelas->id,
@@ -573,7 +676,9 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             'sesi_id' => (int) $kelas->sesi_id,
             'nomor_sesi' => (int) ($kelas->sesi?->sesi ?? $kelas->sesi_id),
             'waktu_sesi' => $kelas->sesi?->jam,
-            'jumlah_peserta' => (int) ($kelas->kelas_peserta_count ?? 0),
+            'jumlah_peserta' => $jumlahPeserta,
+            'kapasitas' => $kapasitas,
+            'sisa_kapasitas' => max(0, $kapasitas - $jumlahPeserta),
             'status' => (int) $kelas->status,
         ];
     }

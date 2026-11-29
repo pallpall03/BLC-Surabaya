@@ -90,7 +90,7 @@ final class EloquentLaporanRepository implements LaporanRepository
     {
         $kelas = $this->kelasQuery($instrukturId)
             ->with('materi')
-            ->withCount(['kelasPeserta as jumlah_peserta' => fn (Builder $query) => $query->where('is_delete', false)])
+            ->withCount(['kelasPeserta as jumlah_peserta' => fn ($query) => $query->where('is_delete', false)])
             ->orderBy('nama_kelas')
             ->orderBy('id')
             ->get()
@@ -110,7 +110,7 @@ final class EloquentLaporanRepository implements LaporanRepository
     {
         $kelasList = $this->kelasQuery($instrukturId)
             ->with(['materi', 'sesi', 'lokasiBlc'])
-            ->whereHas('kelasPeserta', fn (Builder $query) => $query->where('is_delete', false))
+            ->whereHas('kelasPeserta', fn ($query) => $query->where('is_delete', false))
             ->orderBy('nama_kelas')
             ->get();
         $kelasIds = $kelasList->pluck('id')->map(fn ($id) => (int) $id)->all();
