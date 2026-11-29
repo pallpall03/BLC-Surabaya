@@ -42,7 +42,7 @@ class PenggunaSeeder extends Seeder
                 'password' => Hash::make('password123'),
                 'plain_password' => 'password123',
                 'status' => 'aktif',
-                'tipe' => 'admin',
+                'tipe' => 'superadmin',
                 'is_aktif' => true,
                 'email_verified_at' => now(),
                 'updated_at' => now(),
@@ -53,9 +53,17 @@ class PenggunaSeeder extends Seeder
             // Cek apakah user dengan email sudah ada
             $existing = User::where('email', $user['email'])->first();
             if ($existing) {
-                // User sudah ada, hanya update NIK jika belum terisi dan berbeda
+                // User sudah ada, update NIK dan tipe jika perlu
+                $updateData = [];
                 if ($existing->nik !== $user['nik'] && empty($existing->nik)) {
-                    $existing->update(['nik' => $user['nik']]);
+                    $updateData['nik'] = $user['nik'];
+                }
+                // Pastikan tipe konsisten dengan role (superadmin)
+                if ($existing->tipe !== $user['tipe']) {
+                    $updateData['tipe'] = $user['tipe'];
+                }
+                if (!empty($updateData)) {
+                    $existing->update($updateData);
                 }
             } else {
                 // Buat user baru

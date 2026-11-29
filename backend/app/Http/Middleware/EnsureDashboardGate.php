@@ -29,7 +29,7 @@ final class EnsureDashboardGate
             $user = null;
         }
 
-        if ($user === null || ! $user->aktif()) {
+        if ($user === null || ! $user->isAktif()) {
             return redirect()
                 ->to('/login')
                 ->withCookie(DashboardAccess::forgetCookie())

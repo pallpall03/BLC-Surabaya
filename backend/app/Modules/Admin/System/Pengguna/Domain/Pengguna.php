@@ -14,6 +14,7 @@ final class Pengguna
         public readonly ?string $levelNama = null,
         public readonly ?string $namaLengkap = null,
         public readonly string $email = '',
+        public readonly ?string $username = null,
         public readonly ?string $telepon = null,
         public readonly ?string $alamat = null,
         public readonly ?string $fotoProfil = null,

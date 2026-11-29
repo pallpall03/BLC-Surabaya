@@ -130,6 +130,7 @@ final class EloquentPenggunaRepository implements PenggunaRepository
             levelNama: $model->role?->name,
             namaLengkap: $model->name,
             email: $model->email,
+            username: $model->username,
             telepon: null,
             alamat: null,
             fotoProfil: null,

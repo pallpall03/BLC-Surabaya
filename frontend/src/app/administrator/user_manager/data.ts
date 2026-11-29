@@ -1,4 +1,4 @@
-import { authHeaders } from "@/lib/api";
+import { apiGet, apiPost, apiPut, apiDelete } from "@/lib/api";
 import type { RoleUser } from "../_shared/role";
 
 export type User = {
@@ -17,6 +17,8 @@ export type FormUser = {
   aktif: boolean;
   password?: string; // hanya diisi saat tambah akun baru
 };
+
+const CACHE_KEY = "blc-user-manager-admin";
 
 // Map backend role slug (dari tabel roles) ke frontend role
 function mapLevelToRole(slug: string): RoleUser {
@@ -42,18 +44,45 @@ function transformUser(backendUser: {
   return {
     id: backendUser.id,
     nickname: backendUser.namaLengkap,
-    username: backendUser.namaLengkap,
+    username: backendUser.username ?? backendUser.namaLengkap,
     email: backendUser.email,
     aktif: backendUser.isAktif,
     role: mapLevelToRole(backendUser.levelSlug),
   };
 }
 
+function bacaCache(): User[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? (JSON.parse(raw) as User[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function simpanCache(data: User[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+  } catch {
+    // abaikan jika storage penuh
+  }
+}
+
 export async function ambilUser(): Promise<User[]> {
-  const res = await fetch("/api/v1/users", { headers: authHeaders() });
-  const data = await res.json();
-  const raw = Array.isArray(data) ? data : data?.data ?? [];
-  return raw.map(transformUser);
+  try {
+    const json = await apiGet<any>("/users");
+
+    const raw = Array.isArray(json) ? json : json?.data ?? [];
+    const list: User[] = raw.map(transformUser);
+
+    simpanCache(list);
+    return list;
+  } catch (err) {
+    console.warn("Gagal fetch users API, gunakan cache lokal:", err);
+    return bacaCache();
+  }
 }
 
 export async function simpanUser(data: FormUser, id?: number): Promise<User> {
@@ -67,13 +96,25 @@ export async function simpanUser(data: FormUser, id?: number): Promise<User> {
     role: data.role, // kirim role frontend, backend map ke role_id
   };
 
-  const res = await fetch(id ? `/api/v1/users/${id}` : "/api/v1/users", {
-    method: id ? "PUT" : "POST",
-    headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const saved = await res.json();
-  return transformUser(saved.data ?? saved);
+  try {
+    const json = await (id
+      ? apiPut<any>(`/users/${id}`, payload)
+      : apiPost<any>("/users", payload));
+
+    const hasil = transformUser(json.data ?? json);
+
+    // Sync ke cache lokal
+    const current = bacaCache();
+    const updated = id
+      ? current.map((x) => (x.id === id ? hasil : x))
+      : [hasil, ...current.filter((x) => x.id !== hasil.id)];
+    simpanCache(updated);
+
+    return hasil;
+  } catch (err: any) {
+    console.error("Gagal simpan ke API users:", err);
+    throw err;
+  }
 }
 
 export async function resetPasswordUser(
@@ -82,20 +123,26 @@ export async function resetPasswordUser(
   _wajibGanti: boolean
 ): Promise<void> {
   void _wajibGanti;
-  const res = await fetch(`/api/v1/users/${id}`, {
-    method: "PUT",
-    headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({
+  try {
+    await apiPut(`/users/${id}`, {
       password,
       password_confirmation: password,
-    }),
-  });
-
-  if (!res.ok) {
-    throw new Error(`Gagal mereset password (${res.status}).`);
+    });
+  } catch (err) {
+    console.error("Gagal reset password user via API:", err);
+    throw err;
   }
 }
 
 export async function hapusUser(id: number): Promise<void> {
-  await fetch(`/api/v1/users/${id}`, { method: "DELETE", headers: authHeaders() });
+  try {
+    await apiDelete(`/users/${id}`);
+
+    const current = bacaCache();
+    const updated = current.filter((x) => x.id !== id);
+    simpanCache(updated);
+  } catch (err) {
+    console.error("Gagal hapus user dari API:", err);
+    throw err;
+  }
 }
