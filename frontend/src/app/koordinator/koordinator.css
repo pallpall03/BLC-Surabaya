@@ -192,6 +192,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 }
 
 #kt_app_body[data-role="koordinator"] .materi-page .btn-primary,
+#kt_app_body[data-role="koordinator"] .kategorimateri-page .btn-primary,
 #kt_app_body[data-role="koordinator"] .kategori-page .btn-primary,
 #kt_app_body[data-role="koordinator"] .sesi-page .btn-primary,
 #kt_app_body[data-role="koordinator"] .soal-page .btn-primary {
@@ -211,6 +212,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 }
 
 #kt_app_body[data-role="koordinator"] .materi-page .btn-primary:hover:not(:disabled),
+#kt_app_body[data-role="koordinator"] .kategorimateri-page .btn-primary:hover:not(:disabled),
 #kt_app_body[data-role="koordinator"] .kategori-page .btn-primary:hover:not(:disabled),
 #kt_app_body[data-role="koordinator"] .sesi-page .btn-primary:hover:not(:disabled),
 #kt_app_body[data-role="koordinator"] .soal-page .btn-primary:hover:not(:disabled) {
@@ -408,6 +410,63 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
   color: #c2410c;
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+#kt_app_body[data-role="koordinator"] .materi-file-icon {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dbeafe;
+  border-radius: 11px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+#kt_app_body[data-role="koordinator"] .materi-name-full {
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+#kt_app_body[data-role="koordinator"] .materi-form-modal {
+  max-width: 620px;
+}
+
+#kt_app_body[data-role="koordinator"] .kategorimateri-name {
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: normal;
+}
+
+#kt_app_body[data-role="koordinator"] .kategorimateri-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+#kt_app_body[data-role="koordinator"] .kategorimateri-count.empty {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+}
+
+#kt_app_body[data-role="koordinator"] .kategorimateri-table .kategori-action-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  transform: none;
 }
 
 #kt_app_body[data-role="koordinator"] .materi-meeting-options {

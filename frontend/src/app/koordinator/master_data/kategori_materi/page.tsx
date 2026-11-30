@@ -1,0 +1,373 @@
+"use client";
+
+import { type FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  BookOpen,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  FolderOpen,
+  Home,
+  Info,
+  Layers3,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Tags,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useCrudNotification } from "@/components/CrudNotification";
+import type { KategoriMateri } from "../materi/data";
+import { useMateriData } from "../materi/materi-provider";
+
+function newId() {
+  return `kategori-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`;
+}
+
+export default function KategoriMateriPage() {
+  const { showNotification } = useCrudNotification();
+  const { kategoriList, setKategoriList, materiList } = useMateriData();
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(5);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [nama, setNama] = useState("");
+  const [formError, setFormError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<KategoriMateri | null>(null);
+
+  useEffect(() => {
+    if (!formOpen && !deleteTarget) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setFormOpen(false);
+        setDeleteTarget(null);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [formOpen, deleteTarget]);
+
+  const jumlahMateri = (kategoriId: string) => materiList.filter((item) => item.kategoriId === kategoriId).length;
+
+  const filteredKategori = useMemo(() => {
+    const keyword = query.trim().toLocaleLowerCase("id");
+    if (!keyword) return kategoriList;
+    return kategoriList.filter((item) => (
+      item.nama.toLocaleLowerCase("id").includes(keyword)
+    ));
+  }, [kategoriList, query]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredKategori.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * pageSize;
+  const visibleKategori = filteredKategori.slice(startIndex, startIndex + pageSize);
+  const showingStart = filteredKategori.length ? startIndex + 1 : 0;
+  const showingEnd = Math.min(startIndex + pageSize, filteredKategori.length);
+  const jumlahTerpakai = kategoriList.filter((item) => jumlahMateri(item.id) > 0).length;
+  const jumlahKosong = kategoriList.length - jumlahTerpakai;
+
+  const openCreate = () => {
+    setEditingId(null);
+    setNama("");
+    setFormError("");
+    setFormOpen(true);
+  };
+
+  const openEdit = (item: KategoriMateri) => {
+    setEditingId(item.id);
+    setNama(item.nama);
+    setFormError("");
+    setFormOpen(true);
+  };
+
+  const simpanKategori = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const namaBersih = nama.trim();
+
+    if (!namaBersih) {
+      setFormError("Nama kategori wajib diisi.");
+      showNotification({ type: "error", title: "Kategori gagal disimpan", message: "Nama kategori wajib diisi." });
+      return;
+    }
+
+    const duplikat = kategoriList.some((item) => (
+      item.nama.toLocaleLowerCase("id") === namaBersih.toLocaleLowerCase("id") && item.id !== editingId
+    ));
+    if (duplikat) {
+      setFormError("Nama kategori sudah digunakan. Pilih nama lain.");
+      showNotification({ type: "error", title: "Kategori gagal disimpan", message: "Nama kategori sudah digunakan. Pilih nama lain." });
+      return;
+    }
+
+    if (editingId) {
+      setKategoriList((items) => items.map((item) => (
+        item.id === editingId ? { ...item, nama: namaBersih } : item
+      )));
+      showNotification({ type: "success", title: "Kategori diperbarui", message: `Kategori ${namaBersih} berhasil diperbarui.` });
+    } else {
+      setKategoriList((items) => [
+        { id: newId(), nama: namaBersih },
+        ...items,
+      ]);
+      showNotification({ type: "success", title: "Kategori ditambahkan", message: `Kategori ${namaBersih} siap digunakan pada materi.` });
+    }
+    setFormOpen(false);
+  };
+
+  const hapusKategori = () => {
+    if (!deleteTarget) return;
+    const jumlahTerkait = jumlahMateri(deleteTarget.id);
+    if (jumlahTerkait > 0) {
+      setFormError("Kategori masih digunakan oleh materi.");
+      setDeleteTarget(null);
+      showNotification({ type: "error", title: "Kategori tidak dapat dihapus", message: `Pindahkan ${jumlahTerkait} materi terlebih dahulu.` });
+      return;
+    }
+    setKategoriList((items) => items.filter((item) => item.id !== deleteTarget.id));
+    showNotification({ type: "success", title: "Kategori dihapus", message: `Kategori ${deleteTarget.nama} berhasil dihapus.` });
+    setDeleteTarget(null);
+  };
+
+  return (
+    <main className="kategorimateri-page">
+      <section className="materi-page-header" aria-labelledby="kategorimateri-title">
+        <div className="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4">
+          <div>
+            <div className="materi-breadcrumb d-flex align-items-center gap-2 fs-7 fw-semibold mb-2">
+              <Home size={14} /><span>Master Data</span><ChevronRight size={14} /><span>Manajemen Kategori Materi</span>
+            </div>
+            <h1 id="kategorimateri-title" className="fs-2 fw-bolder mb-2">Manajemen Kategori Materi</h1>
+            <p className="mb-0 text-white text-opacity-75">Kelola pengelompokan materi pelatihan BLC Surabaya.</p>
+          </div>
+          <span className="symbol symbol-55px flex-shrink-0" aria-hidden="true">
+            <span className="symbol-label bg-white bg-opacity-15 text-white"><Tags size={27} /></span>
+          </span>
+        </div>
+      </section>
+
+      <section className="row g-4 mt-1" aria-label="Ringkasan kategori materi">
+        <div className="col-12 col-sm-6 col-xl-4">
+          <div className="card materi-stat-card h-100">
+            <div className="card-body d-flex align-items-center gap-3 p-4">
+              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><Tags size={22} /></span></span>
+              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Total kategori</span><strong className="text-gray-900 fs-2 fw-bolder">{kategoriList.length}</strong></div>
+            </div>
+          </div>
+        </div>
+        <div className="col-12 col-sm-6 col-xl-4">
+          <div className="card materi-stat-card h-100">
+            <div className="card-body d-flex align-items-center gap-3 p-4">
+              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-orange-100 text-orange-600"><BookOpen size={22} /></span></span>
+              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Kategori terpakai</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahTerpakai}</strong></div>
+            </div>
+          </div>
+        </div>
+        <div className="col-12 col-sm-6 col-xl-4">
+          <div className="card materi-stat-card h-100">
+            <div className="card-body d-flex align-items-center gap-3 p-4">
+              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><FolderOpen size={22} /></span></span>
+              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Kategori belum terpakai</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahKosong}</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="card materi-table-card mt-4" aria-labelledby="kategorimateri-table-title">
+        <div className="card-header d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-4 py-4 px-4 px-lg-5">
+          <div className="d-flex align-items-center gap-3">
+            <span className="symbol symbol-40px"><span className="symbol-label bg-blue-100 text-blue-600"><Tags size={20} /></span></span>
+            <div>
+              <h2 id="kategorimateri-table-title" className="fs-5 fw-bold text-gray-900 mb-1">Daftar Kategori Materi</h2>
+              <p className="text-muted fs-7 mb-0">Kategori ini tersedia sebagai pilihan saat menambah atau mengubah materi.</p>
+            </div>
+          </div>
+          <button type="button" className="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 flex-shrink-0" onClick={openCreate}>
+            <Plus size={16} /> Tambah Kategori
+          </button>
+        </div>
+
+        <div className="card-body p-4">
+          <div className="row g-3 mb-4">
+            <div className="col-12 col-md-7">
+              <div className="position-relative materi-search">
+                <Search size={17} className="position-absolute text-gray-400" style={{ left: 13, top: 11, zIndex: 2 }} />
+                <input
+                  type="search"
+                  className="form-control form-control-sm"
+                  placeholder="Cari nama kategori…"
+                  aria-label="Cari kategori materi"
+                  value={query}
+                  onChange={(event) => { setQuery(event.target.value); setPage(1); }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3">
+            <div className="d-flex align-items-center gap-2 text-gray-700 fs-7">
+              <label htmlFor="kategori-page-size">Show</label>
+              <select
+                id="kategori-page-size"
+                className="form-select form-select-sm"
+                style={{ width: 76 }}
+                value={pageSize}
+                onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+              </select>
+              <span>entries</span>
+            </div>
+            <span className="text-muted fs-7">Menampilkan <strong className="text-gray-900">{filteredKategori.length}</strong> dari {kategoriList.length} kategori</span>
+          </div>
+
+          <div className="table-responsive">
+            <table className="table align-middle materi-table kategorimateri-table">
+              <caption className="visually-hidden">Daftar kategori materi pelatihan BLC</caption>
+              <thead>
+                <tr>
+                  <th scope="col" style={{ width: 64 }}>No.</th>
+                  <th scope="col">Nama Kategori</th>
+                  <th scope="col" style={{ width: 120 }}>Jumlah Materi</th>
+                  <th scope="col" style={{ width: 150 }} className="text-end">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleKategori.map((item, index) => {
+                  const jumlah = jumlahMateri(item.id);
+                  return (
+                    <tr key={item.id}>
+                      <td><span className="materi-number">{startIndex + index + 1}</span></td>
+                      <td>
+                        <div className="d-flex align-items-center gap-3">
+                          <span className="materi-file-icon" aria-hidden="true"><Layers3 size={18} /></span>
+                          <span className="kategorimateri-name">{item.nama}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`kategorimateri-count${jumlah ? "" : " empty"}`}>
+                          <BookOpen size={14} /> {jumlah} materi
+                        </span>
+                      </td>
+                      <td>
+                        <div className="d-flex justify-content-end gap-2">
+                          <button type="button" className="kategori-action-btn edit" aria-label={`Ubah ${item.nama}`} onClick={() => openEdit(item)}><Pencil size={13} /> Ubah</button>
+                          <button
+                            type="button"
+                            className="kategori-action-btn delete"
+                            aria-label={`Hapus ${item.nama}`}
+                            title={jumlah ? "Pindahkan materi terlebih dahulu" : "Hapus kategori"}
+                            disabled={jumlah > 0}
+                            onClick={() => setDeleteTarget(item)}
+                          >
+                            <Trash2 size={13} /> Hapus
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!visibleKategori.length && (
+                  <tr>
+                    <td colSpan={4}>
+                      <div className="text-center py-8">
+                        <span className="symbol symbol-55px mb-4"><span className="symbol-label bg-blue-100 text-blue-600"><Tags size={24} /></span></span>
+                        <h3 className="fs-6 fw-bold text-gray-900 mb-2">Kategori tidak ditemukan</h3>
+                        <p className="text-muted fs-7 mb-3">Tambahkan kategori baru atau gunakan kata kunci lain.</p>
+                        <button type="button" className="btn btn-sm btn-light" onClick={() => { setQuery(""); setPage(1); }}><RotateCcw size={14} /> Reset pencarian</button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="card-footer d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 px-4 px-lg-5 py-3">
+          <span className="text-muted fs-7">Showing {showingStart} to {showingEnd} of {filteredKategori.length} entries</span>
+          <nav className="kategori-pagination" aria-label="Pagination kategori materi">
+            <button type="button" className="page-link" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={currentPage === 1}><ChevronLeft size={15} /> Previous</button>
+            {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
+              <button
+                type="button"
+                className={`page-link${pageNumber === currentPage ? " active" : ""}`}
+                key={pageNumber}
+                aria-current={pageNumber === currentPage ? "page" : undefined}
+                onClick={() => setPage(pageNumber)}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            <button type="button" className="page-link" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage === totalPages}>Next <ChevronRight size={15} /></button>
+          </nav>
+        </div>
+
+        <div className="card-footer bg-blue-50 border-0 px-4 px-lg-5 py-3">
+          <div className="d-flex align-items-start gap-2 text-blue-800 fs-7">
+            <Info size={16} className="flex-shrink-0 mt-1" />
+            <p className="mb-0">Kategori yang masih digunakan oleh materi tidak dapat dihapus. Pindahkan materi ke kategori lain terlebih dahulu agar data tetap konsisten.</p>
+          </div>
+        </div>
+      </section>
+
+      {formOpen && (
+        <div className="materi-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }}>
+          <section className="materi-modal materi-form-modal" role="dialog" aria-modal="true" aria-labelledby="form-kategori-title">
+            <div className="materi-modal-header d-flex align-items-start justify-content-between gap-3">
+              <div>
+                <p className="text-white text-opacity-75 fs-7 mb-1">Kategori Materi</p>
+                <h2 id="form-kategori-title" className="fs-4 fw-bold mb-0">{editingId ? "Ubah Kategori" : "Tambah Kategori"}</h2>
+              </div>
+              <button type="button" className="materi-modal-close" aria-label="Tutup formulir" onClick={() => setFormOpen(false)}><X size={19} /></button>
+            </div>
+
+            <form onSubmit={simpanKategori} noValidate>
+              <div className="materi-modal-body">
+                {formError && <div className="alert alert-danger py-2 fs-7" role="alert">{formError}</div>}
+
+                <div className="mb-3">
+                  <label htmlFor="nama-kategori" className="form-label fw-semibold text-gray-800">Nama Kategori <span className="text-danger">*</span></label>
+                  <input
+                    id="nama-kategori"
+                    className="form-control"
+                    value={nama}
+                    onChange={(event) => { setNama(event.target.value); setFormError(""); }}
+                    placeholder="Contoh: Desain"
+                    maxLength={100}
+                    autoFocus
+                    required
+                  />
+                </div>
+              </div>
+              <div className="d-flex justify-content-end gap-3 px-4 pb-4">
+                <button type="button" className="btn btn-light" onClick={() => setFormOpen(false)}>Batal</button>
+                <button type="submit" className="btn btn-primary d-inline-flex align-items-center gap-2"><CheckCircle2 size={16} /> Simpan</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="materi-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteTarget(null); }}>
+          <section className="materi-modal" style={{ maxWidth: 430 }} role="alertdialog" aria-modal="true" aria-labelledby="delete-kategori-title">
+            <div className="materi-modal-body text-center pt-5">
+              <span className="symbol symbol-55px mb-4"><span className="symbol-label bg-red-100 text-red-600"><Tags size={24} /></span></span>
+              <h2 id="delete-kategori-title" className="fs-5 fw-bold text-gray-900 mb-2">Hapus kategori ini?</h2>
+              <p className="text-muted mb-0">Kategori <strong className="text-gray-800">“{deleteTarget.nama}”</strong> akan dihapus dan tidak tersedia lagi pada pilihan materi.</p>
+            </div>
+            <div className="d-flex justify-content-center gap-3 px-4 pb-5">
+              <button type="button" className="btn btn-light" onClick={() => setDeleteTarget(null)}>Batal</button>
+              <button type="button" className="btn btn-danger d-inline-flex align-items-center gap-2" onClick={hapusKategori}><Trash2 size={16} /> Hapus</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}

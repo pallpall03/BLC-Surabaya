@@ -15,6 +15,8 @@ export const menuKoordinator: MenuItem[] = [
     children: [
       { title: "Manajemen Tim BLC", href: "/koordinator/master_data/tim_blc" },
       { title: "Manajemen Lokasi BLC", href: "/koordinator/master_data/lokasi_blc" },
+      { title: "Manajemen Materi", href: "/koordinator/master_data/materi" },
+      { title: "Manajemen Kategori Materi", href: "/koordinator/master_data/kategori_materi" },
     ],
   },
 ];
