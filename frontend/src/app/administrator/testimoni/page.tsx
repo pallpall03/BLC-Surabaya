@@ -33,7 +33,7 @@ const formAwal: FormTestimoni = {
   email: "",
   phone: "",
   isi: "",
-  status: "aktif",
+  status: "pending",
 };
 
 export default function TestimoniPage() {
@@ -75,17 +75,17 @@ export default function TestimoniPage() {
   }, []);
 
   const totalPending = useMemo(
-    () => data.filter((item) => item.status === "pending").length,
-    [data]
-  );
-  const totalAktif = useMemo(
-    () => data.filter((item) => item.status === "aktif").length,
-    [data]
-  );
-  const totalNonaktif = useMemo(
-    () => data.filter((item) => item.status === "nonaktif").length,
-    [data]
-  );
+      () => data.filter((item) => item.status === "pending").length,
+      [data]
+    );
+    const totalAktif = useMemo(
+      () => data.filter((item) => item.status === "tampil").length,
+      [data]
+    );
+    const totalNonaktif = useMemo(
+      () => data.filter((item) => item.status === "ditolak").length,
+      [data]
+    );
 
   const dataFilter = useMemo(() => {
     const kata = kataKunci.toLowerCase().trim();
@@ -204,18 +204,18 @@ export default function TestimoniPage() {
   }
 
   async function handleUbahStatus(item: Testimoni, targetStatus: StatusTestimoni) {
-    const teksPesan =
-      targetStatus === "aktif"
-        ? `Tayangkan testimoni dari "${item.nama}" di website?`
-        : targetStatus === "nonaktif"
-        ? `Nonaktifkan testimoni dari "${item.nama}"?`
-        : `Ubah status testimoni dari "${item.nama}" menjadi menunggu review?`;
+      const teksPesan =
+        targetStatus === "tampil"
+          ? `Tayangkan testimoni dari "${item.nama}" di website?`
+          : targetStatus === "ditolak"
+          ? `Nonaktifkan testimoni dari "${item.nama}"?`
+          : `Ubah status testimoni dari "${item.nama}" menjadi menunggu review?`;
 
-    if (!window.confirm(teksPesan)) return;
+      if (!window.confirm(teksPesan)) return;
 
-    await ubahStatusTestimoni(item.id, targetStatus);
-    await muatData();
-  }
+      await ubahStatusTestimoni(item.id, targetStatus);
+      await muatData();
+    }
 
   function formatTanggal(tanggal?: string) {
     if (!tanggal) return "-";
@@ -283,106 +283,106 @@ export default function TestimoniPage() {
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-gray-500">Total Testimoni</p>
             <MessageSquareQuote className="text-blue-600" size={22} />
-          </div>
-          <p className="mt-2 text-2xl font-bold text-gray-800">{data.length}</p>
-        </div>
+                      </div>
+                      <p className="mt-2 text-2xl font-bold text-gray-800">{data.length}</p>
+                    </div>
 
-        <div
-          onClick={() => { setTabStatus("pending"); setHalaman(1); }}
-          className={`cursor-pointer rounded-xl border p-4 shadow-sm transition ${
-            tabStatus === "pending"
-              ? "border-amber-500 bg-amber-50/50"
-              : "border-gray-200 bg-white hover:border-gray-300"
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-amber-700">Menunggu Review</p>
-            <Clock className="text-amber-500" size={22} />
-          </div>
-          <p className="mt-2 text-2xl font-bold text-amber-600">{totalPending}</p>
-        </div>
+                    <div
+                      onClick={() => { setTabStatus("pending"); setHalaman(1); }}
+                      className={`cursor-pointer rounded-xl border p-4 shadow-sm transition ${
+                        tabStatus === "pending"
+                          ? "border-amber-500 bg-amber-50/50"
+                          : "border-gray-200 bg-white hover:border-gray-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-amber-700">Menunggu Review</p>
+                        <Clock className="text-amber-500" size={22} />
+                      </div>
+                      <p className="mt-2 text-2xl font-bold text-amber-600">{totalPending}</p>
+                    </div>
 
-        <div
-          onClick={() => { setTabStatus("aktif"); setHalaman(1); }}
-          className={`cursor-pointer rounded-xl border p-4 shadow-sm transition ${
-            tabStatus === "aktif"
-              ? "border-green-500 bg-green-50/50"
-              : "border-gray-200 bg-white hover:border-gray-300"
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-green-700">Tayang (Aktif)</p>
-            <CheckCircle className="text-green-600" size={22} />
-          </div>
-          <p className="mt-2 text-2xl font-bold text-green-600">{totalAktif}</p>
-        </div>
+                    <div
+                      onClick={() => { setTabStatus("tampil"); setHalaman(1); }}
+                      className={`cursor-pointer rounded-xl border p-4 shadow-sm transition ${
+                        tabStatus === "tampil"
+                          ? "border-green-500 bg-green-50/50"
+                          : "border-gray-200 bg-white hover:border-gray-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-green-700">Tayang (Aktif)</p>
+                        <CheckCircle className="text-green-600" size={22} />
+                      </div>
+                      <p className="mt-2 text-2xl font-bold text-green-600">{totalAktif}</p>
+                    </div>
 
-        <div
-          onClick={() => { setTabStatus("nonaktif"); setHalaman(1); }}
-          className={`cursor-pointer rounded-xl border p-4 shadow-sm transition ${
-            tabStatus === "nonaktif"
-              ? "border-gray-500 bg-gray-50"
-              : "border-gray-200 bg-white hover:border-gray-300"
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-gray-600">Nonaktif / Arsip</p>
-            <EyeOff className="text-gray-500" size={22} />
-          </div>
-          <p className="mt-2 text-2xl font-bold text-gray-600">{totalNonaktif}</p>
-        </div>
+                    <div
+                      onClick={() => { setTabStatus("ditolak"); setHalaman(1); }}
+                      className={`cursor-pointer rounded-xl border p-4 shadow-sm transition ${
+                        tabStatus === "ditolak"
+                          ? "border-gray-500 bg-gray-50"
+                          : "border-gray-200 bg-white hover:border-gray-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium text-gray-600">Nonaktif / Arsip</p>
+                        <EyeOff className="text-gray-500" size={22} />
+                      </div>
+                      <p className="mt-2 text-2xl font-bold text-gray-600">{totalNonaktif}</p>
+                    </div>
       </div>
 
       {/* FILTER TAB & SEARCH */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-gray-200 p-4 lg:flex-row lg:items-center lg:justify-between">
           {/* TABS STATUS */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => { setTabStatus("semua"); setHalaman(1); }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                tabStatus === "semua"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-            >
-              Semua ({data.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => { setTabStatus("pending"); setHalaman(1); }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                tabStatus === "pending"
-                  ? "bg-amber-500 text-white"
-                  : "bg-gray-100 text-amber-700 hover:bg-amber-100"
-              }`}
-            >
-              Menunggu Review ({totalPending})
-            </button>
-            <button
-              type="button"
-              onClick={() => { setTabStatus("aktif"); setHalaman(1); }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                tabStatus === "aktif"
-                  ? "bg-green-600 text-white"
-                  : "bg-gray-100 text-green-700 hover:bg-green-100"
-              }`}
-            >
-              Tayang ({totalAktif})
-            </button>
-            <button
-              type="button"
-              onClick={() => { setTabStatus("nonaktif"); setHalaman(1); }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                tabStatus === "nonaktif"
-                  ? "bg-gray-700 text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-            >
-              Nonaktif ({totalNonaktif})
-            </button>
-          </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => { setTabStatus("semua"); setHalaman(1); }}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                          tabStatus === "semua"
+                            ? "bg-blue-600 text-white"
+                            : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                        }`}
+                      >
+                        Semua ({data.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setTabStatus("pending"); setHalaman(1); }}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                          tabStatus === "pending"
+                            ? "bg-amber-500 text-white"
+                            : "bg-gray-100 text-amber-700 hover:bg-amber-100"
+                        }`}
+                      >
+                        Menunggu Review ({totalPending})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setTabStatus("tampil"); setHalaman(1); }}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                          tabStatus === "tampil"
+                            ? "bg-green-600 text-white"
+                            : "bg-gray-100 text-green-700 hover:bg-green-100"
+                        }`}
+                      >
+                        Tayang ({totalAktif})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setTabStatus("ditolak"); setHalaman(1); }}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                          tabStatus === "ditolak"
+                            ? "bg-gray-700 text-white"
+                            : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                        }`}
+                      >
+                        Nonaktif ({totalNonaktif})
+                      </button>
+                    </div>
 
           {/* SEARCH & PER PAGE */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -493,61 +493,61 @@ export default function TestimoniPage() {
                     </td>
 
                     <td className="px-4 py-3.5 align-top text-center">
-                      {item.status === "pending" ? (
-                        <div className="inline-flex flex-col items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                            <Clock size={11} />
-                            Menunggu Review
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => handleUbahStatus(item, "aktif")}
-                              className="rounded bg-green-600 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-green-700 shadow-xs"
-                              title="Setujui dan Tayangkan"
-                            >
-                              Setujui
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleUbahStatus(item, "nonaktif")}
-                              className="rounded bg-gray-200 px-2 py-0.5 text-[10px] font-medium text-gray-700 hover:bg-gray-300"
-                              title="Tolak / Arsipkan"
-                            >
-                              Tolak
-                            </button>
-                          </div>
-                        </div>
-                      ) : item.status === "aktif" ? (
-                        <div className="inline-flex flex-col items-center gap-1">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-semibold text-green-800">
-                            <CheckCircle size={11} />
-                            Tayang
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleUbahStatus(item, "nonaktif")}
-                            className="text-[10px] text-gray-400 hover:text-red-600 underline"
-                          >
-                            Nonaktifkan
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="inline-flex flex-col items-center gap-1">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-600">
-                            <EyeOff size={11} />
-                            Nonaktif
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleUbahStatus(item, "aktif")}
-                            className="text-[10px] text-blue-600 hover:text-blue-800 underline"
-                          >
-                            Aktifkan
-                          </button>
-                        </div>
-                      )}
-                    </td>
+                                          {item.status === "pending" ? (
+                                            <div className="inline-flex flex-col items-center gap-1.5">
+                                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                                <Clock size={11} />
+                                                Menunggu Review
+                                              </span>
+                                              <div className="flex items-center gap-1">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleUbahStatus(item, "tampil")}
+                                                  className="rounded bg-green-600 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-green-700 shadow-xs"
+                                                  title="Setujui dan Tayangkan"
+                                                >
+                                                  Setujui
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleUbahStatus(item, "ditolak")}
+                                                  className="rounded bg-gray-200 px-2 py-0.5 text-[10px] font-medium text-gray-700 hover:bg-gray-300"
+                                                  title="Tolak / Arsipkan"
+                                                >
+                                                  Tolak
+                                                </button>
+                                              </div>
+                                            </div>
+                                          ) : item.status === "tampil" ? (
+                                            <div className="inline-flex flex-col items-center gap-1">
+                                              <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-semibold text-green-800">
+                                                <CheckCircle size={11} />
+                                                Tayang
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleUbahStatus(item, "ditolak")}
+                                                className="text-[10px] text-gray-400 hover:text-red-600 underline"
+                                              >
+                                                Nonaktifkan
+                                              </button>
+                                            </div>
+                                          ) : (
+                                            <div className="inline-flex flex-col items-center gap-1">
+                                              <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-600">
+                                                <EyeOff size={11} />
+                                                Nonaktif
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleUbahStatus(item, "tampil")}
+                                                className="text-[10px] text-blue-600 hover:text-blue-800 underline"
+                                              >
+                                                Aktifkan
+                                              </button>
+                                            </div>
+                                          )}
+                                        </td>
 
                     <td className="whitespace-nowrap px-4 py-3.5 align-top text-xs text-gray-500">
                       {formatTanggal(item.createdAt || item.updatedAt)}
@@ -717,27 +717,27 @@ export default function TestimoniPage() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-medium text-gray-700">
-                    Status Moderasi
-                  </label>
-                  <select
-                    value={form.status}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        status: e.target.value as StatusTestimoni,
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                  >
-                    <option value="aktif">Aktif (Tayang di Website)</option>
-                    <option value="pending">Menunggu Review</option>
-                    <option value="nonaktif">Nonaktif (Disembunyikan)</option>
-                  </select>
-                  <p className="mt-1 text-[11px] text-gray-400">
-                    Hanya status &quot;Aktif&quot; yang akan tampil di landing page publik.
-                  </p>
-                </div>
+                                  <label className="mb-1 block font-medium text-gray-700">
+                                    Status Moderasi
+                                  </label>
+                                  <select
+                                    value={form.status}
+                                    onChange={(e) =>
+                                      setForm({
+                                        ...form,
+                                        status: e.target.value as StatusTestimoni,
+                                      })
+                                    }
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                  >
+                                    <option value="tampil">Aktif (Tayang di Website)</option>
+                                    <option value="pending">Menunggu Review</option>
+                                    <option value="ditolak">Nonaktif (Disembunyikan)</option>
+                                  </select>
+                                  <p className="mt-1 text-[11px] text-gray-400">
+                                    Hanya status "Aktif" yang akan tampil di landing page publik.
+                                  </p>
+                                </div>
 
                 {pesanError && (
                   <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">

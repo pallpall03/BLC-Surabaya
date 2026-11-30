@@ -22,6 +22,7 @@ final class FotoSliderServiceProvider extends ServiceProvider
 
             Route::middleware(['auth:api', 'role:superadmin'])->group(function (): void {
                 Route::post('/', [Http\FotoSliderController::class, 'store']);
+                Route::post('/upload', [Http\FotoSliderController::class, 'upload']);
                 Route::put('/{id}', [Http\FotoSliderController::class, 'update']);
                 Route::patch('/{id}', [Http\FotoSliderController::class, 'update']);
                 Route::delete('/{id}', [Http\FotoSliderController::class, 'destroy']);
