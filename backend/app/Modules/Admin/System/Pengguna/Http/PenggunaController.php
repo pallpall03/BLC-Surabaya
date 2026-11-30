@@ -4,6 +4,7 @@ namespace App\Modules\Admin\System\Pengguna\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\Role;
+use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
 use App\Modules\Admin\System\Pengguna\Contracts\PenggunaRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,8 @@ use Illuminate\Validation\Rule;
 final class PenggunaController extends Controller
 {
     public function __construct(
-        private readonly PenggunaRepository $repository
+        private readonly PenggunaRepository $repository,
+        private readonly TimBlcRepository $timBlcRepository
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -34,6 +36,13 @@ final class PenggunaController extends Controller
             
             if ($backendRole) {
                 $users = $this->repository->getByRole($backendRole);
+                
+                // Merge TimBlc instructors when role is instruktur
+                if ($backendRole === 'instruktur') {
+                    $timBlcInstruktur = $this->timBlcRepository->getInstrukturWithUserStatus();
+                    $users = array_merge($users, $timBlcInstruktur);
+                }
+                
                 return response()->json(['data' => $users]);
             }
         }

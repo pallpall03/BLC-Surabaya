@@ -14,4 +14,9 @@ interface TimBlcRepository extends Repository
     public function getInstruktur(): array;
     public function getKoordinator(): array;
     public function getAktif(): array;
+
+    // New methods for user sync
+    public function createWithUser(array $data): TimBlc;
+    public function updateWithUserSync(int $id, array $data): TimBlc;
+    public function getInstrukturWithUserStatus(): array;
 }
