@@ -2,7 +2,7 @@ html:has(#kt_app_body[data-role="koordinator"]),
 html:has(#kt_app_body[data-role="koordinator"]) body {
   overflow-x: hidden !important;
   overscroll-behavior-x: none;
-  font-size: 14px !important;
+  font-size: 13px !important;
   font-family: Inter, Arial, Helvetica, sans-serif;
 }
 
@@ -107,7 +107,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 }
 
 #kt_app_body[data-role="koordinator"] .app-sidebar-menu .menu-link {
-  min-height: 44px;
+  min-height: 40px;
   color: #5b6478;
   font-size: 13px;
   font-weight: 600;
@@ -145,6 +145,50 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 #kt_app_body[data-role="koordinator"] #kt_app_header .symbol-label {
   background: #dbeafe !important;
   color: #2563eb !important;
+}
+
+/* Skala tipografi & kontrol (default Metronic terlalu besar) */
+#kt_app_body[data-role="koordinator"] .fs-1 { font-size: 1.375rem !important; }
+#kt_app_body[data-role="koordinator"] .fs-2 { font-size: 1.25rem !important; }
+#kt_app_body[data-role="koordinator"] .fs-3 { font-size: 1.125rem !important; }
+#kt_app_body[data-role="koordinator"] .fs-4 { font-size: 1rem !important; }
+#kt_app_body[data-role="koordinator"] .fs-5 { font-size: .9375rem !important; }
+#kt_app_body[data-role="koordinator"] .fs-6 { font-size: .875rem !important; }
+#kt_app_body[data-role="koordinator"] .fs-7 { font-size: .8125rem !important; }
+#kt_app_body[data-role="koordinator"] .fs-8 { font-size: .75rem !important; }
+
+#kt_app_body[data-role="koordinator"] .btn {
+  --bs-btn-padding-x: .85rem;
+  --bs-btn-padding-y: .4rem;
+  --bs-btn-font-size: .8125rem;
+  --bs-btn-font-weight: 600;
+  min-height: 34px;
+  border-radius: .5rem;
+}
+
+#kt_app_body[data-role="koordinator"] .btn-sm {
+  --bs-btn-padding-x: .65rem;
+  --bs-btn-padding-y: .2rem;
+  --bs-btn-font-size: .75rem;
+  min-height: 29px;
+}
+
+#kt_app_body[data-role="koordinator"] .btn-icon {
+  padding: 0;
+}
+
+#kt_app_body[data-role="koordinator"] .form-control,
+#kt_app_body[data-role="koordinator"] .form-select {
+  min-height: 36px;
+  padding: .4rem .85rem;
+  font-size: .8125rem;
+}
+
+#kt_app_body[data-role="koordinator"] .form-control-sm,
+#kt_app_body[data-role="koordinator"] .form-select-sm {
+  min-height: 30px;
+  padding: .25rem .65rem;
+  font-size: .75rem;
 }
 
 #kt_app_body[data-role="koordinator"] .materi-page .btn-primary,
@@ -191,7 +235,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
   overflow: hidden;
   border: 0;
   border-radius: 22px;
-  padding: 30px 32px;
+  padding: 24px 28px;
   background: var(--koordinator-header-gradient);
   box-shadow: 0 18px 42px rgb(37 99 235 / 16%);
 }
@@ -251,8 +295,8 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 }
 
 #kt_app_body[data-role="koordinator"] .materi-search .form-control {
-  min-height: 44px;
-  padding-left: 44px;
+  min-height: 38px;
+  padding-left: 38px;
   border-color: #bfdbfe;
   background: #fff;
 }
@@ -282,15 +326,15 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 #kt_app_body[data-role="koordinator"] .materi-table {
   min-width: 820px;
   margin-bottom: 0;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 #kt_app_body[data-role="koordinator"] .materi-table th {
-  padding: 15px 20px;
+  padding: 12px 18px;
   border-bottom: 2px solid #bfdbfe !important;
   background: #eff6ff;
   color: #1e40af;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -298,7 +342,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 }
 
 #kt_app_body[data-role="koordinator"] .materi-table td {
-  padding: 17px 20px;
+  padding: 13px 18px;
   border-bottom: 1px solid #f1f5f9;
   color: #475569;
   vertical-align: middle;
@@ -1075,7 +1119,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 
 #kt_app_body[data-role="koordinator"] .kategori-form-card .form-control,
 #kt_app_body[data-role="koordinator"] .kategori-form-card .form-select {
-  min-height: 46px;
+  min-height: 38px;
   border-color: #dbeafe;
 }
 
@@ -1100,7 +1144,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 
 #kt_app_body[data-role="koordinator"] .absensi-filter-card .form-control,
 #kt_app_body[data-role="koordinator"] .absensi-filter-card .form-select {
-  min-height: 44px;
+  min-height: 38px;
   border-color: #dbeafe;
   background-color: #f8fbff;
 }
@@ -1161,7 +1205,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 
 #kt_app_body[data-role="koordinator"] .absensi-name {
   color: #1e293b;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -1234,6 +1278,170 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
   max-width: 560px;
 }
 
+#kt_app_body[data-role="koordinator"] .izin-form-card .soal-upload {
+  min-height: 128px;
+}
+
+#kt_app_body[data-role="koordinator"] .izin-upload-preview {
+  max-width: 320px;
+}
+
+#kt_app_body[data-role="koordinator"] .izin-file-chip {
+  border: 1px dashed #bfdbfe;
+}
+
+#kt_app_body[data-role="koordinator"] .izin-table {
+  min-width: 760px;
+}
+
+#kt_app_body[data-role="koordinator"] .izin-modal {
+  max-width: 560px;
+}
+
+#kt_app_body[data-role="koordinator"] .timblc-nik {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+#kt_app_body[data-role="koordinator"] .timblc-name {
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#kt_app_body[data-role="koordinator"] .timblc-address {
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+#kt_app_body[data-role="koordinator"] .timblc-avatar {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bfdbfe;
+  border-radius: 11px;
+  object-fit: cover;
+}
+
+#kt_app_body[data-role="koordinator"] .timblc-avatar-initial {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+#kt_app_body[data-role="koordinator"] .timblc-modal {
+  max-width: 640px;
+}
+
+#kt_app_body[data-role="koordinator"] .timblc-upload-preview {
+  max-width: 220px;
+}
+
+#kt_app_body[data-role="koordinator"] .timblc-upload-preview img {
+  height: 120px;
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-stat-card {
+  height: 100%;
+  border: 1px solid #f1f5f9;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 12px 28px rgb(15 23 42 / 5%);
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-table-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgb(15 23 42 / 5%);
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-table th {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-table td {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  vertical-align: middle;
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-pin {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-name {
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-address {
+  display: block;
+  min-width: 230px;
+  max-width: 480px;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: normal;
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-status-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-status-badge.aktif {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-status-badge.non-aktif {
+  border-color: #fed7aa;
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+#kt_app_body[data-role="koordinator"] .lokasiblc-modal {
+  max-width: 520px;
+}
+
 #kt_app_body[data-role="koordinator"] .absensi-detail-item {
   min-height: 74px;
   padding: 13px 15px;
@@ -1302,7 +1510,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 
 #kt_app_body[data-role="koordinator"] .materi-modal-body .form-control,
 #kt_app_body[data-role="koordinator"] .materi-modal-body .form-select {
-  min-height: 46px;
+  min-height: 38px;
   border-color: #e2e8f0;
 }
 
@@ -1370,7 +1578,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
   }
 
   #kt_app_body[data-role="koordinator"] .materi-page-header h1 {
-    font-size: 24px !important;
+    font-size: 20px !important;
   }
 
   #kt_app_body[data-role="koordinator"] .materi-meeting-options {
