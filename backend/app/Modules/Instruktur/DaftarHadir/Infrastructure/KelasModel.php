@@ -17,8 +17,14 @@ class KelasModel extends Model
         'materi_id',
         'instruktur_id',
         'sesi_id',
+        'mode_sesi',
+        'jam_mulai',
+        'jam_selesai',
         'lokasi_blc_id',
         'hari',
+        'tanggal',
+        'tanggal_jadwal',
+        'jadwal_tanggal',
         'status',
         'kapasitas',
         'is_delete',
@@ -26,6 +32,11 @@ class KelasModel extends Model
 
     protected $casts = [
         'status' => 'integer',
+        'tanggal' => 'date:Y-m-d',
+        'tanggal_jadwal' => 'array',
+        'jadwal_tanggal' => 'array',
+        'jam_mulai' => 'datetime:H:i:s',
+        'jam_selesai' => 'datetime:H:i:s',
         'kapasitas' => 'integer',
         'is_delete' => 'boolean',
     ];
