@@ -1,12 +1,12 @@
 <?php
 
-namespace AppModulesAdminDataTimBlcInfrastructure;
+namespace App\Modules\Admin\Data\TimBlc\Infrastructure;
 
-use AppModulesAdminDataTimBlcContractsTimBlcRepository;
-use AppModulesAdminDataTimBlcDomainTimBlc;
-use AppModulesAdminDataTimBlcInfrastructureTimBlcModel;
-use AppModelsUser;
-use AppModelsRole;
+use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
+use App\Modules\Admin\Data\TimBlc\Domain\TimBlc;
+use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
+use App\Models\User;
+use App\Models\Role;
 
 /**
  * Implementasi Repository untuk Tim BLC menggunakan Eloquent.
@@ -66,12 +66,9 @@ final class EloquentTimBlcRepository implements TimBlcRepository
             ]);
 
             $model = TimBlcModel::create($timData);
-            $domain = $this->toDomain($model->fresh('lokasi'));
+                        $domain = $this->toDomain($model->fresh('lokasi'), $canLogin);
 
-            // Set canLogin di domain
-            $domain->canLogin = $canLogin;
-
-            return $domain;
+                        return $domain;
         }
 
     public function update(int $id, array $data): mixed
@@ -107,14 +104,6 @@ final class EloquentTimBlcRepository implements TimBlcRepository
             }
             if (isset($data['username'])) {
                 $user->username = $data['username'];
-            }
-
-            // Jika role berubah, update role_id
-            if (isset($data['role'])) {
-                $roleMap = ['instruktur' => 3, 'koordinator' => 2, 'operator' => 4];
-                if (isset($roleMap[$data['role']])) {
-                    $user->role_id = $roleMap[$data['role']];
-                }
             }
 
             $user->save();
@@ -181,18 +170,20 @@ final class EloquentTimBlcRepository implements TimBlcRepository
     }
 
     /**
-     * Convert Eloquent Model ke Domain Entity
-     */
-    private function toDomain(TimBlcModel $model): TimBlc
-        {
-            $userId = $model->user_id;
-            $canLogin = false;
-            if ($userId) {
-                $user = User::find($userId);
-                $canLogin = $user && !is_null($user->password) && $user->is_aktif;
-            }
+         * Convert Eloquent Model ke Domain Entity
+         */
+        private function toDomain(TimBlcModel $model, ?bool $canLogin = null): TimBlc
+            {
+                $userId = $model->user_id;
+                if ($canLogin === null) {
+                    $canLogin = false;
+                    if ($userId) {
+                        $user = User::find($userId);
+                        $canLogin = $user && !is_null($user->password) && $user->is_aktif;
+                    }
+                }
 
-            return new TimBlc(
+                return new TimBlc(
                 id: $model->id,
                 userId: $userId,
                 namaLengkap: $model->nama_lengkap,

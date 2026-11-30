@@ -30,6 +30,8 @@ class DatabaseSeeder extends Seeder
             LokasiBlcSeeder::class,
             TestimoniSeeder::class,
             TimBlcSeeder::class,
+            // Sync TimBLC Instruktur <-> User accounts
+            TimBlcUserSyncSeeder::class,
             MasterPelatihanSeeder::class,
             FaqSeeder::class,
             ModulSeeder::class,

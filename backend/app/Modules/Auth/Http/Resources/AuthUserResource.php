@@ -19,7 +19,8 @@ final class AuthUserResource extends JsonResource
     public function toArray(Request $request): array
     {
         $timBlc = $this->whenLoaded('timBlc');
-        
+        $hasTimBlc = $timBlc instanceof \App\Models\TimBlc;
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -29,8 +30,9 @@ final class AuthUserResource extends JsonResource
                 'slug' => $this->role->slug,
                 'name' => $this->role->name,
             ] : null,
-            'lokasiBlcId' => $timBlc?->lokasiBlcId,
-            'namaLokasi' => $timBlc?->lokasi?->nama_blc ?? $timBlc?->lokasi?->nama_lokasi ?? $timBlc?->lokasi?->nama,
+            'lokasiBlcId' => $hasTimBlc ? $timBlc->lokasiBlcId : null,
+            'namaLokasi' => $hasTimBlc ? ($timBlc->lokasi?->nama_blc ?? $timBlc->lokasi?->nama_lokasi ?? $timBlc->lokasi?->nama) : null,
+            'canLogin' => $hasTimBlc ? $timBlc->canLogin : true,
         ];
     }
 }

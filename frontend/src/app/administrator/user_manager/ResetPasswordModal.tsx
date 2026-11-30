@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, Eye, EyeOff, KeyRound, RefreshCw, X } from "lucide-react";
-import { resetPasswordUser, type User } from "./data";
+import { resetPasswordUser, setPasswordInstruktur, type User, type InstrukturItem } from "./data";
 import { daftarRole } from "../_shared/role";
 
 // password acak 12 karakter, minimal satu huruf besar, kecil, angka, dan simbol
@@ -25,11 +25,13 @@ function buatPassword(panjang = 12) {
   return hasil.join("");
 }
 
+type ResetUser = User | InstrukturItem;
+
 export default function ResetPasswordModal({
   user,
   onTutup,
 }: {
-  user: User;
+  user: ResetUser;
   onTutup: () => void;
 }) {
   const [baru, setBaru] = useState("");
@@ -38,10 +40,12 @@ export default function ResetPasswordModal({
   const [wajibGanti, setWajibGanti] = useState<boolean>(true);
   const [galat, setGalat] = useState("");
   const [proses, setProses] = useState<boolean>(false);
-  const [hasil, setHasil] = useState<string | null>(null); // diisi setelah berhasil
+  const [hasil, setHasil] = useState<string | null>(null);
   const [tersalin, setTersalin] = useState<boolean>(false);
 
-  const namaRole = daftarRole.find((r) => r.kode === user.role)?.label ?? user.role;
+  const isInstruktur = "timBlcId" in user && user.timBlcId !== undefined;
+  const userId = isInstruktur ? user.timBlcId : user.id;
+  const namaRole = isInstruktur ? "Instruktur" : (daftarRole.find((r) => r.kode === user.role)?.label ?? user.role);
 
   const skor = [
     baru.length >= 8,
@@ -77,12 +81,16 @@ export default function ResetPasswordModal({
     setGalat("");
     setProses(true);
     try {
-      await resetPasswordUser(user.id, baru, wajibGanti);
-      setHasil(baru); // tampilkan sekali agar bisa disalin
+      if (isInstruktur) {
+        await setPasswordInstruktur(userId, baru, wajibGanti);
+      } else {
+        await resetPasswordUser(userId, baru, wajibGanti);
+      }
+      setHasil(baru);
       setBaru("");
       setUlang("");
     } catch {
-      setGalat("Gagal mereset password. Coba lagi.");
+      setGalat("Gagal menyimpan password. Coba lagi.");
     } finally {
       setProses(false);
     }

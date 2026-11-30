@@ -37,10 +37,54 @@ final class PenggunaController extends Controller
             if ($backendRole) {
                 $users = $this->repository->getByRole($backendRole);
                 
-                // Merge TimBlc instructors when role is instruktur
+                // Merge TimBlc instructors when role is instruktur (1 baris per orang, tanpa duplikat)
                 if ($backendRole === 'instruktur') {
                     $timBlcInstruktur = $this->timBlcRepository->getInstrukturWithUserStatus();
-                    $users = array_merge($users, $timBlcInstruktur);
+                    $linkedUserIds = [];
+                    $transformedTimBlc = [];
+
+                    foreach ($timBlcInstruktur as $item) {
+                        $timBlc = $item['tim_blc'];
+                        $user = $item['user'] ?? null;
+                        $canLogin = $item['can_login'] ?? false;
+
+                        // Jika user sudah pindah role dari instruktur, jangan tampilkan di tab instruktur
+                        if ($user && ($user['role_slug'] ?? null) !== 'instruktur') {
+                            continue;
+                        }
+
+                        if ($user && isset($user['id'])) {
+                            $linkedUserIds[] = (int) $user['id'];
+                        }
+
+                        $id = $user['id'] ?? ($timBlc->id + 100000);
+
+                        $transformedTimBlc[] = [
+                            'id' => $id,
+                            'namaLengkap' => $timBlc->namaLengkap,
+                            'email' => $timBlc->email,
+                            'username' => $user['username'] ?? $timBlc->username,
+                            'isAktif' => $timBlc->isDelete === false && $canLogin,
+                            'levelSlug' => 'instruktur',
+                            'tim_blc_id' => $timBlc->id,
+                            'nama_lengkap' => $timBlc->namaLengkap,
+                            'email_tim_blc' => $timBlc->email,
+                            'gender' => $timBlc->gender,
+                            'avatar' => $timBlc->avatar,
+                            'phone' => $timBlc->phone,
+                            'lokasi_blc_id' => $timBlc->lokasiBlcId,
+                            'nama_lokasi' => $timBlc->namaLokasi,
+                            'can_login' => $canLogin,
+                        ];
+                    }
+
+                    // Sisakan user instruktur yang belum terlink ke TimBLC
+                    $usersTanpaTimBlc = array_values(array_filter(
+                        $users,
+                        fn ($u) => !in_array((int) $u->id, $linkedUserIds, true)
+                    ));
+
+                    $users = array_merge($transformedTimBlc, $usersTanpaTimBlc);
                 }
                 
                 return response()->json(['data' => $users]);
@@ -54,6 +98,32 @@ final class PenggunaController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $this->validateRequest($request);
+
+        // Handle creating user for existing TimBlc (instruktur without login)
+        if ($request->filled('tim_blc_id')) {
+            $timBlc = $this->timBlcRepository->find((int) $request->input('tim_blc_id'));
+            if (!$timBlc) {
+                return response()->json(['message' => 'Tim BLC tidak ditemukan'], 404);
+            }
+
+            // Check if TimBlc already has a user
+            if ($timBlc->userId) {
+                return response()->json(['message' => 'Tim BLC sudah memiliki akun login'], 422);
+            }
+
+            // Create user via TimBlcRepository's createWithUser
+            $userData = [
+                'email' => $request->input('email'),
+                'password' => $request->input('password'),
+                'nama_lengkap' => $request->input('nama_lengkap') ?? $timBlc->namaLengkap,
+                'username' => $request->input('username') ?? strtok($timBlc->email, '@'),
+                'role' => 'instruktur',
+            ];
+            $timBlc = $this->timBlcRepository->createWithUser($userData);
+            
+            // Return the created user
+            return response()->json(['data' => $timBlc], 201);
+        }
 
         $user = $this->repository->create($validated);
         return response()->json(['data' => $user], 201);
@@ -95,6 +165,7 @@ final class PenggunaController extends Controller
     private function validateRequest(Request $request, ?int $ignoreId = null, bool $isPasswordOnly = false): array
     {
         $hasRole = $request->filled('role');
+        $hasTimBlcId = $request->filled('tim_blc_id');
 
         // Map frontend role ke backend role slug
         $frontendToBackendRole = [
@@ -118,9 +189,12 @@ final class PenggunaController extends Controller
             ];
         } else {
             $rules = [
-                'role_id' => $hasRole && $backendRole
+                'role_id' => $hasTimBlcId
                     ? 'nullable'
-                    : ($ignoreId ? 'sometimes|exists:roles,id' : 'required|exists:roles,id'),
+                    : ($hasRole && $backendRole
+                        ? 'nullable'
+                        : ($ignoreId ? 'sometimes|exists:roles,id' : 'required|exists:roles,id')),
+                'tim_blc_id' => 'sometimes|integer|exists:tim_blc,id',
                 'role' => 'sometimes|string|in:administrator,operator,instruktur,koordinator,peserta,superadmin,ketua_tim,koordinator_wilayah',
                 'nama_lengkap' => 'required|string|max:255',
                 'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($ignoreId)],

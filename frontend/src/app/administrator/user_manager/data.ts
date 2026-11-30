@@ -10,6 +10,19 @@ export type User = {
   role: RoleUser;
 };
 
+// Item gabungan untuk tab Instruktur (User + TimBlc domain entities)
+export type InstrukturItem = User & {
+  canLogin?: boolean;
+  timBlcId?: number;
+  namaLengkap?: string;
+  emailTimBlc?: string;
+  gender?: string | null;
+  avatar?: string | null;
+  phone?: string | null;
+  lokasiBlcId?: number | null;
+  namaLokasi?: string | null;
+};
+
 export type FormUser = {
   username: string;
   email: string;
@@ -67,6 +80,40 @@ function transformUser(backendUser: {
   };
 }
 
+// Transform backend merged instructor (User + TimBlc) ke InstrukturItem
+function transformInstrukturItem(item: {
+  id: number;
+  namaLengkap: string;
+  email: string;
+  username?: string;
+  isAktif: boolean;
+  levelSlug: string;
+  // TimBlc fields (may come from merged list)
+  tim_blc_id?: number;
+  nama_lengkap?: string;
+  email_tim_blc?: string;
+  gender?: string | null;
+  avatar?: string | null;
+  phone?: string | null;
+  lokasi_blc_id?: number | null;
+  nama_lokasi?: string | null;
+  can_login?: boolean;
+}): InstrukturItem {
+  const base = transformUser(item);
+  return {
+    ...base,
+    timBlcId: item.tim_blc_id,
+    namaLengkap: item.nama_lengkap,
+    emailTimBlc: item.email_tim_blc,
+    gender: item.gender,
+    avatar: item.avatar,
+    phone: item.phone,
+    lokasiBlcId: item.lokasi_blc_id,
+    namaLokasi: item.nama_lokasi,
+    canLogin: item.can_login,
+  };
+}
+
 function bacaCache(): User[] {
   if (typeof window === "undefined") return [];
   try {
@@ -98,6 +145,20 @@ export async function ambilUser(): Promise<User[]> {
   } catch (err) {
     console.warn("Gagal fetch users API, gunakan cache lokal:", err);
     return bacaCache();
+  }
+}
+
+export async function ambilInstruktur(): Promise<InstrukturItem[]> {
+  try {
+    const json = await apiGet<any>("/users?role=instruktur");
+
+    const raw = Array.isArray(json) ? json : json?.data ?? [];
+    const list: InstrukturItem[] = raw.map(transformInstrukturItem);
+
+    return list;
+  } catch (err) {
+    console.warn("Gagal fetch instruktur API:", err);
+    return [];
   }
 }
 
@@ -149,6 +210,25 @@ export async function resetPasswordUser(
     });
   } catch (err) {
     console.error("Gagal reset password user via API:", err);
+    throw err;
+  }
+}
+
+export async function setPasswordInstruktur(
+  timBlcId: number,
+  password: string,
+  _wajibGanti: boolean
+): Promise<void> {
+  void _wajibGanti;
+  // POST /users dengan data TimBlc untuk membuat akun user baru
+  try {
+    await apiPost(`/users`, {
+      tim_blc_id: timBlcId,
+      password,
+      password_confirmation: password,
+    });
+  } catch (err) {
+    console.error("Gagal set password instruktur via API:", err);
     throw err;
   }
 }

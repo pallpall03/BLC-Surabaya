@@ -73,6 +73,7 @@ final class TimBlcController extends Controller
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:50',
             'gender' => 'nullable|string|in:L,P',
+            'username' => 'nullable|string|max:100',
             'is_delete' => 'sometimes|boolean',
         ]);
 

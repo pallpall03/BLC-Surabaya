@@ -3,6 +3,7 @@
 namespace App\Modules\Admin\System\Pengguna\Infrastructure;
 
 use App\Models\Role;
+use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
 use App\Modules\Admin\System\Pengguna\Contracts\PenggunaRepository;
 use App\Modules\Admin\System\Pengguna\Domain\Pengguna;
 use App\Modules\Admin\System\Pengguna\Infrastructure\PenggunaModel;
@@ -72,6 +73,25 @@ final class EloquentPenggunaRepository implements PenggunaRepository
             }
         }
         $model->update($data);
+
+        // Sinkronisasi dua arah: Users -> TimBLC (nama_lengkap, email, username; tanpa ubah role)
+        $timBlc = TimBlcModel::where('user_id', (string) $id)->first();
+        if ($timBlc) {
+            $timBlcUpdates = [];
+            if (array_key_exists('name', $data)) {
+                $timBlcUpdates['nama_lengkap'] = $model->name;
+            }
+            if (array_key_exists('email', $data)) {
+                $timBlcUpdates['email'] = $model->email;
+            }
+            if (array_key_exists('username', $data)) {
+                $timBlcUpdates['username'] = $model->username;
+            }
+            if (!empty($timBlcUpdates)) {
+                $timBlc->update($timBlcUpdates);
+            }
+        }
+
         return $this->toDomain($model->fresh()->load('role'));
     }
 
