@@ -5,6 +5,7 @@ import {
   Briefcase, Building2, ChevronLeft, ChevronRight, FileDown, GraduationCap,
   HeartHandshake, Pencil, Plus, Search, SearchX, Trash2, Users, UsersRound, X, type LucideIcon,
 } from "lucide-react";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import {
   createPengunjung, deletePengunjung, getPengunjung, getPengunjungOpsi, updatePengunjung,
   type Pengunjung, type PengunjungInput, type PengunjungOpsi,
@@ -38,6 +39,7 @@ const hitung = (rows: Pengunjung[]) => ({
 const inputCls = "w-full rounded-xl border border-orange-100 bg-orange-50/40 px-3 py-2.5 text-sm outline-none transition hover:border-orange-300 focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-200/60";
 
 export default function PengunjungPage() {
+  const konfirmasi = useKonfirmasi();
   const [data, setData] = useState<Pengunjung[]>([]);
   const [opsi, setOpsi] = useState<PengunjungOpsi>({ blc: [], sesi: [], kategori: [] });
   const [mulai, setMulai] = useState(() => tanggalLokal().slice(0, 8) + "01");
@@ -179,7 +181,7 @@ export default function PengunjungPage() {
 
   const hapus = async (ids: number[]) => {
     if (ids.length === 0) return;
-    if (!window.confirm(`Hapus ${ids.length} data pengunjung?`)) return;
+    if (!await konfirmasi({ judul: "Hapus data pengunjung?", pesan: `${ids.length} data pengunjung yang dipilih akan dihapus.`, jenis: "hapus" })) return;
     try {
       await Promise.all(ids.map(deletePengunjung));
       toast("Data pengunjung dihapus.");

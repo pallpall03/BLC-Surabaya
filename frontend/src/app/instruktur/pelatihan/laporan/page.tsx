@@ -9,6 +9,7 @@ import {
   deleteLaporan, getLaporan, getLaporanOpsi, saveLaporan, apiGet,
   type LaporanHarian, type LaporanKelasOpsi,
 } from "@/lib/api";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import RekapPeserta, { type RekapPeserta as RekapPesertaData } from "./components/rekapeserta";
 import TabelRekap from "./components/tabelrekap";
 
@@ -45,6 +46,7 @@ const rentangBulan = (ym: string) => {
 };
 
 export default function LaporanKegiatanPelatihanPage() {
+  const konfirmasi = useKonfirmasi();
   const [bulan, setBulan] = useState(bulanLokal);
   const [tampilan, setTampilan] = useState<TampilanLaporan>("rekap");
   const [namaInstruktur, setNamaInstruktur] = useState("Instruktur");
@@ -253,7 +255,7 @@ export default function LaporanKegiatanPelatihanPage() {
 
   const hapus = async (item: LaporanHarian) => {
     const label = `${item.kelas ?? "Aktivitas"} pada ${item.tanggal.split("-").reverse().join("/")}`;
-    if (!window.confirm(`Hapus laporan ${label}?`)) return;
+    if (!await konfirmasi({ judul: "Hapus laporan kegiatan?", pesan: `Laporan ${label} beserta fotonya akan dihapus.`, jenis: "hapus" })) return;
     setMenghapusId(item.id);
     try {
       await deleteLaporan(item.id);

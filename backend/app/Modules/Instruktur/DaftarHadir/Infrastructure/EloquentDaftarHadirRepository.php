@@ -5,6 +5,8 @@ namespace App\Modules\Instruktur\DaftarHadir\Infrastructure;
 use App\Modules\Admin\Data\LokasiBlc\Infrastructure\LokasiBlcModel;
 use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
 use App\Modules\Instruktur\DaftarHadir\Contracts\DaftarHadirRepository;
+use App\Modules\Instruktur\Ujian\Infrastructure\KategoriMateriModel;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -65,17 +67,31 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
     {
         return DB::transaction(function () use ($instrukturId, $data): array {
             $this->validasiJadwal($instrukturId, $data);
+            $kelasDibuat = [];
+            $groupId = null;
 
-            $data['instruktur_id'] = $instrukturId;
-            $data['status'] = 1;
-            $data['kapasitas'] = $data['kapasitas'] ?? 15;
-            $data['is_delete'] = false;
+            foreach ($this->kelompokJadwal($data) as $materiId => $jadwal) {
+                $dataKelas = $this->dataKelasPerMateri($data, $materiId, $jadwal);
+                $dataKelas['instruktur_id'] = $instrukturId;
+                $dataKelas['status'] = $this->statusKelasBaru($dataKelas);
+                $dataKelas['kapasitas'] = $dataKelas['kapasitas'] ?? 15;
+                $dataKelas['is_delete'] = false;
 
-            $kelas = KelasModel::create($data);
-            $kelas->load(self::RELASI);
-            $kelas->loadCount($this->relasiPesertaAktif());
+                $kelas = KelasModel::create($dataKelas);
+                $kelasDibuat[] = $kelas;
+                $groupId ??= (int) $kelas->id;
+            }
 
-            return $this->kelasToArray($kelas);
+            if ($kelasDibuat !== []) {
+                KelasModel::query()
+                    ->whereIn('id', array_map(fn (KelasModel $item): int => (int) $item->id, $kelasDibuat))
+                    ->update(['kelas_group_id' => $groupId]);
+                foreach ($kelasDibuat as $kelas) {
+                    $kelas->kelas_group_id = $groupId;
+                }
+            }
+
+            return array_map(fn (KelasModel $kelas): array => $this->kelasSerialized($kelas), $kelasDibuat);
         });
     }
 
@@ -87,23 +103,168 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
                 return null;
             }
 
-            $this->validasiJadwal($instrukturId, $data, $kelasId);
+            if (! array_key_exists('jadwal_tanggal', $data)) {
+                $this->validasiJadwal($instrukturId, $data, $kelasId, [$kelasId]);
+                $this->validasiKapasitas($kelas, $data);
+                $kelas->update($data);
+                $kelas->status = $this->statusKelas($kelas);
+                $kelas->save();
 
-            if (array_key_exists('kapasitas', $data)) {
-                $jumlahPeserta = $this->jumlahPesertaAktif($kelasId);
-                if ((int) $data['kapasitas'] < $jumlahPeserta) {
+                return [$this->kelasSerialized($kelas)];
+            }
+
+            $groupId = $kelas->kelas_group_id === null ? (int) $kelas->id : (int) $kelas->kelas_group_id;
+            $kelasKelompok = $this->kelasQuery($instrukturId)
+                ->where('kelas_group_id', $groupId)
+                ->lockForUpdate()
+                ->get();
+            if ($kelasKelompok->isEmpty()) {
+                $kelasKelompok = collect([$kelas]);
+            }
+
+            $this->validasiJadwal($instrukturId, $data, $kelasId, $kelasKelompok->pluck('id')->all());
+            foreach ($kelasKelompok as $item) {
+                $this->validasiKapasitas($item, $data);
+            }
+
+            $kelasDipertahankan = [];
+            foreach ($this->kelompokJadwal($data) as $materiId => $jadwal) {
+                $dataKelas = $this->dataKelasPerMateri($data, $materiId, $jadwal);
+                $item = $kelasKelompok->first(fn (KelasModel $calon): bool => (string) $calon->materi_id === $materiId);
+                if ($item === null) {
+                    $dataKelas['instruktur_id'] = $instrukturId;
+                    $dataKelas['kelas_group_id'] = $groupId;
+                    $dataKelas['status'] = $this->statusKelasBaru($dataKelas);
+                    $dataKelas['kapasitas'] = $dataKelas['kapasitas'] ?? 15;
+                    $dataKelas['is_delete'] = false;
+                    $item = KelasModel::create($dataKelas);
+                } else {
+                    $item->update($dataKelas);
+                    $item->status = $this->statusKelas($item);
+                    $item->save();
+                }
+                $kelasDipertahankan[] = $item;
+            }
+
+            foreach ($kelasKelompok as $item) {
+                if (in_array((int) $item->id, array_map(fn (KelasModel $nilai): int => (int) $nilai->id, $kelasDipertahankan), true)) {
+                    continue;
+                }
+                $jumlahPeserta = $this->jumlahPesertaAktif((int) $item->id);
+                if ($jumlahPeserta > 0) {
                     throw ValidationException::withMessages([
-                        'kapasitas' => 'Kapasitas tidak dapat kurang dari jumlah peserta aktif saat ini ('.$jumlahPeserta.' peserta).',
+                        'jadwal' => 'Kelas '.$item->nama_kelas.' memiliki '.$jumlahPeserta.' peserta aktif dan tidak dapat dihapus dari jadwal.',
                     ]);
+                }
+                $item->forceFill(['is_delete' => true])->save();
+            }
+
+            if ($kelasDipertahankan !== []) {
+                KelasModel::query()
+                    ->whereIn('id', array_map(fn (KelasModel $item): int => (int) $item->id, $kelasDipertahankan))
+                    ->update(['kelas_group_id' => $groupId]);
+                foreach ($kelasDipertahankan as $item) {
+                    $item->kelas_group_id = $groupId;
                 }
             }
 
-            $kelas->update($data);
-            $kelas->load(self::RELASI);
-            $kelas->loadCount($this->relasiPesertaAktif());
-
-            return $this->kelasToArray($kelas);
+            return array_map(fn (KelasModel $item): array => $this->kelasSerialized($item), $kelasDipertahankan);
         });
+    }
+
+    /**
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function kelompokJadwal(array $data): array
+    {
+        $kelompok = [];
+        foreach ($data['jadwal_tanggal'] ?? [] as $item) {
+            $materiId = (string) ($item['materi_id'] ?? $data['materi_id'] ?? '');
+            if ($materiId !== '') {
+                $kelompok[$materiId][] = $item;
+            }
+        }
+
+        if ($kelompok === [] && isset($data['materi_id'])) {
+            $kelompok[(string) $data['materi_id']] = [];
+        }
+
+        return $kelompok;
+    }
+
+    private function dataKelasPerMateri(array $data, string $materiId, array $jadwal): array
+    {
+        $data['materi_id'] = $materiId;
+        $data['jadwal_tanggal'] = array_values($jadwal);
+        $tanggal = array_values(array_unique(array_column($jadwal, 'tanggal')));
+
+        if ($tanggal !== []) {
+            $data['tanggal_jadwal'] = $tanggal;
+            $data['tanggal'] = $tanggal[0];
+            $data['hari'] = implode(' ', $this->hariDariTanggal($tanggal));
+            $pertama = $jadwal[0];
+            $data['mode_sesi'] = $pertama['mode_sesi'];
+            $data['sesi_id'] = $pertama['sesi_id'] ?? null;
+            $data['jam_mulai'] = $pertama['jam_mulai'] ?? null;
+            $data['jam_selesai'] = $pertama['jam_selesai'] ?? null;
+        }
+
+        return $data;
+    }
+
+    private function statusKelasBaru(array $data): int
+    {
+        return array_key_exists('jadwal_tanggal', $data)
+            ? $this->statusJadwal($this->normalisasiJadwal($data['jadwal_tanggal']))
+            : $this->statusOtomatis(
+                $data['tanggal_jadwal'] ?? [],
+                ($data['mode_sesi'] ?? 'otomatis') === 'manual'
+                    ? ($data['jam_mulai'] ?? '').'-'.($data['jam_selesai'] ?? '')
+                    : SesiModel::query()->whereKey($data['sesi_id'] ?? null)->value('jam'),
+            );
+    }
+
+    private function validasiKapasitas(KelasModel $kelas, array $data): void
+    {
+        if (! array_key_exists('kapasitas', $data)) {
+            return;
+        }
+        $jumlahPeserta = $this->jumlahPesertaAktif((int) $kelas->id);
+        if ((int) $data['kapasitas'] < $jumlahPeserta) {
+            throw ValidationException::withMessages([
+                'kapasitas' => 'Kapasitas tidak dapat kurang dari jumlah peserta aktif saat ini ('.$jumlahPeserta.' peserta).',
+            ]);
+        }
+    }
+
+    private function kelasSerialized(KelasModel $kelas): array
+    {
+        $kelas->load(self::RELASI);
+        $kelas->loadCount($this->relasiPesertaAktif());
+
+        return $this->kelasToArray($kelas);
+    }
+
+    /**
+     * @param  list<string>  $tanggal
+     * @return list<string>
+     */
+    private function hariDariTanggal(array $tanggal): array
+    {
+        $hari = [];
+        foreach ($tanggal as $item) {
+            $hari[] = match (Carbon::parse($item)->dayOfWeekIso) {
+                1 => 'Senin',
+                2 => 'Selasa',
+                3 => 'Rabu',
+                4 => 'Kamis',
+                5 => 'Jumat',
+                6 => 'Sabtu',
+                7 => 'Minggu',
+            };
+        }
+
+        return array_values(array_unique($hari));
     }
 
     public function deleteKelas(int $instrukturId, int $kelasId): bool
@@ -123,6 +284,18 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
         return [
             'sesi' => $this->opsiSesi(),
             'materi' => $this->opsiMateri(),
+            'kategori' => KategoriMateriModel::query()
+                ->where('is_delete', false)
+                ->where('is_aktif', true)
+                ->orderBy('urutan')
+                ->orderBy('nama')
+                ->orderBy('id')
+                ->get(['id', 'nama'])
+                ->map(fn (KategoriMateriModel $kategori): array => [
+                    'id' => (int) $kategori->id,
+                    'nama' => $kategori->nama,
+                ])
+                ->all(),
             'blc' => LokasiBlcModel::query()
                 ->where('is_delete', false)
                 ->where('aktif', true)
@@ -166,10 +339,11 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             })
             ->orderBy('materi.id_index')
             ->orderBy('materi.id')
-            ->get(['materi.id', 'materi.nama_materi'])
+            ->get(['materi.id', 'materi.nama_materi', 'materi.kategori_materi_id'])
             ->map(fn (MateriModel $materi) => [
                 'id' => $materi->id,
                 'nama_materi' => $materi->nama_materi,
+                'kategori_materi_id' => $materi->kategori_materi_id === null ? null : (int) $materi->kategori_materi_id,
             ])
             ->all();
     }
@@ -534,49 +708,219 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             ->all();
     }
 
-    private function validasiJadwal(int $instrukturId, array $data, ?int $kelasId = null): void
+    private function tanggalKelas(KelasModel $kelas): array
     {
-        if (! array_key_exists('sesi_id', $data) && ! array_key_exists('hari', $data)) {
+        $tanggal = $kelas->tanggal_jadwal ?? [];
+        if ($tanggal === [] && $kelas->tanggal !== null) {
+            $tanggal = [$kelas->tanggal->toDateString()];
+        }
+
+        return array_values(array_unique(array_filter($tanggal)));
+    }
+
+    private function rentangMenit(string $jam): ?array
+    {
+        if (! preg_match('/(\d{1,2})[.:](\d{2})(?:[.:](\d{2}))?\s*[-–]\s*(\d{1,2})[.:](\d{2})(?:[.:](\d{2}))?/', $jam, $cocok)) {
+            return null;
+        }
+
+        return [
+            ((int) $cocok[1] * 60) + (int) $cocok[2],
+            ((int) $cocok[4] * 60) + (int) $cocok[5],
+        ];
+    }
+
+    private function jamKelas(KelasModel $kelas): ?string
+    {
+        if ($kelas->mode_sesi === 'manual') {
+            $mulai = $kelas->jam_mulai?->format('H:i');
+            $selesai = $kelas->jam_selesai?->format('H:i');
+
+            return $mulai !== null && $selesai !== null ? $mulai.'-'.$selesai : null;
+        }
+
+        return $kelas->sesi?->jam;
+    }
+
+    private function normalisasiJadwal(array $jadwal): array
+    {
+        if ($jadwal === []) {
+            return [];
+        }
+        $sesi = SesiModel::query()->get(['id', 'sesi', 'jam'])->keyBy('id');
+        $hasil = [];
+        foreach ($jadwal as $item) {
+            if (! is_array($item) || ! is_string($item['tanggal'] ?? null)) {
+                continue;
+            }
+            $mode = ($item['mode_sesi'] ?? 'otomatis') === 'manual' ? 'manual' : 'otomatis';
+            $sesiId = $mode === 'otomatis' && isset($item['sesi_id']) ? (int) $item['sesi_id'] : null;
+            $mulai = substr((string) ($item['jam_mulai'] ?? ''), 0, 5);
+            $selesai = substr((string) ($item['jam_selesai'] ?? ''), 0, 5);
+            $waktu = $item['waktu_sesi'] ?? ($mode === 'manual'
+                ? ($mulai !== '' && $selesai !== '' ? $mulai.'-'.$selesai : null)
+                : $sesi->get($sesiId)?->jam);
+            $hasil[] = [
+                'tanggal' => Carbon::parse($item['tanggal'])->toDateString(),
+                'mode_sesi' => $mode,
+                'sesi_id' => $sesiId,
+                'jam_mulai' => $mode === 'manual' ? $mulai : null,
+                'jam_selesai' => $mode === 'manual' ? $selesai : null,
+                'nomor_sesi' => $sesiId === null ? 0 : (int) ($sesi->get($sesiId)?->sesi ?? $sesiId),
+                'waktu_sesi' => $waktu,
+                'status' => $this->statusTanggal($item['tanggal'], $waktu),
+            ];
+        }
+        usort($hasil, fn (array $a, array $b) => strcmp($a['tanggal'], $b['tanggal']));
+
+        return $hasil;
+    }
+
+    private function jadwalKelas(KelasModel $kelas): array
+    {
+        if (is_array($kelas->jadwal_tanggal) && $kelas->jadwal_tanggal !== []) {
+            return $this->normalisasiJadwal($kelas->jadwal_tanggal);
+        }
+
+        $jadwal = [];
+        foreach ($this->tanggalKelas($kelas) as $tanggal) {
+            $jadwal[] = [
+                'tanggal' => $tanggal,
+                'mode_sesi' => $kelas->mode_sesi ?? 'otomatis',
+                'sesi_id' => $kelas->sesi_id,
+                'jam_mulai' => $kelas->jam_mulai?->format('H:i'),
+                'jam_selesai' => $kelas->jam_selesai?->format('H:i'),
+                'waktu_sesi' => $this->jamKelas($kelas),
+            ];
+        }
+
+        return $this->normalisasiJadwal($jadwal);
+    }
+
+    private function statusTanggal(string $tanggal, ?string $jam): ?int
+    {
+        $rentang = $jam === null ? null : $this->rentangMenit($jam);
+        if ($rentang === null) {
+            return null;
+        }
+        $sekarang = Carbon::now('Asia/Jakarta');
+        $mulai = Carbon::createFromFormat('Y-m-d H:i', $tanggal.' '.sprintf('%02d:%02d', intdiv($rentang[0], 60), $rentang[0] % 60), 'Asia/Jakarta');
+        $selesai = Carbon::createFromFormat('Y-m-d H:i', $tanggal.' '.sprintf('%02d:%02d', intdiv($rentang[1], 60), $rentang[1] % 60), 'Asia/Jakarta');
+        if ($sekarang->gte($mulai) && $sekarang->lt($selesai)) {
+            return 1;
+        }
+
+        return $sekarang->lt($mulai) ? 2 : 0;
+    }
+
+    private function statusJadwal(array $jadwal, int $statusTersimpan = 0): int
+    {
+        $akanDatang = false;
+        foreach ($jadwal as $item) {
+            if ($item['status'] === 1) {
+                return 1;
+            }
+            if ($item['status'] === 2) {
+                $akanDatang = true;
+            }
+        }
+
+        if ($jadwal === []) {
+            return $statusTersimpan;
+        }
+
+        return $akanDatang ? 2 : 0;
+    }
+
+    private function statusKelas(KelasModel $kelas): int
+    {
+        return $this->statusJadwal($this->jadwalKelas($kelas), (int) $kelas->status);
+    }
+
+    private function statusOtomatis(array $tanggal, ?string $jam, int $statusTersimpan = 0): int
+    {
+        $jadwal = array_map(fn (string $item) => [
+            'tanggal' => $item,
+            'mode_sesi' => 'manual',
+            'jam_mulai' => null,
+            'jam_selesai' => null,
+            'waktu_sesi' => $jam,
+        ], $tanggal);
+
+        return $this->statusJadwal($this->normalisasiJadwal($jadwal), $statusTersimpan);
+    }
+
+    private function validasiJadwal(int $instrukturId, array $data, ?int $kelasId = null, array $excludeKelasIds = []): void
+    {
+        if (! array_key_exists('jadwal_tanggal', $data) && ! array_key_exists('sesi_id', $data) && ! array_key_exists('hari', $data) && ! array_key_exists('tanggal', $data) && ! array_key_exists('jam_mulai', $data)) {
             return;
         }
 
-        TimBlcModel::query()
-            ->whereKey($instrukturId)
-            ->lockForUpdate()
-            ->first();
+        TimBlcModel::query()->whereKey($instrukturId)->lockForUpdate()->first();
 
-        if ($kelasId !== null) {
-            $kelas = $this->kelasQuery($instrukturId)->whereKey($kelasId)->first(['sesi_id', 'hari']);
-            $data['sesi_id'] ??= $kelas?->sesi_id;
-            $data['hari'] ??= $kelas?->hari;
+        $kelas = $kelasId === null ? null : $this->kelasQuery($instrukturId)->whereKey($kelasId)->first();
+        if ($kelas !== null) {
+            $data['hari'] ??= $kelas->hari;
+            $data['tanggal_jadwal'] ??= $this->tanggalKelas($kelas);
+        }
+        $jadwalBaru = array_key_exists('jadwal_tanggal', $data)
+            ? $this->normalisasiJadwal($data['jadwal_tanggal'])
+            : ($kelas === null ? [] : $this->jadwalKelas($kelas));
+        if ($jadwalBaru === []) {
+            return;
         }
 
-        $query = $this->kelasQuery($instrukturId)
-            ->where('status', 1);
-
-        if (array_key_exists('sesi_id', $data)) {
-            $query->where('sesi_id', (int) $data['sesi_id']);
-        }
-
-        if ($kelasId !== null) {
+        $query = $this->kelasQuery($instrukturId)->whereIn('status', [1, 2]);
+        if ($excludeKelasIds !== []) {
+            $query->whereNotIn('id', $excludeKelasIds);
+        } elseif ($kelasId !== null) {
             $query->where('id', '!=', $kelasId);
         }
 
-        $hariBaru = preg_split('/\s+/', trim((string) ($data['hari'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $bentrok = [];
-
-        foreach ($query->get(['id', 'nama_kelas', 'hari']) as $kelas) {
-            $hariLama = preg_split('/\s+/', trim((string) $kelas->hari), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-            $hariBentrok = array_intersect($hariBaru, $hariLama);
-
-            if ($hariBentrok !== []) {
-                $bentrok[] = $kelas->nama_kelas.' ('.implode(', ', $hariBentrok).')';
+        foreach ($query->get()->load('sesi') as $kelasLama) {
+            $jadwalLama = $this->jadwalKelas($kelasLama);
+            $hariLama = preg_split('/\s+/', trim((string) $kelasLama->hari), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            foreach ($jadwalBaru as $baru) {
+                $rentangBaru = $this->rentangMenit($baru['waktu_sesi'] ?? '');
+                if ($rentangBaru === null) {
+                    continue;
+                }
+                $calon = $jadwalLama;
+                if ($calon === []) {
+                    $namaHari = match (Carbon::parse($baru['tanggal'])->dayOfWeekIso) {
+                        1 => 'Senin',
+                        2 => 'Selasa',
+                        3 => 'Rabu',
+                        4 => 'Kamis',
+                        5 => 'Jumat',
+                        6 => 'Sabtu',
+                        7 => 'Minggu',
+                    };
+                    if (in_array($namaHari, $hariLama, true)) {
+                        $calon = [[
+                            'tanggal' => $baru['tanggal'],
+                            'waktu_sesi' => $this->jamKelas($kelasLama),
+                            'status' => 1,
+                        ]];
+                    }
+                }
+                foreach ($calon as $lama) {
+                    if ($lama['status'] === 0 || $lama['tanggal'] !== $baru['tanggal']) {
+                        continue;
+                    }
+                    $rentangLama = $this->rentangMenit($lama['waktu_sesi'] ?? '');
+                    if ($rentangLama === null || $rentangBaru[0] >= $rentangLama[1] || $rentangLama[0] >= $rentangBaru[1]) {
+                        continue;
+                    }
+                    $bentrok[] = $kelasLama->nama_kelas.' ('.$baru['tanggal'].')';
+                }
             }
         }
 
         if ($bentrok !== []) {
             throw ValidationException::withMessages([
-                'hari' => 'Jadwal bentrok dengan kelas aktif lain: '.implode('; ', $bentrok).'.',
+                'tanggal' => 'Jadwal bentrok dengan kelas aktif atau akan datang: '.implode('; ', array_unique($bentrok)).'.',
             ]);
         }
     }
@@ -662,9 +1006,13 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
         $hari = preg_split('/\s+/', trim((string) $kelas->hari), -1, PREG_SPLIT_NO_EMPTY);
         $jumlahPeserta = $this->jumlahPesertaAktif((int) $kelas->id);
         $kapasitas = (int) ($kelas->kapasitas ?? 15);
+        $tanggal = $this->tanggalKelas($kelas);
+        $jam = $this->jamKelas($kelas);
+        $jadwal = $this->jadwalKelas($kelas);
 
         return [
             'id' => (int) $kelas->id,
+            'kelas_group_id' => $kelas->kelas_group_id === null ? null : (int) $kelas->kelas_group_id,
             'nama_kelas' => $kelas->nama_kelas,
             'materi' => $kelas->materi?->nama_materi ?? '-',
             'materi_id' => $kelas->materi_id,
@@ -672,14 +1020,20 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             'lokasi' => $kelas->lokasiBlc?->nama_blc ?? '-',
             'lokasi_blc_id' => (int) $kelas->lokasi_blc_id,
             'hari' => $hari ?: [],
-            'jam' => (int) $kelas->sesi_id,
-            'sesi_id' => (int) $kelas->sesi_id,
+            'tanggal' => $tanggal[0] ?? null,
+            'tanggal_list' => $tanggal,
+            'jadwal' => $jadwal,
+            'mode_sesi' => $kelas->mode_sesi ?? 'otomatis',
+            'jam_mulai' => $kelas->jam_mulai?->format('H:i'),
+            'jam_selesai' => $kelas->jam_selesai?->format('H:i'),
+            'jam' => $kelas->sesi_id === null ? 0 : (int) $kelas->sesi_id,
+            'sesi_id' => $kelas->sesi_id === null ? null : (int) $kelas->sesi_id,
             'nomor_sesi' => (int) ($kelas->sesi?->sesi ?? $kelas->sesi_id),
-            'waktu_sesi' => $kelas->sesi?->jam,
+            'waktu_sesi' => $jam,
             'jumlah_peserta' => $jumlahPeserta,
             'kapasitas' => $kapasitas,
             'sisa_kapasitas' => max(0, $kapasitas - $jumlahPeserta),
-            'status' => (int) $kelas->status,
+            'status' => $this->statusKelas($kelas),
         ];
     }
 }

@@ -141,7 +141,7 @@ export default function PesertaKelasPage() {
           <span className="d-flex flex-wrap align-items-center gap-2">
             Kelas <b className="text-gray-900">{kelas.nama}</b>
             {kelas.hari.map((h) => <span key={h} className="badge badge-light-info fs-8">{h}</span>)}
-            <span>Sesi {kelas.sesi} · {kelas.waktuSesi ?? jamSesi(kelas.sesi)}</span>
+            <span>{kelas.waktuSesi ?? jamSesi(kelas.sesi)}</span>
             <span className={`badge fs-8 ${penuh ? "badge-light-danger" : "badge-light-primary"}`}>
               <Users size={13} className="me-1" /> {kelas.totalPeserta} / {kelas.kapasitas} peserta · {penuh ? "Penuh" : `Sisa ${sisaKapasitas}`}
             </span>

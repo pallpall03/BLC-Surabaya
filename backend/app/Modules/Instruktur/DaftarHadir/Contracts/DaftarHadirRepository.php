@@ -23,13 +23,13 @@ interface DaftarHadirRepository
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
+     * @return list<array<string, mixed>>
      */
     public function createKelas(int $instrukturId, array $data): array;
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array<string, mixed>|null
+     * @return list<array<string, mixed>>|null
      */
     public function updateKelas(int $instrukturId, int $kelasId, array $data): ?array;
 
