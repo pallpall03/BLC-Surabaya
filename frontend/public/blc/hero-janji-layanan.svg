@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" fill="none">
+  <defs>
+    <linearGradient id="mon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBCB98"/>
+      <stop offset="1" stop-color="#FDE9D2"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#F7931E" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <!-- gedung latar -->
+  <g fill="#FDE6CC">
+    <rect x="395" y="150" width="34" height="150"/>
+    <rect x="435" y="118" width="26" height="182"/>
+    <rect x="575" y="128" width="38" height="172"/>
+    <rect x="615" y="172" width="25" height="128"/>
+  </g>
+
+  <!-- Tugu Pahlawan -->
+  <g fill="url(#mon)">
+    <path d="M548 12 L553 40 L561 72 L567 140 L574 292 L522 292 L529 140 L535 72 L543 40 Z"/>
+    <rect x="508" y="288" width="82" height="12" rx="3"/>
+  </g>
+  <g stroke="#fff" stroke-opacity=".6" stroke-width="2">
+    <path d="M540 80 L534 290"/><path d="M548 60 L548 290"/><path d="M556 80 L562 290"/>
+  </g>
+
+  <!-- meja -->
+  <rect x="150" y="272" width="420" height="10" rx="5" fill="#FBE0C2"/>
+
+  <!-- tanaman -->
+  <path d="M130 250 C100 205 105 150 135 118 C162 150 162 208 130 250Z" fill="#5BA34D"/>
+  <path d="M130 250 C88 230 68 192 80 160 C116 176 136 212 130 250Z" fill="#7BBF62"/>
+  <path d="M130 250 C172 234 192 198 186 166 C150 176 128 212 130 250Z" fill="#4C9340"/>
+  <path d="M130 250 L130 150" stroke="#3E7A34" stroke-width="2"/>
+  <path d="M100 252 H160 L154 272 H106 Z" fill="#F4EDE2" stroke="#E2D6C3" stroke-width="2"/>
+
+  <!-- ponytail -->
+  <path d="M486 66 C522 58 540 104 522 156 C512 128 502 112 488 100 Z" fill="#4A2C24"/>
+
+  <!-- tubuh / blazer -->
+  <path d="M358 272 C360 212 390 166 450 160 C510 166 542 212 544 272 Z" fill="#F7931E"/>
+  <path d="M424 162 L450 216 L476 162 Z" fill="#FFF3E3"/>
+  <path d="M424 162 L450 216 L416 202 Z" fill="#FAA94A"/>
+  <path d="M476 162 L450 216 L484 202 Z" fill="#FAA94A"/>
+
+  <!-- leher + kepala -->
+  <rect x="438" y="138" width="24" height="30" rx="8" fill="#EFB892"/>
+  <ellipse cx="450" cy="100" rx="36" ry="40" fill="#F8CBA9"/>
+  <path d="M412 102 C406 54 436 46 460 50 C488 54 494 80 488 104 C482 84 470 74 450 74 C432 74 420 86 412 102Z" fill="#4A2C24"/>
+  <circle cx="437" cy="104" r="2.6" fill="#3B2A25"/>
+  <circle cx="463" cy="104" r="2.6" fill="#3B2A25"/>
+  <path d="M430 94 Q437 90 444 93 M456 93 Q463 90 470 94" stroke="#4A2C24" stroke-width="2" stroke-linecap="round"/>
+  <path d="M438 118 Q450 130 462 118" stroke="#C0504D" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="426" cy="114" r="6" fill="#F4A59A" opacity=".55"/>
+  <circle cx="474" cy="114" r="6" fill="#F4A59A" opacity=".55"/>
+
+  <!-- tangan menyatu (salam) -->
+  <path d="M396 196 Q398 256 440 236" stroke="#F7931E" stroke-width="34" stroke-linecap="round"/>
+  <path d="M504 196 Q502 256 460 236" stroke="#F7931E" stroke-width="34" stroke-linecap="round"/>
+  <ellipse cx="450" cy="232" rx="13" ry="22" fill="#F8CBA9"/>
+  <path d="M450 212 V252" stroke="#E5A27E" stroke-width="1.6"/>
+
+  <!-- badge -->
+  <circle cx="506" cy="244" r="12" fill="#FDBA5B" stroke="#fff" stroke-width="2"/>
+  <text x="506" y="247.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" font-weight="700" fill="#fff">blc</text>
+
+  <!-- laptop (tampak belakang) -->
+  <rect x="205" y="168" width="178" height="96" rx="9" fill="#4B5565"/>
+  <rect x="213" y="176" width="162" height="80" rx="5" fill="#586274"/>
+  <rect x="282" y="262" width="34" height="12" fill="#3A4352"/>
+  <rect x="190" y="270" width="214" height="8" rx="4" fill="#2F3745"/>
+
+  <!-- gelembung centang -->
+  <g filter="url(#sh)">
+    <circle cx="250" cy="52" r="36" fill="#fff"/>
+    <path d="M264 82 L286 100 L283 70 Z" fill="#fff"/>
+  </g>
+  <path d="M231 53 L246 68 L271 40" stroke="#F7931E" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

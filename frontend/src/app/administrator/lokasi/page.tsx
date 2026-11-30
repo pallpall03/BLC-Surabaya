@@ -48,20 +48,21 @@ export default function HalamanLokasi() {
   const [galat, setGalat] = useState("");
   const [memuat, setMemuat] = useState(true);
 
-  async function muatData() {
-    setMemuat(true);
-    try {
-      const data = await ambilLokasi();
-      setDaftar(Array.isArray(data) ? data : []);
-    } catch {
-      setDaftar([]);
-    } finally {
-      setMemuat(false);
-    }
-  }
-
   useEffect(() => {
-    muatData();
+    let batal = false;
+    ambilLokasi()
+      .then((data) => {
+        if (!batal) setDaftar(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (!batal) setDaftar([]);
+      })
+      .finally(() => {
+        if (!batal) setMemuat(false);
+      });
+    return () => {
+      batal = true;
+    };
   }, []);
 
   const totalAktif = useMemo(() => {

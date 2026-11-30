@@ -3,7 +3,7 @@ import Footer from "@/home/Footer";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className="public-landing">
       <Navbar />
       <main>{children}</main>
       {/* pb-24 supaya footer tidak tertutup bottom navigation di HP */}
@@ -12,6 +12,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           © {new Date().getFullYear()} BLC Surabaya. Semua hak dilindungi.
         </footer>
       </div>
-    </>
+    </div>
   );
 }

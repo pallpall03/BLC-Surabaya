@@ -1,6 +1,19 @@
 
 import type { User } from "../user_manager/data";
 
+type RawPengguna = {
+  id: number;
+  namaLengkap?: string | null;
+  nama_lengkap?: string | null;
+  username?: string | null;
+  email?: string | null;
+  isAktif?: boolean;
+  is_aktif?: boolean;
+  levelSlug?: string | null;
+  level_slug?: string | null;
+  role?: string | null;
+};
+
 // Mengambil daftar pengguna dari backend
 export async function ambilPenggunaUbahPassword(): Promise<User[]> {
   const res = await fetch("/api/v1/users");
@@ -10,9 +23,9 @@ export async function ambilPenggunaUbahPassword(): Promise<User[]> {
   }
 
   const data = await res.json();
-  const raw = Array.isArray(data) ? data : data?.data ?? [];
+  const raw: RawPengguna[] = Array.isArray(data) ? data : data?.data ?? [];
 
-  return raw.map((user: any) => ({
+  return raw.map((user) => ({
     id: user.id,
     nickname: user.namaLengkap ?? user.nama_lengkap ?? user.username ?? "",
     username: user.username ?? "",

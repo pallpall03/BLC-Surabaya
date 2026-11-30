@@ -142,6 +142,31 @@ export function buatLinkGoogleMaps(lat?: string | null, lng?: string | null): st
   return `https://www.google.com/maps?q=${lat},${lng}`;
 }
 
+type RawLokasi = {
+  id: number | string;
+  nama_blc?: string;
+  namaBlc?: string;
+  alamat?: string | null;
+  foto_blc?: string | null;
+  fotoBlc?: string | null;
+  foto2_blc?: string | null;
+  foto2Blc?: string | null;
+  latitude?: string | number | null;
+  longitude?: string | number | null;
+  area?: string | null;
+  aktif?: unknown;
+  jumlah_slot_computer?: number | null;
+  jumlahSlotComputer?: number | null;
+  jadwal_blc?: string | null;
+  jadwalBlc?: string | null;
+  wilayah_surabaya?: string | null;
+  wilayahSurabaya?: string | null;
+  created_at?: string;
+  createdAt?: string;
+  updated_at?: string;
+  updatedAt?: string;
+};
+
 export async function ambilLokasi(): Promise<Lokasi[]> {
   try {
     const res = await fetch(`${API_BASE}/lokasi-blc`, {
@@ -153,7 +178,7 @@ export async function ambilLokasi(): Promise<Lokasi[]> {
     if (!res.ok) throw new Error("API error");
 
     const json = await res.json();
-    const list: any[] = Array.isArray(json) ? json : json?.data ?? [];
+    const list: RawLokasi[] = Array.isArray(json) ? json : json?.data ?? [];
 
     const terformat: Lokasi[] = list.map((item) => ({
       id: Number(item.id),

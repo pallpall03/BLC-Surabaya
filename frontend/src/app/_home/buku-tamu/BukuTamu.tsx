@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Send } from "lucide-react";
-import SectionWrap from "./SectionWrap";
+import SectionWrap from "../SectionWrap";
 import {
   ambilBukuTamu, ambilOpsiBukuTamu, kirimBukuTamu,
   type BukuTamu as Pesan, type FormTamu,
-} from "../administrator/buku_tamu/data";
+} from "../../administrator/buku_tamu/data";
 import type { PengunjungOpsi } from "@/lib/api";
 
 const kosong: FormTamu = {
@@ -25,26 +25,20 @@ export default function BukuTamu() {
   const mounted = useRef(true);
 
   useEffect(() => {
-    mounted.current = true;
-    void Promise.allSettled([ambilBukuTamu(), ambilOpsiBukuTamu()]).then(([pesan, pilihan]) => {
-      if (!mounted.current) return;
-      if (pesan.status === "fulfilled") {
-        setDaftar(Array.isArray(pesan.value) ? pesan.value : []);
+    void Promise.allSettled([ambilBukuTamu(), ambilOpsiBukuTamu()]).then(
+      ([pesan, pilihan]) => {
+        if (pesan.status === "fulfilled") setDaftar(pesan.value);
+        if (pilihan.status === "fulfilled") {
+          const data = pilihan.value;
+          setOpsi(data);
+          setForm((f) => ({
+            ...f,
+            lokasi_blc_id: f.lokasi_blc_id ?? data.blc[0]?.id,
+            sesi_id: f.sesi_id ?? data.sesi[0]?.id,
+          }));
+        }
       }
-      if (pilihan.status === "fulfilled") {
-        const data = pilihan.value;
-        const blc = Array.isArray(data?.blc) ? data.blc : [];
-        const sesi = Array.isArray(data?.sesi) ? data.sesi : [];
-        const kategori = Array.isArray(data?.kategori) ? data.kategori : [];
-        setOpsi({ blc, sesi, kategori });
-        setForm((f) => ({
-          ...f,
-          lokasi_blc_id: f.lokasi_blc_id ?? blc[0]?.id,
-          sesi_id: f.sesi_id ?? sesi[0]?.id,
-        }));
-      }
-    });
-    return () => { mounted.current = false; };
+    );
   }, []);
 
   function ubah(kolom: keyof FormTamu, nilai: string) {
