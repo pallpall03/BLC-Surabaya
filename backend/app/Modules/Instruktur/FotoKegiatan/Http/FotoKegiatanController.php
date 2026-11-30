@@ -75,11 +75,17 @@ final class FotoKegiatanController extends Controller
     private function save(Request $request, ?array $existing): JsonResponse
     {
         $oldFoto = $this->safePaths($existing['foto'] ?? []);
+        $request->merge([
+            'sumber_waktu' => $request->input('sumber_waktu', $existing['sumber_waktu'] ?? 'tanpa_waktu'),
+        ]);
 
         $validated = $request->validate([
             'tanggal' => ['required', 'date'],
             'sesi_id' => ['required', 'integer', PengunjungSupport::sesiRule($existing['sesi_id'] ?? null)],
             'lokasi_blc_id' => ['required', 'integer', PengunjungSupport::lokasiRule($existing['lokasi_blc_id'] ?? null)],
+            'sumber_waktu' => ['required', 'string', Rule::in(['sesi', 'manual', 'tanpa_waktu'])],
+            'waktu_mulai' => ['nullable', 'date_format:H:i'],
+            'waktu_selesai' => ['nullable', 'date_format:H:i'],
             'keterangan' => ['required', 'string'],
             'foto' => ['nullable', 'array', 'max:10'],
             'foto.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
@@ -89,7 +95,29 @@ final class FotoKegiatanController extends Controller
             'foto_tetap.*' => ['required', 'string', 'max:2048', 'distinct', Rule::in($oldFoto)],
             'foto_deskripsi_tetap' => ['nullable', 'array', 'max:10'],
             'foto_deskripsi_tetap.*' => ['nullable', 'string', 'max:500'],
+        ], [
+            'sumber_waktu.in' => 'Sumber waktu laporan tidak valid.',
+            'waktu_mulai.date_format' => 'Jam mulai harus menggunakan format HH:MM.',
+            'waktu_selesai.date_format' => 'Jam selesai harus menggunakan format HH:MM.',
         ]);
+
+        $sumber = $validated['sumber_waktu'];
+        $validated['waktu_mulai'] = $sumber === 'manual' ? ($validated['waktu_mulai'] ?? null) : null;
+        $validated['waktu_selesai'] = $sumber === 'manual' ? ($validated['waktu_selesai'] ?? null) : null;
+
+        if ($sumber === 'manual') {
+            if ($validated['waktu_mulai'] === null || $validated['waktu_selesai'] === null) {
+                throw ValidationException::withMessages([
+                    'waktu_mulai' => 'Jam mulai dan selesai wajib diisi untuk waktu manual.',
+                ]);
+            }
+
+            if ($validated['waktu_selesai'] <= $validated['waktu_mulai']) {
+                throw ValidationException::withMessages([
+                    'waktu_selesai' => 'Jam selesai harus setelah jam mulai.',
+                ]);
+            }
+        }
 
         $retained = array_values($validated['foto_tetap'] ?? []);
         foreach ($retained as $path) {
@@ -141,6 +169,9 @@ final class FotoKegiatanController extends Controller
                     'tanggal' => $validated['tanggal'],
                     'sesi_id' => $validated['sesi_id'],
                     'lokasi_blc_id' => $validated['lokasi_blc_id'],
+                    'sumber_waktu' => $validated['sumber_waktu'],
+                    'waktu_mulai' => $validated['waktu_mulai'],
+                    'waktu_selesai' => $validated['waktu_selesai'],
                     'keterangan' => $validated['keterangan'],
                     'foto' => $foto,
                     'foto_deskripsi' => array_merge($retainedDeskripsi, $uploadedDeskripsi),

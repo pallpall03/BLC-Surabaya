@@ -1,7 +1,7 @@
 "use client";
 
 import { Camera } from "lucide-react";
-import FotoKegiatan from "@/components/fotokegiatan";
+import FotoKegiatan from "./components/FotoKegiatanForm";
 
 export default function FotoKegiatanPage() {
   return (

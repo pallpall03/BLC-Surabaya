@@ -2,18 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  CalendarDays, Camera, ChevronLeft, ChevronRight, ClipboardList,
+  CalendarDays, Camera, ChevronLeft, ChevronRight, ClipboardList, Clock,
   FileText, Printer, Users,
 } from "lucide-react";
+import { getPengunjung, type Pengunjung } from "@/lib/api";
 import {
-  getFotoKegiatan, getFotoKegiatanOpsi, getPengunjung,
-  type FotoKegiatan as FotoKegiatanData, type Pengunjung,
-} from "@/lib/api";
-import FotoKegiatan from "@/components/fotokegiatan";
+  getFotoKegiatan, getFotoKegiatanOpsi,
+  type FotoKegiatan as FotoKegiatanData, type FotoKegiatanOpsi,
+} from "../pengunjung/foto_kegiatan/api";
+import FotoKegiatan from "../pengunjung/foto_kegiatan/components/FotoKegiatanForm";
 import FotoDokumentasi from "@/components/shared/FotoDokumentasi";
 
 type Tab = "laporan" | "foto";
-type Opsi = { blc: { id: number; nama: string }[]; sesi: { id: number; sesi: number; jam: string }[] };
+type Opsi = FotoKegiatanOpsi;
 
 const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const inputCls = "w-full rounded-xl border border-orange-100 bg-orange-50/40 px-3 py-2.5 text-sm outline-none transition hover:border-orange-300 focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-200/60";
@@ -138,7 +139,7 @@ export default function LaporanInstrukturPage() {
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/25"><ClipboardList size={28} /></span>
             <div>
               <h1 className="text-2xl font-semibold">Foto Kegiatan &amp; Laporan Pengunjung</h1>
-              <p className="mt-1 text-sm text-orange-50">Catat aktivitas pelayanan, unggah foto, dan cetak laporan pengunjung per bulan.</p>
+              <p className="mt-1 text-sm text-orange-50">Catat aktivitas pelayanan, pilih waktu opsional, unggah foto, dan cetak laporan pengunjung per bulan.</p>
             </div>
           </div>
           <span className="rounded-full border border-orange-200 bg-white px-4 py-2 text-sm text-slate-600 shadow-sm"><span className="text-slate-400">Instruktur: </span><span className="font-medium text-slate-800">{namaInstruktur}</span></span>
@@ -187,10 +188,11 @@ export default function LaporanInstrukturPage() {
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-orange-200 bg-white px-4 py-16 text-center shadow-lg shadow-orange-200/40 print:shadow-none"><Camera size={36} className="text-orange-400" /><p className="font-medium text-slate-800">Belum ada aktivitas pengunjung pada periode ini</p><p className="max-w-md text-sm text-slate-500">Tambahkan aktivitas beserta foto melalui tab Input foto &amp; kegiatan. Tab ini hanya menampilkan hasil entry tersebut.</p></div>
           ) : (
             <div className="overflow-x-auto rounded-2xl border border-orange-200 bg-white shadow-lg shadow-orange-200/40 print:shadow-none">
-              <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[1220px] border-collapse text-left text-sm">
                 <thead className="bg-orange-50 text-orange-900"><tr>
                   <th scope="col" className="w-36 px-4 py-3 font-medium">Tanggal</th>
                   <th scope="col" className="w-40 px-4 py-3 font-medium">BLC / sesi</th>
+                  <th scope="col" className="w-36 px-4 py-3 font-medium">Waktu</th>
                   <th scope="col" className="w-28 px-4 py-3 font-medium">Pengunjung</th>
                   <th scope="col" className="px-4 py-3 font-medium">Laporan kegiatan</th>
                   <th scope="col" className="w-[420px] px-4 py-3 font-medium">Foto kegiatan</th>
@@ -200,6 +202,14 @@ export default function LaporanInstrukturPage() {
                     <tr key={item.id} className="border-t border-orange-100 align-top print:break-inside-avoid">
                       <td className="px-4 py-4 font-medium text-slate-800">{formatTanggal(item.tanggal)}</td>
                       <td className="px-4 py-4"><span className="block font-medium text-slate-800">{item.blc ?? "BLC telah dihapus"}</span><span className="mt-1 block text-xs text-slate-500">Sesi {item.sesi ?? "-"}</span></td>
+                      <td className="px-4 py-4">
+                        {item.waktu_mulai && item.waktu_selesai ? (
+                          <>
+                            <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-slate-800"><Clock size={14} className="text-orange-500" />{item.waktu_mulai}–{item.waktu_selesai}</span>
+                            <span className="mt-1 block text-xs text-slate-500">{item.sumber_waktu === "sesi" ? "Mengikuti sesi" : item.sumber_waktu === "manual" ? "Diisi instruktur" : "Waktu laporan"}</span>
+                          </>
+                        ) : <span className="text-slate-400">Tidak diisi</span>}
+                      </td>
                       <td className="px-4 py-4"><span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 font-semibold tabular-nums text-emerald-700"><Users size={14} /> {jumlahPengunjung(item)}</span></td>
                       <td className="max-w-md px-4 py-4 text-slate-700">{item.keterangan || <span className="text-slate-400">Tanpa keterangan</span>}</td>
                       <td className="px-4 py-4">
