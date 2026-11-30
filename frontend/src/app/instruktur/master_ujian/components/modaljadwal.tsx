@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Copy, Pencil, Plus, RefreshCw, Trash2, Users, X } from "lucide-react";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import {
   deleteJadwalUjian, saveJadwalUjian,
   type JadwalUjian, type JadwalUjianInput, type Ujian, type UjianOpsi,
@@ -35,6 +36,7 @@ export default function ModalJadwal({ ujian, jadwalAwal, opsi, memuatOpsi, error
   onPerubahan: () => Promise<void>;
   onTutup: () => void;
 }) {
+  const konfirmasi = useKonfirmasi();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const [edit, setEdit] = useState<JadwalUjian | null>(jadwalAwal);
@@ -142,7 +144,7 @@ export default function ModalJadwal({ ujian, jadwalAwal, opsi, memuatOpsi, error
   };
 
   const hapus = async (item: JadwalUjian) => {
-    if (!window.confirm(`Hapus jadwal kelas "${item.kelas}"? Token dan akses ujian untuk jadwal ini akan dihapus.`)) return;
+    if (!await konfirmasi({ judul: "Hapus jadwal kelas?", pesan: `Jadwal kelas "${item.kelas}" akan dihapus. Token dan akses ujian untuk jadwal ini juga akan dihapus.`, jenis: "hapus" })) return;
     setMenghapusId(item.id);
     setError("");
     setSukses("");

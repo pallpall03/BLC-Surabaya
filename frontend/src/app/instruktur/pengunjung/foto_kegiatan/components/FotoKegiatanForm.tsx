@@ -10,6 +10,7 @@ import {
   deleteFotoKegiatan, getFotoKegiatan, getFotoKegiatanOpsi, saveFotoKegiatan,
   type FotoKegiatan, type FotoKegiatanOpsi, type SumberWaktu,
 } from "../api";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import FotoDokumentasi from "@/components/shared/FotoDokumentasi";
 
 type FotoTetap = { path: string; url: string; deskripsi: string };
@@ -24,6 +25,7 @@ const fmt = (t: string) => t.split("-").reverse().join("/");
 const inputCls = "w-full rounded-xl border border-orange-100 bg-orange-50/40 px-3 py-2.5 text-sm outline-none transition hover:border-orange-300 focus:border-orange-400 focus:bg-white focus:ring-4 focus:ring-orange-200/60";
 
 const FotoKegiatan = forwardRef<FotoKegiatanHandle, { onPerubahan?: () => void | Promise<void> }>(function FotoKegiatan({ onPerubahan }, ref) {
+  const konfirmasi = useKonfirmasi();
   const [pesan, setPesan] = useState("");
   const [opsi, setOpsi] = useState<FotoKegiatanOpsi>({ blc: [], sesi: [] });
   const [loading, setLoading] = useState(true);
@@ -222,7 +224,7 @@ const FotoKegiatan = forwardRef<FotoKegiatanHandle, { onPerubahan?: () => void |
   };
 
   const hapusLaporan = async (item: FotoKegiatan) => {
-    if (!window.confirm(`Hapus data pengunjung ${fmt(item.tanggal)} sesi ${item.sesi ?? "-"}?`)) return;
+    if (!await konfirmasi({ judul: "Hapus data pengunjung?", pesan: `Data pengunjung ${fmt(item.tanggal)} sesi ${item.sesi ?? "-"} beserta fotonya akan dihapus.`, jenis: "hapus" })) return;
     setMenghapusId(item.id);
     try {
       await deleteFotoKegiatan(item.id);

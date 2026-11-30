@@ -6,6 +6,7 @@ import {
   MapPin, Megaphone, Pencil, Plus, Save, Search, SearchX, Trash2, X, AlertCircle, FileText,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 
 type Foto = { id: number; warna?: string; url?: string };
 type Sosialisasi = { id: number; tanggal: string; sesi: number; lokasi: string; keterangan: string; foto: Foto[] };
@@ -45,6 +46,7 @@ function Gambar({ f, className }: { f: Foto; className: string }) {
 
 export default function SosialisasiPage() {
   const { showNotification } = useCrudNotification();
+  const konfirmasi = useKonfirmasi();
   const [data, setData] = useState<Sosialisasi[]>(DATA_AWAL);
   const [mulai, setMulai] = useState(awalBulan());
   const [sampai, setSampai] = useState(hariIni());
@@ -136,8 +138,8 @@ export default function SosialisasiPage() {
     setPanel(null);
   };
 
-  const hapus = (s: Sosialisasi) => {
-    if (!window.confirm(`Hapus sosialisasi di ${s.lokasi} (${fmt(s.tanggal)})?`)) return;
+  const hapus = async (s: Sosialisasi) => {
+    if (!await konfirmasi({ judul: "Hapus sosialisasi?", pesan: `Sosialisasi di ${s.lokasi} pada ${fmt(s.tanggal)} beserta fotonya akan dihapus.`, jenis: "hapus" })) return;
     // TODO: DELETE /api/sosialisasi/{id}
     setData((d) => d.filter((x) => x.id !== s.id));
     showNotification({ type: "success", title: "Sosialisasi dihapus", message: `Sosialisasi di ${s.lokasi} berhasil dihapus.` });

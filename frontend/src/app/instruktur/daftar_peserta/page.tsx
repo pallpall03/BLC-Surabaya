@@ -10,6 +10,7 @@ import {
 
 import HeaderHalaman from "../daftar_kelas/components/headerhalaman";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import {
   deletePeserta, getDaftarPeserta, getPesertaOpsi, validasiPeserta,
   type Peserta, type PesertaMeta, type PesertaOpsi,
@@ -77,6 +78,7 @@ function Aksi({ p, onValidasi, onHapus }: { p: Peserta; onValidasi: () => void; 
 
 export default function DaftarPesertaPage() {
   const { showNotification } = useCrudNotification();
+  const konfirmasi = useKonfirmasi();
   const [data, setData] = useState<Peserta[]>([]);
   const [cari, setCari] = useState("");
   const [areaId, setAreaId] = useState<number | undefined>();
@@ -187,7 +189,7 @@ export default function DaftarPesertaPage() {
   };
 
   const handleHapus = async (p: Peserta) => {
-    if (!window.confirm(`Hapus peserta ${p.nama}?`)) return;
+    if (!await konfirmasi({ judul: "Hapus peserta?", pesan: `Data ${p.nama} akan dihapus dari daftar peserta.`, jenis: "hapus" })) return;
     try {
       await deletePeserta(p.id);
       await fetchData();
