@@ -21,7 +21,7 @@ import {
 } from "./data";
 
 import { ambilIkon, daftarIkon } from "./ikon";
-import { daftarRole, type RoleUser } from "../_shared/role";
+import { daftarRole, type RoleUser } from "../../_shared/role";
 
 // Menu penting yang tidak boleh dihapus atau dinonaktifkan
 const DILINDUNGI = [

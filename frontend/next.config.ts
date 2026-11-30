@@ -6,6 +6,14 @@ const nextConfig: NextConfig = {
 
     return [
       {
+        source: '/informasi/pilih-tempat',
+        destination: '/?__informasi=pilih-tempat',
+      },
+      {
+        source: '/informasi/daftar',
+        destination: '/?__informasi=daftar',
+      },
+      {
         source: '/api/v1/:path*',
         destination: `${backendUrl}/api/v1/:path*`,
       },

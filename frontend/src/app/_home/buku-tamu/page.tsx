@@ -1,176 +1,486 @@
+
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Send } from "lucide-react";
-import { kirimBukuTamu } from "@/app/administrator/buku_tamu/data";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  CheckCircle2,
+  Send,
+  MapPin,
+  UserRound,
+  CalendarDays,
+  Clock3,
+} from "lucide-react";
 
-export default function HalamanBukuTamu() {
-  const [nama, setNama] = useState("");
-  const [instansi, setInstansi] = useState("");
-  const [email, setEmail] = useState("");
-  const [telepon, setTelepon] = useState("");
-  const [pesan, setPesan] = useState("");
-  const [jebakan, setJebakan] = useState(""); // kolom tersembunyi untuk menjebak bot
-  const [galat, setGalat] = useState("");
-  const [proses, setProses] = useState<boolean>(false);
-  const [sukses, setSukses] = useState<boolean>(false);
+import {
+  kirimBukuTamu,
+  ambilOpsiBukuTamu,
+  type FormTamu,
+} from "@/app/administrator/buku_tamu/data";
 
-  async function handleKirim() {
-    // bot biasanya mengisi semua kolom, termasuk yang tersembunyi: pura-pura berhasil
-    if (jebakan) {
-      setSukses(true);
+// BAGIAN TIPE DATA OPSI
+type OpsiBukuTamu = Awaited<
+  ReturnType<typeof ambilOpsiBukuTamu>
+>;
+
+// BAGIAN FUNGSI MENAMPILKAN NAMA SESI
+function getSesiLabel(sesi: unknown): string {
+  if (!sesi || typeof sesi !== "object") {
+    return "Sesi kunjungan";
+  }
+
+  const data = sesi as Record<string, unknown>;
+
+  const kemungkinanNama = [
+    data.nama,
+    data.nama_sesi,
+    data.label,
+    data.jam,
+    data.waktu,
+    data.jam_mulai && data.jam_selesai
+      ? `${data.jam_mulai} - ${data.jam_selesai}`
+      : undefined,
+    data.waktu_mulai && data.waktu_selesai
+      ? `${data.waktu_mulai} - ${data.waktu_selesai}`
+      : undefined,
+  ];
+
+  const label = kemungkinanNama.find(
+    (item) => typeof item === "string" && item.trim() !== ""
+  );
+
+  return typeof label === "string" ? label : "Sesi kunjungan";
+}
+
+export default function BukuTamuPage() {
+  // BAGIAN STATE DATA
+  const [opsi, setOpsi] = useState<OpsiBukuTamu | null>(null);
+  const [memuatOpsi, setMemuatOpsi] = useState(true);
+  const [proses, setProses] = useState(false);
+  const [berhasil, setBerhasil] = useState(false);
+  const [error, setError] = useState("");
+
+  // BAGIAN STATE FORM
+  const [form, setForm] = useState<FormTamu>({
+    nama: "",
+    instansi: "",
+    email: "",
+    telepon: "",
+    pesan: "",
+    lokasi_blc_id: undefined,
+    sesi_id: undefined,
+    jenis_kelamin: "",
+    tanggal_lahir: "",
+    alamat: "",
+    kategori: "",
+  });
+
+  // BAGIAN MENGAMBIL DATA PILIHAN
+  useEffect(() => {
+    async function muatOpsi() {
+      try {
+        const hasil = await ambilOpsiBukuTamu();
+        setOpsi(hasil);
+      } catch (err) {
+        console.error("Gagal mengambil opsi buku tamu:", err);
+        setError("Data lokasi dan sesi belum dapat dimuat.");
+      } finally {
+        setMemuatOpsi(false);
+      }
+    }
+
+    muatOpsi();
+  }, []);
+
+  // BAGIAN MENGUBAH INPUT FORM
+  function handleChange(
+    e: ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) {
+    const { name, value } = e.target;
+
+    setForm((sebelumnya) => ({
+      ...sebelumnya,
+      [name]:
+        name === "lokasi_blc_id" || name === "sesi_id"
+          ? value
+            ? Number(value)
+            : undefined
+          : value,
+    }));
+  }
+
+  // BAGIAN MENGIRIM FORM
+  async function handleKirim(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    setError("");
+    setBerhasil(false);
+
+    if (!form.nama.trim()) {
+      setError("Nama lengkap wajib diisi.");
       return;
     }
 
-    if (!nama.trim()) return setGalat("Nama wajib diisi.");
-    if (pesan.trim().length < 10) return setGalat("Pesan minimal 10 karakter.");
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) return setGalat("Format email belum benar.");
+    if (!form.pesan.trim()) {
+      setError("Keperluan kunjungan wajib diisi.");
+      return;
+    }
 
-    setGalat("");
+    if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) {
+      setError("Format email belum benar.");
+      return;
+    }
+
+    if (!form.lokasi_blc_id) {
+      setError("Silakan pilih lokasi BLC terlebih dahulu.");
+      return;
+    }
+
+    if (!form.sesi_id) {
+      setError("Silakan pilih sesi kunjungan.");
+      return;
+    }
+
     setProses(true);
+
     try {
-      await kirimBukuTamu({ nama, instansi, email, telepon, pesan });
-      setSukses(true);
-    } catch {
-      setGalat("Pesan gagal dikirim. Coba lagi beberapa saat.");
+      await kirimBukuTamu({
+        ...form,
+        nama: form.nama.trim(),
+        instansi: form.instansi.trim(),
+        email: form.email.trim(),
+        telepon: form.telepon.trim(),
+        pesan: form.pesan.trim(),
+        alamat: form.alamat?.trim(),
+      });
+
+      setBerhasil(true);
+
+      setForm({
+        nama: "",
+        instansi: "",
+        email: "",
+        telepon: "",
+        pesan: "",
+        lokasi_blc_id: undefined,
+        sesi_id: undefined,
+        jenis_kelamin: "",
+        tanggal_lahir: "",
+        alamat: "",
+        kategori: "",
+      });
+    } catch (err) {
+      console.error("Gagal mengirim buku tamu:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Terjadi kesalahan saat mengirim data kunjungan."
+      );
     } finally {
       setProses(false);
     }
   }
 
-  function isiLagi() {
-    setNama("");
-    setInstansi("");
-    setEmail("");
-    setTelepon("");
-    setPesan("");
-    setSukses(false);
-  }
-
-  const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100";
-
+  // BAGIAN TAMPILAN HALAMAN
   return (
-    <section className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-orange-50 px-6 pb-16 pt-32">
-      <div className="mx-auto grid max-w-5xl items-start gap-10 md:grid-cols-2">
-        {/* KIRI: pengantar */}
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-widest text-orange-500">
-            Buku Tamu
-          </p>
-          <h1 className="mt-2 text-3xl font-bold text-slate-800 sm:text-4xl">
-            Tinggalkan pesan untuk kami
+    <main className="min-h-screen bg-gray-50 py-12">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+
+        {/* BAGIAN HEADER HALAMAN */}
+        <div className="mb-8 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-yellow-400 text-gray-900">
+            <UserRound size={32} />
+          </div>
+
+          <h1 className="text-3xl font-bold text-gray-900">
+            Buku Tamu BLC Surabaya
           </h1>
-          <p className="mt-4 text-slate-500">
-            Pernah berkunjung atau punya pertanyaan seputar BLC Surabaya? Tulis kesan,
-            saran, atau pertanyaanmu di sini. Tidak perlu login.
+
+          <p className="mt-3 text-gray-600">
+            Silakan isi formulir berikut untuk mencatat kunjungan
+            Anda di BLC Surabaya.
           </p>
         </div>
 
-        {/* KANAN: form / pesan sukses */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg shadow-sky-100 sm:p-8">
-          {sukses ? (
-            <div className="flex flex-col items-center py-8 text-center">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
-                <CheckCircle2 size={36} />
-              </span>
-              <h2 className="mt-4 text-xl font-semibold text-slate-800">Terima kasih!</h2>
-              <p className="mt-1 text-sm text-slate-500">Pesanmu sudah kami terima.</p>
-              <button
-                onClick={isiLagi}
-                className="mt-6 rounded-xl bg-orange-500 px-5 py-2 text-sm font-medium text-white transition hover:bg-orange-600"
-              >
-                Isi lagi
-              </button>
+        {/* BAGIAN NOTIFIKASI BERHASIL */}
+        {berhasil && (
+          <div className="mb-6 flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-green-800">
+            <CheckCircle2 className="mt-0.5 shrink-0" size={22} />
+
+            <div>
+              <p className="font-semibold">
+                Kunjungan berhasil dicatat!
+              </p>
+
+              <p className="mt-1 text-sm">
+                Terima kasih telah berkunjung ke BLC Surabaya.
+              </p>
             </div>
-          ) : (
+          </div>
+        )}
+
+        {/* BAGIAN NOTIFIKASI ERROR */}
+        {error && (
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {/* BAGIAN FORM BUKU TAMU */}
+        <form
+          onSubmit={handleKirim}
+          className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8"
+        >
+          {/* BAGIAN IDENTITAS PENGUNJUNG */}
+          <div>
+            <h2 className="mb-5 flex items-center gap-2 text-lg font-bold text-gray-900">
+              <UserRound size={20} />
+              Identitas Pengunjung
+            </h2>
+
             <div className="space-y-4">
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Nama <span className="text-red-500">*</span>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Nama Lengkap <span className="text-red-500">*</span>
                 </label>
+
                 <input
-                  value={nama}
-                  onChange={(e) => setNama(e.target.value)}
-                  maxLength={100}
-                  className={inputClass}
+                  type="text"
+                  name="nama"
+                  value={form.nama}
+                  onChange={handleChange}
+                  required
+                  placeholder="Masukkan nama lengkap"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Asal (instansi / sekolah / kota)
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Instansi / Asal
                 </label>
+
                 <input
-                  value={instansi}
-                  onChange={(e) => setInstansi(e.target.value)}
-                  maxLength={100}
-                  className={inputClass}
+                  type="text"
+                  name="instansi"
+                  value={form.instansi}
+                  onChange={handleChange}
+                  placeholder="Masukkan instansi atau asal"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
                 />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Email
+                  </label>
+
                   <input
                     type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    maxLength={100}
-                    className={inputClass}
+                    name="email"
+                    value={form.email}
+                    onChange={handleChange}
+                    placeholder="nama@email.com"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
                   />
                 </div>
+
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
-                    No. telepon
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Nomor Telepon
                   </label>
+
                   <input
-                    value={telepon}
-                    onChange={(e) => setTelepon(e.target.value)}
-                    maxLength={20}
-                    className={inputClass}
+                    type="tel"
+                    name="telepon"
+                    value={form.telepon}
+                    onChange={handleChange}
+                    placeholder="08xxxxxxxxxx"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Pesan <span className="text-red-500">*</span>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Jenis Kelamin
                 </label>
-                <textarea
-                  value={pesan}
-                  onChange={(e) => setPesan(e.target.value)}
-                  rows={5}
-                  maxLength={1000}
-                  className={inputClass}
-                />
-                <p className="mt-1 text-right text-xs text-slate-400">{pesan.length}/1000</p>
+
+                <select
+                  name="jenis_kelamin"
+                  value={form.jenis_kelamin ?? ""}
+                  onChange={handleChange}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                >
+                  <option value="">Pilih jenis kelamin</option>
+                  <option value="L">Laki-laki</option>
+                  <option value="P">Perempuan</option>
+                </select>
               </div>
 
-              {/* kolom jebakan bot: tidak terlihat oleh manusia */}
-              <input
-                value={jebakan}
-                onChange={(e) => setJebakan(e.target.value)}
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
-                aria-hidden="true"
-                className="hidden"
-              />
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Tanggal Lahir
+                </label>
 
-              {galat && <p className="text-sm text-red-600">{galat}</p>}
+                <input
+                  type="date"
+                  name="tanggal_lahir"
+                  value={form.tanggal_lahir ?? ""}
+                  onChange={handleChange}
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                />
+              </div>
 
-              <button
-                onClick={handleKirim}
-                disabled={proses}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 py-2.5 text-sm font-medium text-white shadow-md shadow-orange-200 transition hover:bg-orange-600 disabled:opacity-60"
-              >
-                <Send size={16} /> {proses ? "Mengirim..." : "Kirim Pesan"}
-              </button>
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Alamat
+                </label>
+
+                <textarea
+                  name="alamat"
+                  value={form.alamat ?? ""}
+                  onChange={handleChange}
+                  rows={2}
+                  placeholder="Masukkan alamat"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                />
+              </div>
             </div>
-          )}
-        </div>
+          </div>
+
+          <div className="border-t border-gray-100" />
+
+          {/* BAGIAN INFORMASI KUNJUNGAN */}
+          <div>
+            <h2 className="mb-5 flex items-center gap-2 text-lg font-bold text-gray-900">
+              <MapPin size={20} />
+              Informasi Kunjungan
+            </h2>
+
+            <div className="space-y-4">
+              {/* PILIH LOKASI BLC */}
+              <div>
+                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <MapPin size={16} />
+                  Lokasi BLC <span className="text-red-500">*</span>
+                </label>
+
+                <select
+                  name="lokasi_blc_id"
+                  value={form.lokasi_blc_id ?? ""}
+                  onChange={handleChange}
+                  required
+                  disabled={memuatOpsi}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                >
+                  <option value="">
+                    {memuatOpsi ? "Memuat lokasi..." : "Pilih lokasi BLC"}
+                  </option>
+
+                  {opsi?.blc?.map((lokasi) => (
+                    <option key={lokasi.id} value={lokasi.id}>
+                      {lokasi.nama}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* PILIH SESI KUNJUNGAN */}
+              <div>
+                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <Clock3 size={16} />
+                  Sesi Kunjungan <span className="text-red-500">*</span>
+                </label>
+
+                <select
+                  name="sesi_id"
+                  value={form.sesi_id ?? ""}
+                  onChange={handleChange}
+                  required
+                  disabled={memuatOpsi}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                >
+                  <option value="">
+                    {memuatOpsi
+                      ? "Memuat sesi..."
+                      : "Pilih sesi kunjungan"}
+                  </option>
+
+                  {opsi?.sesi?.map((sesi) => (
+                    <option key={sesi.id} value={sesi.id}>
+                      {getSesiLabel(sesi)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* KATEGORI PENGUNJUNG */}
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Kategori Pengunjung
+                </label>
+
+                <select
+                  name="kategori"
+                  value={form.kategori ?? ""}
+                  onChange={handleChange}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                >
+                  <option value="">Pilih kategori</option>
+                  {opsi?.kategori?.map((kategori) => (
+                    <option key={kategori} value={kategori}>
+                      {kategori}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* KEPERLUAN KUNJUNGAN */}
+              <div>
+                <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <CalendarDays size={16} />
+                  Keperluan Kunjungan
+                  <span className="text-red-500">*</span>
+                </label>
+
+                <textarea
+                  name="pesan"
+                  value={form.pesan}
+                  onChange={handleChange}
+                  required
+                  rows={3}
+                  placeholder="Tuliskan keperluan kunjungan Anda"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* BAGIAN TOMBOL KIRIM */}
+          <button
+            type="submit"
+            disabled={proses || memuatOpsi}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-yellow-400 px-5 py-3 font-semibold text-gray-900 transition hover:bg-yellow-500 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {proses ? (
+              "Mengirim data..."
+            ) : (
+              <>
+                <Send size={18} />
+                Kirim Data Kunjungan
+              </>
+            )}
+          </button>
+
+          <p className="text-center text-xs text-gray-500">
+            Data kunjungan akan dicatat pada sistem Buku Tamu BLC Surabaya.
+          </p>
+        </form>
       </div>
-    </section>
+    </main>
   );
 }

@@ -1,15 +1,9 @@
-
 import Image from "next/image";
-import Navbar from "@/components/public/Navbar";
-import Footer from "@/components/public/Footer";
 
 export default function TentangPage() {
   return (
     <>
-      {/* ================= NAVBAR ================= */}
-      <Navbar />
-
-      <main className="w-full bg-white">
+      <div className="w-full bg-white">
 
         {/* ================= HERO SECTION ================= */}
         {/* EDIT: Judul, deskripsi, dan gambar utama */}
@@ -46,7 +40,7 @@ export default function TentangPage() {
             {/* EDIT: Ganti URL gambar sesuai kebutuhan */}
             <div className="relative h-[350px] overflow-hidden rounded-2xl shadow-xl">
               <Image
-                src="/images/blc-hero.jpg"
+                src="/images/slide-2.png"
                 alt="Kegiatan BLC Surabaya"
                 fill
                 sizes="(max-width: 768px) 100vw, 50vw"
@@ -138,10 +132,7 @@ export default function TentangPage() {
 
         </section>
 
-      </main>
-
-      {/* ================= FOOTER ================= */}
-      <Footer />
+      </div>
     </>
   );
 }

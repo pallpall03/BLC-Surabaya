@@ -1,3 +1,8 @@
+
+// ======================================================
+// TIPE DATA SLIDER
+// ======================================================
+
 export type FotoSlider = {
   id: number;
   judul: string;
@@ -7,54 +12,75 @@ export type FotoSlider = {
   aktif: boolean;
 };
 
+// ======================================================
+// KONFIGURASI PENYIMPANAN
+// ======================================================
+
 const KUNCI = "blc-foto-slider";
 
-const sliderAwal: FotoSlider[] = [
-  {
-    id: 1,
-    judul: "Belajar digital dimulai dari sini",
-    deskripsi: "Jelajahi kelas dan layanan Broadband Learning Center Surabaya.",
-    gambar: "",
-    urutan: 1,
-    aktif: true,
-  },
-  {
-    id: 2,
-    judul: "Temukan BLC terdekat",
-    deskripsi: "Pilih lokasi belajar yang dekat dengan rumahmu.",
-    gambar: "",
-    urutan: 2,
-    aktif: true,
-  },
-  {
-    id: 3,
-    judul: "Tumbuh bersama teknologi",
-    deskripsi: "Kenali informasi dan program pembelajaran BLC Surabaya.",
-    gambar: "",
-    urutan: 3,
-    aktif: true,
-  },
-];
+// Data awal dikosongkan agar Admin bisa mengunggah foto sendiri.
+const sliderAwal: FotoSlider[] = [];
+
+// ======================================================
+// MENGAMBIL DATA SLIDER
+// ======================================================
 
 export function ambilSlider(): FotoSlider[] {
-  if (typeof window === "undefined") return sliderAwal;
+  if (typeof window === "undefined") {
+    return sliderAwal;
+  }
 
   try {
     const tersimpan = window.localStorage.getItem(KUNCI);
-    if (!tersimpan) return sliderAwal;
+
+    if (!tersimpan) {
+      return sliderAwal;
+    }
 
     const data: unknown = JSON.parse(tersimpan);
-    return Array.isArray(data) ? (data as FotoSlider[]) : sliderAwal;
-  } catch {
+
+    if (!Array.isArray(data)) {
+      return sliderAwal;
+    }
+
+    return data as FotoSlider[];
+  } catch (error) {
+    console.error("Gagal mengambil data slider:", error);
     return sliderAwal;
   }
 }
 
+// ======================================================
+// MENYIMPAN DATA SLIDER
+// ======================================================
+
 export function simpanSlider(data: FotoSlider[]): void {
   try {
     window.localStorage.setItem(KUNCI, JSON.stringify(data));
+
+    // Memberi tahu halaman Beranda bahwa data slider berubah.
     window.dispatchEvent(new Event("slider-berubah"));
-  } catch {
-    throw new Error("Slide tidak dapat disimpan. Coba gunakan gambar yang lebih kecil.");
+  } catch (error) {
+    console.error("Gagal menyimpan data slider:", error);
+
+    throw new Error(
+      "Slide tidak dapat disimpan. Ukuran penyimpanan browser mungkin penuh. Coba gunakan gambar yang lebih kecil."
+    );
+  }
+}
+
+// ======================================================
+// MENGHAPUS SELURUH DATA SLIDER
+// ======================================================
+
+export function hapusSemuaSlider(): void {
+  try {
+    window.localStorage.removeItem(KUNCI);
+
+    window.dispatchEvent(new Event("slider-berubah"));
+  } catch (error) {
+    console.error("Gagal menghapus data slider:", error);
+
+    throw new Error("Data slider gagal dihapus.");
   }
 }

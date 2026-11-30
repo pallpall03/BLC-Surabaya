@@ -1,5 +1,5 @@
 
-import type { RoleUser } from "../_shared/role";
+import type { RoleUser } from "../../_shared/role";
 
 export type MenuData = {
   id: number;

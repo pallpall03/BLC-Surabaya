@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
-import SectionWrap from "./SectionWrap";
+import SectionWrap from "../SectionWrap";
 import {
   ambilLokasi,
   buatLinkGoogleMaps,
   type Lokasi as LokasiType,
-} from "../administrator/lokasi/data";
+} from "../../administrator/lokasi/data";
 
-export default function Lokasi() {
+export default function DaftarLokasi() {
   const [daftar, setDaftar] = useState<LokasiType[]>([]);
   const [loading, setLoading] = useState(true);
 

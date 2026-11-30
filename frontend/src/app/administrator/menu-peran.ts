@@ -15,7 +15,7 @@ import {
 import type { KonfigPeran, MenuItem } from "./components/tipe";
 import type { MenuData } from "./menu/data";
 import { ambilIkon } from "./menu/ikon";
-import type { RoleUser } from "./_shared/role";
+import type { RoleUser } from "../_shared/role";
 
 // PENTING: harus sama dengan alamat halaman di browser-mu.
 const ADMIN = "/administrator";

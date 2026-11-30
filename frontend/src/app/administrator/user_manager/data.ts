@@ -1,5 +1,5 @@
 import { authHeaders } from "@/lib/api";
-import type { RoleUser } from "../_shared/role";
+import type { RoleUser } from "../../_shared/role";
 
 export type User = {
   id: number;

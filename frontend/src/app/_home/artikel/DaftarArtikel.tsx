@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
-import SectionWrap from "./SectionWrap";
-import { ambilArtikelLanding, ambilKategori, type Artikel, type Kategori } from "../administrator/artikel/data";
+import SectionWrap from "../SectionWrap";
+import { ambilArtikelLanding, ambilKategori, type Artikel, type Kategori } from "../../administrator/artikel/data";
 
 const KUNCI_DATA_ARTIKEL = "blc-data-artikel";
 
-export default function ArtikelTerbaru() {
+export default function DaftarArtikel() {
   const [artikel, setArtikel] = useState<Artikel[]>([]);
   const [kategori, setKategori] = useState<Kategori[]>([]);
   const [galat, setGalat] = useState("");

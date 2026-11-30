@@ -73,7 +73,7 @@ export const profilBlcAwal: ProfilBlc = {
     "Menyediakan sarana dan prasarana pembelajaran Teknologi Informasi yang tersebar di Kota Surabaya.\nMenyiapkan Tenaga Pengajar yang berkompeten di bidang Teknologi Informasi\nMemberikan pemahaman kepada masyarakat terkait layanan pemerintahan berbasis Elektronik milik pemerintahan Kota Surabaya",
   tujuan:
     "Upaya untuk mewujudkan Masyarakat Surabaya Melek IT, Pemerintah Kota Surabaya melalui Dinas Komunikasi dan Informatika Kota Surabaya bekerjasama dengan PT Telkom Divre V Jawa Timur memberi sarana dan prasarana pembelajaran telematika sebagai upaya untuk mewujudkan tujuan nasional, khususnya dalam rangka mencerdaskan kehidupan bangsa dan mendorong tumbuhnya berbagai inovasi dalam sistem pendidikan.\n\nPerubahan besar yang terjadi dalam lingkungan global mengharuskan kita untuk mengembangkan sistem pendidikan lebih terbuka, lebih luwes, berkualitas dan dapat diakses oleh siapa saja yang memerlukan tanpa memandang usia, gender, lokasi, kondisi sosial-ekonomi, maupun pengalaman pendidikan sebelumnya",
-  gambar: "",
+  gambar: "/images/profil-blc-ilustrasi.svg",
   gambarMisi: "https://blc.surabaya.go.id/asset/new2/images/svg/misi.svg",
   gambarTujuan: [
     "https://blc.surabaya.go.id/asset/new2/images/svg/tujuan.svg",
@@ -83,7 +83,7 @@ export const profilBlcAwal: ProfilBlc = {
 
 const informasiAwal: Informasi[] = [
   { id: 1, judul: "Profil BLC", ringkas: "Kenali profil, visi, dan misi Broadband Learning Center Surabaya.", slug: "profil-blc", konten: "", ikon: "Users", urutan: 1, aktif: true },
-  { id: 2, judul: "Janji Layanan", ringkas: "Komitmen kami dalam melayani warga.", slug: "janji-layanan", konten: "BLC Surabaya berkomitmen memberikan pelayanan yang ramah, cepat, mudah diakses, dan bermanfaat bagi seluruh warga.", ikon: "HandHeart", urutan: 2, aktif: true },
+  { id: 2, judul: "Janji Layanan", ringkas: "Komitmen kami dalam melayani warga.", slug: "janji-layanan", konten: "Sebagai penyelenggara pelayanan publik, kami siap membantu dan memberikan layanan yang profesional, dan transparan.", ikon: "HandHeart", urutan: 2, aktif: true },
   { id: 3, judul: "Standar Layanan", ringkas: "Ketentuan dan standar layanan yang berlaku.", slug: "standar-layanan", konten: "Layanan BLC dilaksanakan sesuai standar pembelajaran digital yang aman, teratur, transparan, dan berorientasi pada kebutuhan peserta.", ikon: "BadgeCheck", urutan: 3, aktif: true },
   { id: 4, judul: "Belajar", ringkas: "Kelas dan pelatihan yang tersedia di BLC.", slug: "belajar", konten: "Temukan kelas dan pelatihan digital yang tersedia di lokasi BLC terdekat. Peserta dapat memilih materi sesuai kebutuhan dan tingkat kemampuan.", ikon: "GraduationCap", urutan: 4, aktif: true },
   { id: 5, judul: "Daftar", ringkas: "Cara mendaftar sebagai peserta pelatihan.", slug: "daftar", konten: "Pilih lokasi dan jadwal pelatihan yang tersedia, kemudian lengkapi data pendaftaran sesuai instruksi petugas BLC.", ikon: "ClipboardList", urutan: 5, aktif: true },

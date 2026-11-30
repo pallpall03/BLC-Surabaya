@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Send } from "lucide-react";
-import SectionWrap from "./SectionWrap";
+import SectionWrap from "../SectionWrap";
 import {
   ambilBukuTamu, ambilOpsiBukuTamu, kirimBukuTamu,
   type BukuTamu as Pesan, type FormTamu,
-} from "../administrator/buku_tamu/data";
+} from "../../administrator/buku_tamu/data";
 import type { PengunjungOpsi } from "@/lib/api";
 
 const kosong: FormTamu = {
