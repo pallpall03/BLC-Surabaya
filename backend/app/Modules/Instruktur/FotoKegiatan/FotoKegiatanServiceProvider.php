@@ -14,6 +14,11 @@ final class FotoKegiatanServiceProvider extends ServiceProvider
         $this->app->bind(FotoKegiatanRepository::class, EloquentFotoKegiatanRepository::class);
     }
 
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+    }
+
     public static function routes(): void
     {
         Route::middleware(['auth:api', 'role:instruktur'])

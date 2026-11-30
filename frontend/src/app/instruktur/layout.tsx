@@ -1,5 +1,5 @@
-import DashboardGuard from "@/components/auth/DashboardGuard";
 import MetronicShell from "@/components/instruktur/metronic/MetronicShell";
+import { KonfirmasiProvider } from "./components/konfirmasi";
 import "./instruktur.css";
 
 export default function InstrukturLayout({ children }: { children: React.ReactNode }) {
@@ -12,9 +12,9 @@ export default function InstrukturLayout({ children }: { children: React.ReactNo
       {/* eslint-disable-next-line @next/next/no-css-tags */}
       <link rel="stylesheet" href="/metronic/assets/css/style.bundle.css" />
       <link rel="stylesheet" href="/custom/orange.css" />
-      <DashboardGuard path="/instruktur">
+      <KonfirmasiProvider>
         <MetronicShell>{children}</MetronicShell>
-      </DashboardGuard>
+      </KonfirmasiProvider>
     </>
   );
 }

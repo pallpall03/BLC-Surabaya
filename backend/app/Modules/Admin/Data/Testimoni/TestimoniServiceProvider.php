@@ -21,9 +21,12 @@ final class TestimoniServiceProvider extends ServiceProvider
             Route::get('/aktif', [Http\TestimoniController::class, 'aktif']);
             Route::post('/', [Http\TestimoniController::class, 'store']);
             Route::get('/{id}', [Http\TestimoniController::class, 'show']);
-            Route::put('/{id}', [Http\TestimoniController::class, 'update']);
-            Route::patch('/{id}', [Http\TestimoniController::class, 'update']);
-            Route::delete('/{id}', [Http\TestimoniController::class, 'destroy']);
+
+            Route::middleware(['auth:api', 'role:superadmin'])->group(function (): void {
+                Route::put('/{id}', [Http\TestimoniController::class, 'update']);
+                Route::patch('/{id}', [Http\TestimoniController::class, 'update']);
+                Route::delete('/{id}', [Http\TestimoniController::class, 'destroy']);
+            });
         });
     }
 }

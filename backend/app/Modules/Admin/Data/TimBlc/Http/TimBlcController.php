@@ -3,6 +3,7 @@
 namespace App\Modules\Admin\Data\TimBlc\Http;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,17 +14,19 @@ final class TimBlcController extends Controller
         private readonly TimBlcRepository $repository
     ) {}
 
-    public function index(Request $request): JsonResponse
+        public function index(Request $request): JsonResponse
     {
         if ($request->query('status') === 'aktif') {
-            return response()->json(['data' => $this->repository->getAktif()]);
+            return $this->aktif();
         }
+
         return response()->json(['data' => $this->repository->all()]);
     }
 
     public function aktif(): JsonResponse
     {
-        return response()->json(['data' => $this->repository->getAktif()]);
+        $tim = $this->repository->getAktif();
+        return response()->json(['data' => array_map(fn (TimBlc $item) => $this->publik($item), $tim)]);
     }
 
     public function store(Request $request): JsonResponse
@@ -47,13 +50,16 @@ final class TimBlcController extends Controller
         return response()->json(['data' => $tim], 201);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
         $tim = $this->repository->find($id);
         if (!$tim) {
             return response()->json(['message' => 'Tim BLC not found'], 404);
         }
-        return response()->json(['data' => $tim]);
+        if (! $this->admin($request) && $tim->isDelete) {
+            return response()->json(['message' => 'Tim BLC not found'], 404);
+        }
+        return response()->json(['data' => $this->publik($tim)]);
     }
 
     public function update(Request $request, int $id): JsonResponse
@@ -77,5 +83,27 @@ final class TimBlcController extends Controller
     {
         $this->repository->delete($id);
         return response()->json(['message' => 'Deleted']);
+    }
+
+    private function admin(Request $request): bool
+    {
+        try {
+            return $request->user('api')?->hasRole(Role::SUPERADMIN) ?? false;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function publik(TimBlc $tim): array
+    {
+        return [
+            'id' => $tim->id,
+            'namaLengkap' => $tim->namaLengkap,
+            'role' => $tim->role,
+            'avatar' => $tim->avatar,
+            'lokasiBlcId' => $tim->lokasiBlcId,
+            'namaLokasi' => $tim->namaLokasi,
+        ];
     }
 }

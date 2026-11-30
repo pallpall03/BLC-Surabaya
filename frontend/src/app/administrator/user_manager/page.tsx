@@ -13,6 +13,8 @@ const warnaRole: Record<RoleUser, string> = {
   koordinator: "bg-teal-100 text-teal-700",
   team_leader: "bg-green-100 text-green-700",
   peserta: "bg-slate-200 text-slate-600",
+  ketua_tim: "bg-indigo-100 text-indigo-700",
+  koordinator_wilayah: "bg-emerald-100 text-emerald-700",
 };
 
 const labelRole = (kode: RoleUser) =>

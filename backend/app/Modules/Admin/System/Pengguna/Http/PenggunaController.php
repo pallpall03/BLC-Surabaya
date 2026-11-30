@@ -26,6 +26,9 @@ final class PenggunaController extends Controller
                 'instruktur' => 'instruktur',
                 'koordinator' => 'koordinator',
                 'peserta' => 'peserta',
+                'superadmin' => 'superadmin',
+                'ketua_tim' => 'ketua_tim',
+                'koordinator_wilayah' => 'koordinator_wilayah',
             ];
             $backendRole = $frontendToBackendRole[$roleSlug] ?? null;
             
@@ -91,6 +94,9 @@ final class PenggunaController extends Controller
             'instruktur' => 'instruktur',
             'koordinator' => 'koordinator',
             'peserta' => 'peserta',
+            'superadmin' => 'superadmin',
+            'ketua_tim' => 'ketua_tim',
+            'koordinator_wilayah' => 'koordinator_wilayah',
         ];
 
         $backendRole = $hasRole && isset($frontendToBackendRole[$request->input('role')])
@@ -106,7 +112,7 @@ final class PenggunaController extends Controller
                 'role_id' => $hasRole && $backendRole
                     ? 'nullable'
                     : ($ignoreId ? 'sometimes|exists:roles,id' : 'required|exists:roles,id'),
-                'role' => 'sometimes|string|in:administrator,operator,instruktur,koordinator,peserta',
+                'role' => 'sometimes|string|in:administrator,operator,instruktur,koordinator,peserta,superadmin,ketua_tim,koordinator_wilayah',
                 'nama_lengkap' => 'required|string|max:255',
                 'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($ignoreId)],
                 'nik' => ['nullable', 'digits:16', Rule::unique('users', 'nik')->ignore($ignoreId)],

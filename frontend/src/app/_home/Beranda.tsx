@@ -18,7 +18,7 @@ import {
 } from "../administrator/konten/data";
 
 import {
-  ambilSlider,
+  ambilFotoSlider,
   type FotoSlider,
 } from "../administrator/slider/data";
 
@@ -76,19 +76,25 @@ export default function Beranda() {
     let aktif = true;
 
     const muat = () => {
-      const foto = ambilSlider()
-        .filter(
-          (slide) =>
-            slide.aktif &&
-            slide.gambar &&
-            slide.gambar.trim() !== ""
-        )
-        .sort((a, b) => a.urutan - b.urutan);
+      void ambilFotoSlider()
+        .then((data) => {
+          const foto = data
+            .filter(
+              (slide) =>
+                slide.aktif &&
+                slide.gambar &&
+                slide.gambar.trim() !== ""
+            )
+            .sort((a, b) => a.urutan - b.urutan);
 
-      if (aktif) {
-        setSlides(foto);
-        setIndeks(0);
-      }
+          if (aktif) {
+            setSlides(foto);
+            setIndeks(0);
+          }
+        })
+        .catch((error) => {
+          console.error("Gagal memuat foto slider:", error);
+        });
     };
 
     const perbarui = (event: StorageEvent) => {

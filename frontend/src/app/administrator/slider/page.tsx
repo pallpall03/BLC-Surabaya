@@ -1,752 +1,666 @@
-
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  FileImage,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Image,
+  ImagePlus,
   Pencil,
   Plus,
-  Save,
+  Search,
   Trash2,
   X,
-  ImagePlus,
-  Eye,
-  EyeOff,
+  Upload,
+  CheckCircle2,
+  XCircle,
+  RefreshCw,
+  GripVertical,
 } from "lucide-react";
-
 import {
-  ambilSlider,
-  simpanSlider,
-  type FotoSlider,
+  FotoSlider,
+  FormFotoSlider,
+  ambilFotoSlider,
+  simpanFotoSlider,
+  hapusFotoSlider,
+  ubahStatusFotoSlider,
+  uploadGambarSlider,
 } from "./data";
 
-// ======================================================
-// TIPE DATA FORM
-// ======================================================
+const MAKS_UKURAN = 5 * 1024 * 1024; // 5MB
 
-type FormSlider = Omit<FotoSlider, "id">;
-
-// ======================================================
-// FORM AWAL
-// ======================================================
-
-const formAwal: FormSlider = {
-  judul: "",
-  deskripsi: "",
-  gambar: "",
-  urutan: 1,
-  aktif: true,
-};
-
-// ======================================================
-// KOMPRESI FOTO
-// ======================================================
-
-function kompresGambar(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onerror = () => {
-      reject(new Error("Foto tidak dapat dibaca."));
-    };
-
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        reject(new Error("Format foto tidak valid."));
-        return;
-      }
-
-      const gambar = new window.Image();
-
-      gambar.onerror = () => {
-        reject(new Error("Foto tidak dapat diproses."));
-      };
-
-      gambar.onload = () => {
-        const batas = 1200;
-
-        const rasio = Math.min(
-          1,
-          batas / gambar.width,
-          batas / gambar.height
-        );
-
-        const canvas = document.createElement("canvas");
-
-        canvas.width = Math.round(gambar.width * rasio);
-        canvas.height = Math.round(gambar.height * rasio);
-
-        const konteks = canvas.getContext("2d");
-
-        if (!konteks) {
-          reject(new Error("Gagal memproses foto."));
-          return;
-        }
-
-        konteks.drawImage(
-          gambar,
-          0,
-          0,
-          canvas.width,
-          canvas.height
-        );
-
-        resolve(canvas.toDataURL("image/jpeg", 0.68));
-      };
-
-      gambar.src = reader.result;
-    };
-
-    reader.readAsDataURL(file);
-  });
+function formatTanggal(iso?: string | null): string {
+  if (!iso) return "-";
+  try {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const ii = String(d.getMinutes()).padStart(2, "0");
+    const ss = String(d.getSeconds()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd} ${hh}:${ii}:${ss}`;
+  } catch {
+    return iso;
+  }
 }
 
-// ======================================================
-// KOMPONEN HALAMAN ADMIN SLIDER
-// ======================================================
+function getGambarUrl(gambar?: string | null): string | null {
+  if (!gambar) return null;
+  if (gambar.startsWith("data:") || gambar.startsWith("http://") || gambar.startsWith("https://")) {
+    return gambar;
+  }
+  return null;
+}
 
-export default function HalamanSlider() {
-  // ====================================================
-  // STATE DATA
-  // ====================================================
-
+export default function FotoSliderAdminPage() {
   const [daftar, setDaftar] = useState<FotoSlider[]>([]);
-  const [form, setForm] = useState<FormSlider>(formAwal);
+  const [memuat, setMemuat] = useState(true);
+  const [cari, setCari] = useState("");
+  const [filterStatus, setFilterStatus] = useState<"semua" | "aktif" | "nonaktif">("semua");
+  const [halaman, setHalaman] = useState(1);
+  const [perHalaman, setPerHalaman] = useState(10);
 
-  const [editId, setEditId] = useState<number | null>(null);
+  // State Modal Form
+  const [modalTerbuka, setModalTerbuka] = useState(false);
+  const [idUbah, setIdUbah] = useState<number | null>(null);
+  const [judul, setJudul] = useState("");
+  const [deskripsi, setDeskripsi] = useState("");
+  const [gambar, setGambar] = useState<string>("");
+  const [fileGambar, setFileGambar] = useState<File | null>(null);
+  const [urutan, setUrutan] = useState(0);
+  const [aktif, setAktif] = useState(true);
 
   const [galat, setGalat] = useState("");
-  const [pesan, setPesan] = useState("");
+  const [menyimpan, setMenyimpan] = useState(false);
 
-  const [memprosesGambar, setMemprosesGambar] = useState(false);
-  const [siap, setSiap] = useState(false);
-
-  // ====================================================
-  // MEMUAT DATA DARI LOCAL STORAGE
-  // ====================================================
+  async function muatData() {
+    setMemuat(true);
+    try {
+      const data = await ambilFotoSlider();
+      setDaftar(data);
+    } catch (e) {
+      console.error("Gagal inisialisasi data:", e);
+    } finally {
+      setMemuat(false);
+    }
+  }
 
   useEffect(() => {
-    setDaftar(ambilSlider());
-    setSiap(true);
+    muatData();
   }, []);
 
-  // ====================================================
-  // MENGURUTKAN DATA SLIDER
-  // ====================================================
+  // Filter & Search
+  const terfilter = useMemo(() => {
+    return daftar.filter((item) => {
+      // Filter status
+      if (filterStatus === "aktif" && !item.aktif) return false;
+      if (filterStatus === "nonaktif" && item.aktif) return false;
 
-  const terurut = useMemo(() => {
-    return [...daftar].sort((a, b) => a.urutan - b.urutan);
-  }, [daftar]);
-
-  // ====================================================
-  // RESET FORM
-  // ====================================================
-
-  function resetForm() {
-    const urutanBaru =
-      Math.max(0, ...daftar.map((slide) => slide.urutan)) + 1;
-
-    setForm({
-      ...formAwal,
-      urutan: urutanBaru,
+      // Filter cari
+      if (cari.trim()) {
+        const query = cari.toLowerCase();
+        const judulCocok = (item.judul ?? "").toLowerCase().includes(query);
+        const deskripsiCocok = (item.deskripsi ?? "").toLowerCase().includes(query);
+        return judulCocok || deskripsiCocok;
+      }
+      return true;
     });
+  }, [daftar, filterStatus, cari]);
 
-    setEditId(null);
+  // Pagination
+  const totalHalaman = Math.max(1, Math.ceil(terfilter.length / perHalaman));
+  const tampil = useMemo(() => {
+    const awal = (halaman - 1) * perHalaman;
+    return terfilter.slice(awal, awal + perHalaman);
+  }, [terfilter, halaman, perHalaman]);
+
+  const jumlahAktif = daftar.filter((x) => x.aktif).length;
+  const jumlahNonaktif = daftar.length - jumlahAktif;
+
+  function bukaTambah() {
+    setIdUbah(null);
+    setJudul("");
+    setDeskripsi("");
+    setGambar("");
+    setFileGambar(null);
+    setUrutan(daftar.length + 1);
+    setAktif(true);
     setGalat("");
-    setPesan("");
-
-    const inputFoto = document.getElementById(
-      "foto-slide"
-    ) as HTMLInputElement | null;
-
-    if (inputFoto) {
-      inputFoto.value = "";
-    }
+    setModalTerbuka(true);
   }
 
-  // ====================================================
-  // MENGUBAH NILAI FORM
-  // ====================================================
-
-  function ubahForm<K extends keyof FormSlider>(
-    kolom: K,
-    nilai: FormSlider[K]
-  ) {
-    setForm((sebelumnya) => ({
-      ...sebelumnya,
-      [kolom]: nilai,
-    }));
+  function bukaUbah(item: FotoSlider) {
+    setIdUbah(item.id);
+    setJudul(item.judul ?? "");
+    setDeskripsi(item.deskripsi ?? "");
+    setGambar(item.gambar ?? "");
+    setFileGambar(null);
+    setUrutan(item.urutan);
+    setAktif(item.aktif);
+    setGalat("");
+    setModalTerbuka(true);
   }
 
-  // ====================================================
-  // MEMILIH DAN MEMPROSES FOTO
-  // ====================================================
-
-  async function pilihGambar(file: File | undefined) {
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      setGalat("File harus berupa gambar.");
+  function handlePilihGambar(f: File | null) {
+    if (!f) return;
+    if (!f.type.startsWith("image/")) {
+      setGalat("File harus berformat gambar (JPEG, PNG, GIF, WebP).");
       return;
     }
-
-    if (file.size > 5 * 1024 * 1024) {
+    if (f.size > MAKS_UKURAN) {
       setGalat("Ukuran foto maksimal 5 MB.");
       return;
     }
-
+    setFileGambar(f);
+    setGambar(URL.createObjectURL(f));
     setGalat("");
-    setPesan("");
-    setMemprosesGambar(true);
-
-    try {
-      const hasil = await kompresGambar(file);
-
-      ubahForm("gambar", hasil);
-    } catch (error) {
-      setGalat(
-        error instanceof Error
-          ? error.message
-          : "Foto gagal diproses."
-      );
-    } finally {
-      setMemprosesGambar(false);
-    }
   }
 
-  // ====================================================
-  // MENYIMPAN DATA SLIDER
-  // ====================================================
-
-  function simpan(e: FormEvent<HTMLFormElement>) {
+  async function handleSimpan(e: React.FormEvent) {
     e.preventDefault();
+    if (!judul.trim()) {
+      setGalat("Judul wajib diisi.");
+      return;
+    }
+    if (!idUbah && !fileGambar && !gambar.startsWith("http")) {
+      setGalat("Gambar wajib diisi untuk data baru.");
+      return;
+    }
 
+    setMenyimpan(true);
     setGalat("");
-    setPesan("");
-
-    if (!form.judul.trim()) {
-      setGalat("Judul slide wajib diisi.");
-      return;
-    }
-
-    if (!form.gambar) {
-      setGalat("Silakan unggah foto slide terlebih dahulu.");
-      return;
-    }
-
-    if (!Number.isFinite(form.urutan) || form.urutan < 1) {
-      setGalat("Urutan harus berupa angka minimal 1.");
-      return;
-    }
-
-    const baru: FotoSlider = {
-      id: editId ?? Date.now(),
-      judul: form.judul.trim(),
-      deskripsi: form.deskripsi.trim(),
-      gambar: form.gambar,
-      urutan: form.urutan,
-      aktif: form.aktif,
-    };
-
-    let hasil: FotoSlider[];
-
-    if (editId !== null) {
-      // MODE EDIT: GANTI DATA BERDASARKAN ID
-      hasil = daftar.map((slide) =>
-        slide.id === editId ? baru : slide
-      );
-    } else {
-      // MODE TAMBAH: MASUKKAN DATA BARU
-      hasil = [...daftar, baru];
-    }
 
     try {
-      simpanSlider(hasil);
-
-      setDaftar(hasil);
-
-      setPesan(
-        editId !== null
-          ? "Perubahan slide berhasil disimpan."
-          : "Slide baru berhasil ditambahkan."
-      );
-
-      resetForm();
-    } catch (error) {
-      setGalat(
-        error instanceof Error
-          ? error.message
-          : "Data slide gagal disimpan."
-      );
-    }
-  }
-
-  // ====================================================
-  // EDIT SLIDE
-  // ====================================================
-
-  function ubah(slide: FotoSlider) {
-    setForm({
-      judul: slide.judul,
-      deskripsi: slide.deskripsi,
-      gambar: slide.gambar,
-      urutan: slide.urutan,
-      aktif: slide.aktif,
-    });
-
-    setEditId(slide.id);
-    setGalat("");
-    setPesan("");
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  }
-
-  // ====================================================
-  // HAPUS SLIDE
-  // ====================================================
-
-  function hapus(slide: FotoSlider) {
-    const konfirmasi = window.confirm(
-      `Apakah kamu yakin ingin menghapus slide "${slide.judul}"?`
-    );
-
-    if (!konfirmasi) return;
-
-    const hasil = daftar.filter(
-      (item) => item.id !== slide.id
-    );
-
-    try {
-      simpanSlider(hasil);
-
-      setDaftar(hasil);
-
-      if (editId === slide.id) {
-        setForm({
-          ...formAwal,
-          urutan:
-            Math.max(
-              0,
-              ...hasil.map((item) => item.urutan)
-            ) + 1,
-        });
-
-        setEditId(null);
+      let gambarFinal = gambar;
+      
+      // Upload file baru ke server jika ada
+      if (fileGambar) {
+        const uploadResult = await uploadGambarSlider(fileGambar);
+        gambarFinal = uploadResult.url;
       }
 
-      setPesan(`Slide "${slide.judul}" berhasil dihapus.`);
-      setGalat("");
-    } catch (error) {
-      setGalat(
-        error instanceof Error
-          ? error.message
-          : "Slide gagal dihapus."
-      );
+      const formPayload: FormFotoSlider = {
+        judul: judul.trim(),
+        deskripsi: deskripsi.trim() || null,
+        gambar: gambarFinal,
+        urutan: Number(urutan ?? 0),
+        aktif,
+      };
+
+      const res = await simpanFotoSlider(formPayload, idUbah ?? undefined);
+      if (res.success) {
+        setModalTerbuka(false);
+        await muatData();
+      }
+    } catch (err: any) {
+      setGalat(err.message || "Gagal menyimpan data.");
+    } finally {
+      setMenyimpan(false);
     }
   }
 
-  // ====================================================
-  // TAMPILAN HALAMAN
-  // ====================================================
-
-  if (!siap) {
-    return (
-      <div className="p-6 text-sm text-slate-500">
-        Memuat data slider...
-      </div>
+  async function handleHapus(item: FotoSlider) {
+    const konfirmasi = window.confirm(
+      `Apakah Anda yakin ingin menghapus slider "${item.judul ?? "(tanpa judul)"}"?`
     );
+    if (!konfirmasi) return;
+
+    try {
+      const berhasil = await hapusFotoSlider(item.id);
+      if (berhasil) {
+        setDaftar((prev) => prev.filter((x) => x.id !== item.id));
+      }
+    } catch (err: any) {
+      alert(err.message || "Gagal menghapus slider");
+    }
+  }
+
+  async function handleToggleStatus(id: number, statusBaru: boolean) {
+    try {
+      const ok = await ubahStatusFotoSlider(id, statusBaru);
+      if (ok) {
+        setDaftar((prev) => prev.map((x) => (x.id === id ? { ...x, aktif: statusBaru } : x)));
+      }
+    } catch (err: any) {
+      alert(err.message || "Gagal mengubah status slider");
+    }
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-
-      {/* ==============================================
-          HEADER HALAMAN
-      ============================================== */}
-
-      <header>
-        <p className="text-sm text-slate-500">
-          Data Website / Foto Slider
-        </p>
-
-        <h1 className="mt-2 text-2xl font-bold text-slate-800">
-          Slider Beranda
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Kelola foto yang akan ditampilkan pada bagian
-          banner landing page BLC Surabaya.
-        </p>
-      </header>
-
-      {/* ==============================================
-          PESAN BERHASIL DAN ERROR
-      ============================================== */}
-
-      {pesan && (
-        <div
-          role="status"
-          className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
-        >
-          {pesan}
+    <div className="space-y-6">
+      {/* HEADER & BREADCRUMB */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-800">
+            <ImagePlus className="text-emerald-600" size={28} />
+            Foto Slider
+          </h1>
+          <p className="text-sm text-slate-500">
+            Kelola slider gambar untuk halaman beranda website
+          </p>
         </div>
-      )}
 
-      {galat && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        <button
+          onClick={bukaTambah}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
         >
-          {galat}
+          <Plus size={18} />
+          Tambah Slider
+        </button>
+      </div>
+
+      {/* STATISTIK RINGKAS */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Slider</p>
+          <p className="mt-1 text-2xl font-bold text-slate-800">{daftar.length}</p>
         </div>
-      )}
+        <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600">Aktif</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-700">{jumlahAktif}</p>
+        </div>
+        <div className="rounded-2xl border border-rose-100 bg-rose-50/60 p-4 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">Nonaktif</p>
+          <p className="mt-1 text-2xl font-bold text-rose-700">{jumlahNonaktif}</p>
+        </div>
+      </div>
 
-      {/* ==============================================
-          FORM DAN DAFTAR SLIDE
-      ============================================== */}
+      {/* CARD TABEL UTAMA */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        {/* TOOLBAR: Entries & Search */}
+        <div className="flex flex-col gap-4 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-slate-600">Show</span>
+            <select
+              value={perHalaman}
+              onChange={(e) => {
+                setPerHalaman(Number(e.target.value));
+                setHalaman(1);
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-emerald-500"
+            >
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+            </select>
+            <span className="text-sm text-slate-600">entries</span>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-
-        {/* ============================================
-            FORM TAMBAH DAN EDIT SLIDE
-        ============================================ */}
-
-        <form
-          onSubmit={simpan}
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-        >
-
-          {/* JUDUL FORM */}
-
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-slate-800">
-              {editId !== null ? "Edit Slide" : "Tambah Slide"}
-            </h2>
-
-            {editId !== null && (
+            {/* Filter Tabs */}
+            <div className="ml-4 hidden sm:flex items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs font-medium">
               <button
                 type="button"
-                onClick={resetForm}
-                className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100"
+                onClick={() => { setFilterStatus("semua"); setHalaman(1); }}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  filterStatus === "semua" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-800"
+                }`}
               >
-                <X size={16} />
-                Batal
+                Semua
               </button>
-            )}
-          </div>
-
-          {/* INPUT JUDUL */}
-
-          <div>
-            <label
-              htmlFor="judul-slide"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Judul Slide
-            </label>
-
-            <input
-              id="judul-slide"
-              type="text"
-              value={form.judul}
-              onChange={(e) =>
-                ubahForm("judul", e.target.value)
-              }
-              maxLength={100}
-              placeholder="Contoh: Belajar Digital Bersama BLC"
-              className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-            />
-          </div>
-
-          {/* INPUT DESKRIPSI */}
-
-          <div>
-            <label
-              htmlFor="deskripsi-slide"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Deskripsi
-            </label>
-
-            <textarea
-              id="deskripsi-slide"
-              value={form.deskripsi}
-              onChange={(e) =>
-                ubahForm("deskripsi", e.target.value)
-              }
-              maxLength={240}
-              rows={3}
-              placeholder="Tuliskan deskripsi singkat slide..."
-              className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-            />
-          </div>
-
-          {/* UPLOAD FOTO */}
-
-          <div>
-            <label
-              htmlFor="foto-slide"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Foto Slider
-            </label>
-
-            <label
-              htmlFor="foto-slide"
-              className="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-orange-200 bg-orange-50/50 p-6 text-center transition hover:border-orange-400 hover:bg-orange-50"
-            >
-              <ImagePlus
-                size={32}
-                className="mb-2 text-orange-500"
-              />
-
-              <span className="text-sm font-semibold text-slate-700">
-                Klik untuk memilih foto
-              </span>
-
-              <span className="mt-1 text-xs text-slate-500">
-                Format gambar, maksimal 5 MB
-              </span>
-            </label>
-
-            <input
-              id="foto-slide"
-              type="file"
-              accept="image/*"
-              disabled={memprosesGambar}
-              onChange={(e) => {
-                void pilihGambar(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-              className="sr-only"
-            />
-
-            {memprosesGambar && (
-              <p className="mt-2 text-sm text-orange-600">
-                Sedang memproses foto...
-              </p>
-            )}
-
-            {/* PREVIEW FOTO */}
-
-            {form.gambar && (
-              <div className="mt-4 space-y-2">
-                <p className="text-xs font-semibold text-slate-500">
-                  Preview Foto
-                </p>
-
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={form.gambar}
-                  alt="Preview slide"
-                  className="h-44 w-full rounded-xl border border-slate-200 object-cover"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => ubahForm("gambar", "")}
-                  className="text-sm font-medium text-red-600 hover:underline"
-                >
-                  Hapus foto dari formulir
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* URUTAN DAN STATUS */}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-
-            <div>
-              <label
-                htmlFor="urutan-slide"
-                className="block text-sm font-medium text-slate-700"
+              <button
+                type="button"
+                onClick={() => { setFilterStatus("aktif"); setHalaman(1); }}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  filterStatus === "aktif" ? "bg-emerald-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"
+                }`}
               >
-                Urutan Slide
-              </label>
+                Aktif
+              </button>
+              <button
+                type="button"
+                onClick={() => { setFilterStatus("nonaktif"); setHalaman(1); }}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  filterStatus === "nonaktif" ? "bg-rose-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                Nonaktif
+              </button>
+            </div>
+          </div>
 
+          <div className="flex items-center gap-2">
+            <div className="relative w-full sm:w-64">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
-                id="urutan-slide"
-                type="number"
-                min={1}
-                value={form.urutan}
-                onChange={(e) =>
-                  ubahForm(
-                    "urutan",
-                    Number(e.target.value)
-                  )
-                }
-                className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 outline-none focus:border-orange-400"
+                type="text"
+                placeholder="Search: judul / deskripsi..."
+                value={cari}
+                onChange={(e) => {
+                  setCari(e.target.value);
+                  setHalaman(1);
+                }}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-sm outline-none focus:border-emerald-500 focus:bg-white"
               />
             </div>
 
-            <label className="flex items-center gap-3 self-end rounded-xl border border-slate-200 p-3">
-              <input
-                type="checkbox"
-                checked={form.aktif}
-                onChange={(e) =>
-                  ubahForm("aktif", e.target.checked)
-                }
-                className="h-4 w-4 accent-orange-600"
-              />
-
-              <span className="text-sm font-medium text-slate-700">
-                Tampilkan di Beranda
-              </span>
-            </label>
-
-          </div>
-
-          {/* TOMBOL SIMPAN */}
-
-          <button
-            type="submit"
-            disabled={memprosesGambar}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {editId !== null ? (
-              <>
-                <Save size={17} />
-                Simpan Perubahan
-              </>
-            ) : (
-              <>
-                <Plus size={17} />
-                Tambah Slide
-              </>
-            )}
-          </button>
-
-        </form>
-
-        {/* ============================================
-            DAFTAR SLIDE
-        ============================================ */}
-
-        <section className="space-y-4">
-
-          {/* HEADER DAFTAR */}
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-slate-800">
-              Daftar Slide
-            </h2>
-
-            <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
-              {daftar.filter((slide) => slide.aktif).length} aktif dari {daftar.length} slide
-            </span>
-          </div>
-
-          {/* KARTU SLIDE */}
-
-          {terurut.map((slide) => (
-            <article
-              key={slide.id}
-              className={`flex flex-col gap-4 rounded-2xl border bg-white p-4 shadow-sm transition sm:flex-row ${
-                editId === slide.id
-                  ? "border-orange-400 ring-2 ring-orange-100"
-                  : "border-slate-200"
-              }`}
+            <button
+              onClick={muatData}
+              title="Segarkan data"
+              className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
             >
+              <RefreshCw size={16} className={memuat ? "animate-spin" : ""} />
+            </button>
+          </div>
+        </div>
 
-              {/* FOTO SLIDE */}
-
-              {slide.gambar ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={slide.gambar}
-                  alt={slide.judul}
-                  className="h-36 w-full shrink-0 rounded-xl object-cover sm:h-24 sm:w-32"
-                />
+        {/* TABEL DATA */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm text-slate-700">
+            <thead className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <tr>
+                <th className="w-16 px-4 py-3.5 text-center">No</th>
+                <th className="w-24 px-4 py-3.5 text-center">Gambar</th>
+                <th className="px-6 py-3.5">Judul</th>
+                <th className="px-6 py-3.5 hidden md:table-cell">Deskripsi</th>
+                <th className="w-20 px-4 py-3.5 text-center">Urutan</th>
+                <th className="w-28 px-4 py-3.5 text-center">Status</th>
+                <th className="px-6 py-3.5 text-xs font-mono">Modified at</th>
+                <th className="w-36 px-4 py-3.5 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {memuat ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                    Memuat data slider...
+                  </td>
+                </tr>
+              ) : tampil.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                    Tidak ada data slider yang ditemukan.
+                  </td>
+                </tr>
               ) : (
-                <div className="flex h-36 w-full shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-500 sm:h-24 sm:w-32">
-                  <FileImage size={32} />
+                tampil.map((item, index) => {
+                  const nomor = (halaman - 1) * perHalaman + index + 1;
+
+                  return (
+                    <tr key={item.id} className="transition hover:bg-slate-50/80">
+                      {/* NO */}
+                      <td className="px-4 py-4 text-center font-medium text-slate-500">
+                        {nomor}
+                      </td>
+
+                      {/* GAMBAR */}
+                      <td className="px-4 py-2 text-center">
+                        {getGambarUrl(item.gambar) ? (
+                          <img
+                            src={getGambarUrl(item.gambar)!}
+                            alt={item.judul ?? "Slider"}
+                            className="h-14 w-auto mx-auto rounded-lg object-cover border border-slate-200 shadow-sm"
+                          />
+                        ) : (
+                          <div className="flex h-14 mx-auto items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400">
+                            <Image size={20} />
+                          </div>
+                        )}
+                      </td>
+
+                      {/* JUDUL */}
+                      <td className="px-6 py-4">
+                        <p className="font-semibold text-slate-800">
+                          {item.judul ?? <span className="text-slate-400 italic">(tanpa judul)</span>}
+                        </p>
+                      </td>
+
+                      {/* DESKRIPSI */}
+                      <td className="px-6 py-4 hidden md:table-cell">
+                        <p className="text-slate-600 truncate max-w-xs">
+                          {item.deskripsi ?? <span className="text-slate-300 italic">-</span>}
+                        </p>
+                      </td>
+
+                      {/* URUTAN */}
+                      <td className="px-4 py-4 text-center font-mono font-medium text-slate-700">
+                        {item.urutan}
+                      </td>
+
+                      {/* STATUS */}
+                      <td className="px-4 py-4 text-center">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(item.id, !item.aktif)}
+                          title="Klik untuk mengubah status"
+                          className="cursor-pointer transition-transform hover:scale-105 active:scale-95"
+                        >
+                          {item.aktif ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                              <CheckCircle2 size={12} />
+                              AKTIF
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-3 py-1 text-xs font-semibold text-rose-700">
+                              <XCircle size={12} />
+                              NON-AKTIF
+                            </span>
+                          )}
+                        </button>
+                      </td>
+
+                      {/* MODIFIED AT */}
+                      <td className="px-6 py-4 text-xs font-mono text-slate-500">
+                        {formatTanggal(item.updated_at || item.created_at)}
+                      </td>
+
+                      {/* ACTION: [ubah] [hapus] */}
+                      <td className="px-4 py-4 text-center">
+                        <div className="inline-flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => bukaUbah(item)}
+                            title="Ubah data slider"
+                            className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-medium text-white shadow-sm transition hover:bg-amber-600"
+                          >
+                            <Pencil size={12} />
+                            ubah
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleHapus(item)}
+                            title="Hapus data slider"
+                            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-medium text-white shadow-sm transition hover:bg-rose-700"
+                          >
+                            <Trash2 size={12} />
+                            hapus
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* FOOTER & PAGINATION */}
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 p-4 text-xs text-slate-500 sm:flex-row sm:text-sm">
+          <div>
+            Showing{" "}
+            {terfilter.length === 0 ? 0 : (halaman - 1) * perHalaman + 1} to{" "}
+            {Math.min(halaman * perHalaman, terfilter.length)} of {terfilter.length}{" "}
+            entries
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={halaman <= 1}
+              onClick={() => setHalaman((p) => Math.max(1, p - 1))}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              Previous
+            </button>
+
+            {Array.from({ length: totalHalaman }, (_, i) => i + 1).map((nomor) => (
+              <button
+                key={nomor}
+                type="button"
+                onClick={() => setHalaman(nomor)}
+                className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                  halaman === nomor
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "border border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {nomor}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              disabled={halaman >= totalHalaman}
+              onClick={() => setHalaman((p) => Math.min(totalHalaman, p + 1))}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 font-medium transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* MODAL FORM */}
+      {modalTerbuka && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl overflow-hidden">
+            {/* Header Modal */}
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
+              <h2 className="text-lg font-bold text-slate-800">
+                {idUbah ? "Ubah Data Slider" : "Tambah Data Slider"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalTerbuka(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSimpan} className="max-h-[85vh] overflow-y-auto p-6 space-y-5">
+              {galat && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+                  {galat}
                 </div>
               )}
 
-              {/* INFORMASI SLIDE */}
+              {/* 1. JUDUL */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Judul <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Contoh: Selamat Datang di BLC Surabaya"
+                  value={judul}
+                  onChange={(e) => setJudul(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                />
+              </div>
 
-              <div className="min-w-0 flex-1">
+              {/* 2. DESKRIPSI */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Deskripsi
+                </label>
+                <textarea
+                  placeholder="Deskripsi singkat untuk slider (opsional)"
+                  value={deskripsi}
+                  onChange={(e) => setDeskripsi(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 resize-none"
+                />
+              </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold text-slate-800">
-                    {slide.judul}
-                  </h3>
+              {/* 3. GAMBAR SLIDER */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Gambar Slider <span className="text-rose-500">{idUbah ? "" : "*"}</span>
+                </label>
+                <div className="flex items-center gap-4">
+                  {getGambarUrl(gambar) ? (
+                    <img
+                      src={getGambarUrl(gambar)!}
+                      alt="Preview Gambar"
+                      className="h-24 w-auto flex-shrink-0 rounded-xl object-cover border border-slate-200 shadow-sm"
+                    />
+                  ) : (
+                    <div className="flex h-24 w-40 flex-shrink-0 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-400">
+                      <ImagePlus size={24} />
+                    </div>
+                  )}
 
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      slide.aktif
-                        ? "bg-green-50 text-green-700"
-                        : "bg-slate-100 text-slate-500"
-                    }`}
-                  >
-                    {slide.aktif ? "Aktif" : "Nonaktif"}
-                  </span>
+                  <div className="flex-1">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/gif,image/webp"
+                      onChange={(e) => handlePilihGambar(e.target.files?.[0] ?? null)}
+                      className="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-emerald-700 hover:file:bg-emerald-100"
+                    />
+                    <p className="mt-1 text-xs text-slate-400">Maks. 5 MB (format JPG, PNG, GIF, WebP)</p>
+                    {idUbah && gambar && !fileGambar && (
+                      <p className="mt-1 text-xs text-slate-500">Biarkan kosong untuk mempertahankan gambar saat ini</p>
+                    )}
+                  </div>
                 </div>
-
-                <p className="mt-2 line-clamp-2 text-sm text-slate-500">
-                  {slide.deskripsi || "Tidak ada deskripsi."}
-                </p>
-
-                <p className="mt-2 text-xs text-slate-400">
-                  Urutan: {slide.urutan}
-                </p>
-
               </div>
 
-              {/* TOMBOL AKSI EDIT DAN HAPUS */}
-
-              <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-stretch">
-
-                <button
-                  type="button"
-                  onClick={() => ubah(slide)}
-                  title="Edit slide"
-                  className="flex items-center justify-center gap-2 rounded-lg bg-orange-50 px-3 py-2 text-sm font-medium text-orange-700 transition hover:bg-orange-100"
-                >
-                  <Pencil size={16} />
-                  <span className="sm:hidden">Edit</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => hapus(slide)}
-                  title="Hapus slide"
-                  className="flex items-center justify-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-100"
-                >
-                  <Trash2 size={16} />
-                  <span className="sm:hidden">Hapus</span>
-                </button>
-
+              {/* 4. URUTAN */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Urutan Tampil
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={urutan}
+                  onChange={(e) => setUrutan(Number(e.target.value) || 0)}
+                  className="w-full sm:w-1/3 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                />
+                <p className="mt-1 text-xs text-slate-400">Angka lebih kecil = tampil lebih dulu</p>
               </div>
 
-            </article>
-          ))}
+              {/* 5. STATUS AKTIF */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Status
+                </label>
+                <select
+                  value={aktif ? "ya" : "tidak"}
+                  onChange={(e) => setAktif(e.target.value === "ya")}
+                  className="w-full sm:w-1/2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                >
+                  <option value="ya">Aktif (Tampil di website)</option>
+                  <option value="tidak">Nonaktif (Sembunyikan)</option>
+                </select>
+              </div>
 
-          {/* KONDISI KOSONG */}
-
-          {terurut.length === 0 && (
-            <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-10 text-center">
-              <FileImage
-                size={42}
-                className="mx-auto text-slate-300"
-              />
-
-              <h3 className="mt-3 font-semibold text-slate-700">
-                Belum Ada Slide
-              </h3>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Silakan tambahkan foto pertama melalui formulir.
-              </p>
-            </div>
-          )}
-
-        </section>
-      </div>
+              {/* FOOTER MODAL */}
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setModalTerbuka(false)}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={menyimpan}
+                  className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {menyimpan ? "Menyimpan..." : "Simpan Data"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

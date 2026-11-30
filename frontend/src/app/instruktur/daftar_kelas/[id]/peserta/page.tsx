@@ -1,12 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { CheckCircle2, ClipboardList, Mars, Search, SearchX, UserCheck, UserMinus, UserPlus, Venus } from "lucide-react";
+import { CheckCircle2, ClipboardList, Mars, Search, SearchX, UserCheck, UserMinus, UserPlus, Users, Venus } from "lucide-react";
 import HeaderHalaman from "../../components/headerhalaman";
-import { jamSesi, type Kelas } from "../../data";
-import { getKelasDetail, getCalonPeserta, getKelasPeserta, addPesertaToKelas, removePesertaFromKelas, type Peserta } from "@/lib/api";
+import { jamSesi } from "../../data";
+import { getKelasDetail, type KelasInstruktur } from "../../api";
 import { useCrudNotification } from "@/components/CrudNotification";
+import {
+  addPesertaToKelas,
+  getCalonPeserta,
+  getKelasPeserta,
+  removePesertaFromKelas,
+  type Peserta,
+} from "@/lib/api";
 
 const JK = ({ jk }: { jk: "L" | "P" }) =>
   jk === "L" ? (
@@ -17,47 +24,45 @@ const JK = ({ jk }: { jk: "L" | "P" }) =>
 
 const THEAD = "text-start text-muted fw-bold fs-7 text-uppercase gs-0";
 
-type CalonPeserta = Peserta & { noDaftar: string };
-
 export default function PesertaKelasPage() {
   const { id } = useParams<{ id: string }>();
   const kelasId = Number(id);
   const { showNotification } = useCrudNotification();
 
-  const [kelas, setKelas] = useState<Kelas | null>(null);
-  const [tersedia, setTersedia] = useState<CalonPeserta[]>([]);
-  const [terdaftar, setTerdaftar] = useState<CalonPeserta[]>([]);
+  const [kelas, setKelas] = useState<KelasInstruktur | null>(null);
+  const [tersedia, setTersedia] = useState<Peserta[]>([]);
+  const [terdaftar, setTerdaftar] = useState<Peserta[]>([]);
   const [dipilih, setDipilih] = useState<number[]>([]);
   const [cari, setCari] = useState("");
   const [area, setArea] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const toast = (t: string, type: "success" | "error" = "success") => {
+  const toast = useCallback((t: string, type: "success" | "error" = "success") => {
     showNotification({ type, title: type === "success" ? "Berhasil" : "Operasi gagal", message: t });
-  };
+  }, [showNotification]);
 
-  // Fetch data
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [kelasRes, calonRes, terdaftarRes] = await Promise.all([
+        getKelasDetail(kelasId),
+        getCalonPeserta(kelasId),
+        getKelasPeserta(kelasId),
+      ]);
+      setKelas(kelasRes.data);
+      setTersedia(calonRes.data ?? []);
+      setTerdaftar(terdaftarRes.data ?? []);
+    } catch (e) {
+      console.error(e);
+      toast(e instanceof Error ? e.message : "Gagal memuat data", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [kelasId, toast]);
+
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const [kelasRes, calonRes, terdaftarRes] = await Promise.all([
-          getKelasDetail(kelasId),
-          getCalonPeserta(kelasId),
-          getKelasPeserta(kelasId),
-        ]);
-        setKelas(kelasRes.data);
-        setTersedia(calonRes.data.map(p => ({ ...p, noDaftar: `-` })));
-        setTerdaftar(terdaftarRes.data.map(p => ({ ...p, noDaftar: `-` })));
-      } catch (e) {
-        console.error(e);
-        showNotification({ type: "error", title: "Operasi gagal", message: "Gagal memuat data" });
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [kelasId, showNotification]);
+    void Promise.resolve().then(fetchData);
+  }, [fetchData]);
 
   const daftarArea = useMemo(() => Array.from(new Set(tersedia.map((p) => p.blc))).sort(), [tersedia]);
   const tampil = useMemo(() => {
@@ -76,10 +81,14 @@ export default function PesertaKelasPage() {
 
   if (!kelas) return <main className="p-10 text-center text-slate-600">Kelas tidak ditemukan.</main>;
 
-  const semua = tampil.length > 0 && tampil.every((p) => dipilih.includes(p.id));
-  const toggle = (pid: number) => setDipilih((d) => (d.includes(pid) ? d.filter((x) => x !== pid) : [...d, pid]));
+  const sisaKapasitas = Math.max(0, kelas.kapasitas - kelas.totalPeserta);
+  const penuh = sisaKapasitas === 0;
+  const semua = !penuh && tampil.length > 0 && tampil.every((p) => dipilih.includes(p.id));
+  const toggle = (pid: number) => setDipilih((d) => (
+    d.includes(pid) ? d.filter((x) => x !== pid) : d.length < sisaKapasitas ? [...d, pid] : d
+  ));
   const toggleSemua = () =>
-    setDipilih((d) => (semua ? d.filter((i) => !tampil.some((p) => p.id === i)) : Array.from(new Set([...d, ...tampil.map((p) => p.id)]))));
+    setDipilih((d) => (semua ? d.filter((i) => !tampil.some((p) => p.id === i)) : Array.from(new Set([...d, ...tampil.slice(0, sisaKapasitas).map((p) => p.id)]))));
 
   const daftarkan = async () => {
     const pindah = tersedia.filter((p) => dipilih.includes(p.id));
@@ -87,27 +96,41 @@ export default function PesertaKelasPage() {
       toast("Pilih minimal satu peserta untuk didaftarkan.", "error");
       return;
     }
+    if (penuh || pindah.length > sisaKapasitas) {
+      toast(`Kapasitas kelas hanya tersisa ${sisaKapasitas} peserta.`, "error");
+      return;
+    }
     try {
-      await addPesertaToKelas(kelasId, pindah.map(p => p.id));
+      await addPesertaToKelas(kelasId, pindah.map((p) => p.id));
       setTerdaftar((t) => [...t, ...pindah]);
       setTersedia((t) => t.filter((p) => !dipilih.includes(p.id)));
+      setKelas((k) => k ? {
+        ...k,
+        totalPeserta: k.totalPeserta + pindah.length,
+        sisaKapasitas: Math.max(0, k.sisaKapasitas - pindah.length),
+      } : k);
       setDipilih([]);
       toast(`${pindah.length} peserta didaftarkan.`);
     } catch (e) {
       console.error(e);
-      toast("Gagal mendaftarkan peserta", "error");
+      toast(e instanceof Error ? e.message : "Gagal mendaftarkan peserta", "error");
     }
   };
 
-  const keluarkan = async (p: CalonPeserta) => {
+  const keluarkan = async (p: Peserta) => {
     try {
       await removePesertaFromKelas(kelasId, p.id);
       setTerdaftar((t) => t.filter((x) => x.id !== p.id));
       setTersedia((t) => [...t, p]);
+      setKelas((k) => k ? {
+        ...k,
+        totalPeserta: Math.max(0, k.totalPeserta - 1),
+        sisaKapasitas: Math.min(k.kapasitas, k.sisaKapasitas + 1),
+      } : k);
       toast("Peserta dikeluarkan dari kelas.");
     } catch (e) {
       console.error(e);
-      toast("Gagal mengeluarkan peserta", "error");
+      toast(e instanceof Error ? e.message : "Gagal mengeluarkan peserta", "error");
     }
   };
 
@@ -118,7 +141,10 @@ export default function PesertaKelasPage() {
           <span className="d-flex flex-wrap align-items-center gap-2">
             Kelas <b className="text-gray-900">{kelas.nama}</b>
             {kelas.hari.map((h) => <span key={h} className="badge badge-light-info fs-8">{h}</span>)}
-            <span>Sesi {kelas.sesi} · {jamSesi(kelas.sesi)}</span>
+            <span>{kelas.waktuSesi ?? jamSesi(kelas.sesi)}</span>
+            <span className={`badge fs-8 ${penuh ? "badge-light-danger" : "badge-light-primary"}`}>
+              <Users size={13} className="me-1" /> {kelas.totalPeserta} / {kelas.kapasitas} peserta · {penuh ? "Penuh" : `Sisa ${sisaKapasitas}`}
+            </span>
           </span>
         } />
 
@@ -135,7 +161,7 @@ export default function PesertaKelasPage() {
             <div className="d-flex align-items-center position-relative my-1">
               <Search size={18} className="position-absolute ms-5 text-gray-500" style={{ pointerEvents: "none" }} />
               <input type="search" value={cari} onChange={(e) => setCari(e.target.value)}
-                placeholder="Cari nama, NIK, no. pendaftaran" aria-label="Cari peserta"
+                placeholder="Cari nama atau NIK" aria-label="Cari peserta"
                 className="form-control form-control-solid w-300px ps-14" />
             </div>
             <select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Filter area BLC"
@@ -147,6 +173,11 @@ export default function PesertaKelasPage() {
         </div>
 
         <div className="card-body py-4">
+          {penuh && (
+            <div className="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">
+              <Users size={18} /> Kapasitas kelas sudah penuh. Keluarkan peserta untuk menambah pendaftar baru.
+            </div>
+          )}
           {tampil.length === 0 ? (
             <div className="d-flex flex-column align-items-center gap-3 text-center py-15">
               <span className="symbol symbol-80px symbol-circle">
@@ -163,10 +194,10 @@ export default function PesertaKelasPage() {
                   <tr className={THEAD}>
                     <th className="w-10px pe-2">
                       <div className="form-check form-check-sm form-check-custom form-check-solid">
-                        <input type="checkbox" className="form-check-input" checked={semua} onChange={toggleSemua} aria-label="Pilih semua" />
+                        <input type="checkbox" className="form-check-input" checked={semua} onChange={toggleSemua} aria-label="Pilih semua" disabled={penuh} />
                       </div>
                     </th>
-                    <th>NIK</th><th>No. pendaftaran</th><th>Nama lengkap</th><th>L/P</th><th>Kategori</th><th>BLC</th>
+                    <th>ID Peserta</th><th>NIK</th><th>Nama lengkap</th><th>L/P</th><th>Kategori</th><th>BLC</th>
                   </tr>
                 </thead>
                 <tbody className="text-gray-600 fw-semibold">
@@ -175,14 +206,14 @@ export default function PesertaKelasPage() {
                       <td>
                         <div className="form-check form-check-sm form-check-custom form-check-solid">
                           <input type="checkbox" className="form-check-input" checked={dipilih.includes(p.id)} onChange={() => toggle(p.id)}
-                            aria-label={`Pilih ${p.nama}`} />
+                            aria-label={`Pilih ${p.nama}`} disabled={penuh} />
                         </div>
                       </td>
+                      <td>{p.id}</td>
                       <td>{p.nik}</td>
-                      <td>{p.noDaftar}</td>
                       <td className="fw-bold text-gray-900">{p.nama}</td>
                       <td><JK jk={p.jk} /></td>
-                      <td><span className="badge badge-light-primary fs-8 py-2 px-3">{p.kategori}</span></td>
+                      <td><span className="badge badge-light-primary fs-8 py-2 px-3">{p.kategori ?? "-"}</span></td>
                       <td>{p.blc}</td>
                     </tr>
                   ))}
@@ -209,17 +240,17 @@ export default function PesertaKelasPage() {
               <table className="table align-middle table-row-dashed fs-6 gy-5">
                 <thead>
                   <tr className={THEAD}>
-                    <th>NIK</th><th>No. pendaftaran</th><th>Nama lengkap</th><th>L/P</th><th>Kategori</th><th className="text-end">Aksi</th>
+                    <th>ID Peserta</th><th>NIK</th><th>Nama lengkap</th><th>L/P</th><th>Kategori</th><th className="text-end">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="text-gray-600 fw-semibold">
                   {terdaftar.map((p) => (
                     <tr key={p.id}>
+                      <td>{p.id}</td>
                       <td>{p.nik}</td>
-                      <td>{p.noDaftar}</td>
                       <td className="fw-bold text-gray-900">{p.nama}</td>
                       <td><JK jk={p.jk} /></td>
-                      <td><span className="badge badge-light-primary fs-8 py-2 px-3">{p.kategori}</span></td>
+                      <td><span className="badge badge-light-primary fs-8 py-2 px-3">{p.kategori ?? "-"}</span></td>
                       <td className="text-end">
                         <button type="button" onClick={() => keluarkan(p)} className="btn btn-sm btn-light-danger d-inline-flex align-items-center gap-2">
                           <UserMinus size={15} /> Keluarkan
@@ -241,7 +272,7 @@ export default function PesertaKelasPage() {
             <span className="fs-7 text-gray-600"><b className="text-gray-900">{dipilih.length}</b> peserta dipilih</span>
             <div className="d-flex gap-2">
               <button type="button" onClick={() => setDipilih([])} className="btn btn-sm btn-light">Batal</button>
-              <button type="button" onClick={daftarkan} className="btn btn-sm btn-success d-inline-flex align-items-center gap-2">
+              <button type="button" onClick={daftarkan} disabled={penuh} className="btn btn-sm btn-success d-inline-flex align-items-center gap-2">
                 <CheckCircle2 size={16} /> Daftarkan
               </button>
             </div>

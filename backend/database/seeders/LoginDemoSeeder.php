@@ -24,12 +24,42 @@ class LoginDemoSeeder extends Seeder
 
         foreach ($akun as $a) {
             $role = Role::firstOrCreate(['slug' => $a['role']], ['name' => Role::daftar()[$a['role']]]);
-            $user = User::query()->where('nik', $a['nik'])->first() ?? new User(['email' => $a['email'], 'name' => $a['name']]);
+
+            $user = User::query()->firstOrNew(['email' => $a['email']], ['name' => $a['name'], 'username' => $a['username']]);
+            $user->username = $a['username'];
             $user->role_id = $role->id;
             $user->password = 'Password123';
             $user->nik = $user->nik ?: $a['nik'];
             $user->forceFill(['status' => 'aktif', 'is_aktif' => true, 'failed_login_attempts' => 0, 'locked_at' => null]);
             $user->save();
         }
+    }
+
+    /** NIK contoh tidak boleh bentrok dengan akun lain (mis. hasil PenggunaSeeder atau tim_blc). */
+    private function nikTersedia(string $nik, User $user): string
+    {
+        if (! $this->nikDipakai($nik, $user)) {
+            return $nik;
+        }
+
+        $prefix = substr($nik, 0, 14);
+
+        for ($urut = 11; $urut <= 99; $urut++) {
+            $kandidat = $prefix.str_pad((string) $urut, 2, '0', STR_PAD_LEFT);
+
+            if (! $this->nikDipakai($kandidat, $user)) {
+                return $kandidat;
+            }
+        }
+
+        throw new RuntimeException('Tidak ada NIK demo yang kosong untuk '.$user->email.'.');
+    }
+
+    private function nikDipakai(string $nik, User $user): bool
+    {
+        return User::query()
+            ->where('nik', $nik)
+            ->when($user->exists, fn ($query) => $query->whereKeyNot($user->getKey()))
+            ->exists();
     }
 }

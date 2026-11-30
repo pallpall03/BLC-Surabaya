@@ -21,6 +21,9 @@ final class FotoKegiatanPengunjungSerializer
         return [
             'id' => (int) $model->id,
             'tanggal' => $model->tanggal?->toDateString(),
+            'sumber_waktu' => $model->sumber_waktu,
+            'waktu_mulai' => $model->waktu_mulai?->format('H:i'),
+            'waktu_selesai' => $model->waktu_selesai?->format('H:i'),
             'sesi' => $model->sesi?->sesi,
             'sesi_id' => $model->sesi_id,
             'lokasi_blc_id' => $model->lokasi_blc_id,

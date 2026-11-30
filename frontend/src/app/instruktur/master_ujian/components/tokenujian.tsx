@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Copy, RefreshCw } from "lucide-react";
 
 export const buatToken = () =>
-  Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
+  Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 
 // Badge token dengan tombol salin dan (opsional) buat token baru.
 export default function TokenUjian({ token, onBuatUlang }: { token: string; onBuatUlang?: () => void }) {

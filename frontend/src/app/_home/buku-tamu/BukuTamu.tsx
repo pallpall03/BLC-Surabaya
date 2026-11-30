@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Send } from "lucide-react";
 import SectionWrap from "../SectionWrap";
 import {
@@ -22,6 +22,7 @@ export default function BukuTamu() {
   const [galat, setGalat] = useState("");
   const [proses, setProses] = useState<boolean>(false);
   const [sukses, setSukses] = useState<boolean>(false);
+  const mounted = useRef(true);
 
   useEffect(() => {
     void Promise.allSettled([ambilBukuTamu(), ambilOpsiBukuTamu()]).then(

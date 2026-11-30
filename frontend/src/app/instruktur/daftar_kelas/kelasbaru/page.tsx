@@ -3,17 +3,18 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarPlus, Clock, RotateCcw } from "lucide-react";
+import { useCrudNotification } from "@/components/CrudNotification";
+import { createKelas, getKelas, getKelasOpsi, type Kelas } from "../api";
 import HeaderHalaman from "../components/headerhalaman";
 import JadwalKelas from "../components/jadwalkelas";
-import FormKelas, { type NilaiKelas } from "../components/formkelas";
-import { cariBentrok, validasiKelas, type Kelas } from "../data";
-import { getKelas, createKelas } from "@/lib/api";
-import { useCrudNotification } from "@/components/CrudNotification";
+import FormKelas, { type NilaiKelas, type OpsiKelas } from "../components/formkelas";
+import { cariBentrok, validasiKelas, validasiJam, jadwalInput } from "../data";
 
 export default function BuatKelasPage() {
   const router = useRouter();
   const { showNotification } = useCrudNotification();
-  const [nilai, setNilai] = useState<NilaiKelas>({ sesi: 1, hari: [], materi: "" });
+  const [nilai, setNilai] = useState<NilaiKelas>({ nama: "", tanggal: [], jadwal: [], hari: [], lokasiBlcId: 0, kapasitas: 15 });
+  const [opsi, setOpsi] = useState<OpsiKelas>({ sesi: [], materi: [], kategori: [], blc: [] });
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -23,41 +24,50 @@ export default function BuatKelasPage() {
 
   useEffect(() => {
     let aktif = true;
-    void getKelas()
-      .then((res) => {
-        if (aktif) setKelasList(res.data ?? []);
-      })
-      .catch(() => {
-        if (aktif) setLoadError("Jadwal kelas belum berhasil dimuat. Coba lagi beberapa saat.");
-      })
-      .finally(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setLoadError("");
+      try {
+        const [kelasRes, opsiRes] = await Promise.all([getKelas(), getKelasOpsi()]);
+        if (!aktif) return;
+        setKelasList(kelasRes.data ?? []);
+        setOpsi(opsiRes.data);
+        setNilai((n) => ({
+          ...n,
+          lokasiBlcId: opsiRes.data.blc.length === 1 ? opsiRes.data.blc[0].id : 0,
+        }));
+      } catch (e) {
+        if (!aktif) return;
+        const pesan = e instanceof Error ? e.message : "Gagal memuat data kelas";
+        setError(pesan);
+        setLoadError(pesan);
+      } finally {
         if (aktif) setLoading(false);
-      });
+      }
+    };
+    void fetchData();
     return () => {
       aktif = false;
     };
   }, [reloadKey]);
 
   const muatUlang = () => {
-    setLoading(true);
+    setError("");
     setLoadError("");
     setReloadKey((value) => value + 1);
   };
 
-  const bentrok = cariBentrok(kelasList, nilai.sesi, nilai.hari);
-
-  const klikKosong = (hari: string, sesi: number) => {
-    setError("");
-    setNilai((n) =>
-      n.sesi !== sesi
-        ? { ...n, sesi, hari: [hari] }
-        : { ...n, hari: n.hari.includes(hari) ? n.hari.filter((h) => h !== hari) : [...n.hari, hari] }
-    );
-  };
+  const bentrok = cariBentrok(kelasList, nilai.jadwal);
 
   const simpan = async (e: React.FormEvent) => {
     e.preventDefault();
-    const pesan = validasiKelas(nilai.hari, nilai.materi, bentrok);
+    if (!nilai.nama.trim()) return setError("Nama kelas wajib diisi.");
+    if (nilai.tanggal.length === 0) return setError("Pilih minimal satu tanggal kelas.");
+    if (!nilai.lokasiBlcId) return setError("Pilih BLC.");
+    if (!Number.isInteger(nilai.kapasitas) || nilai.kapasitas < 1 || nilai.kapasitas > 500) return setError("Kapasitas kelas harus 1–500 peserta.");
+    const pesanJam = validasiJam(nilai.jadwal);
+    if (pesanJam) return setError(pesanJam);
+    const pesan = validasiKelas(nilai.jadwal, bentrok);
     if (pesan) {
       setError(pesan);
       showNotification({ type: "error", title: "Kelas gagal dibuat", message: pesan });
@@ -65,10 +75,15 @@ export default function BuatKelasPage() {
     }
     setSaving(true);
     try {
-      await createKelas({ nama_kelas: "", materi_id: nilai.materi, sesi_id: nilai.sesi, hari: nilai.hari, lokasi_blc_id: 1 });
-      showNotification({ type: "success", title: "Kelas dibuat", message: "Kelas baru berhasil disimpan." });
+      const hasil = await createKelas({
+        nama_kelas: nilai.nama.trim(),
+        jadwal: jadwalInput(nilai.jadwal),
+        hari: nilai.hari, tanggal: nilai.tanggal, lokasi_blc_id: nilai.lokasiBlcId, kapasitas: nilai.kapasitas,
+      });
+      showNotification({ type: "success", title: "Kelas dibuat", message: `${hasil.data.length} kelas berhasil disimpan.` });
       router.push("/instruktur/daftar_kelas");
     } catch (e) {
+      console.error(e);
       const pesan = e instanceof Error ? e.message : "Kelas belum berhasil disimpan. Coba lagi.";
       setError(pesan);
       showNotification({ type: "error", title: "Kelas gagal dibuat", message: pesan });
@@ -90,10 +105,10 @@ export default function BuatKelasPage() {
     <main className="instruktur-main">
       <div className="mx-auto w-full max-w-5xl">
         <HeaderHalaman icon={CalendarPlus} judul="Buat kelas baru" kembali="/instruktur/daftar_kelas"
-          deskripsi="Lihat jadwal di bawah untuk memilih sesi dan hari yang masih kosong." />
+          deskripsi="Lihat jadwal kelas aktif dan akan datang di bawah." />
 
         <section className="instruktur-card mb-6 rounded-2xl border border-orange-200 bg-white p-5 shadow-xl shadow-orange-300/40">
-          <h2 className="mb-4 flex items-center gap-2 font-semibold text-slate-900"><Clock size={20} className="text-orange-500" /> Jadwal kelas aktif</h2>
+          <h2 className="mb-4 flex items-center gap-2 font-semibold text-slate-900"><Clock size={20} className="text-orange-500" /> Jadwal kelas aktif dan akan datang</h2>
           {loadError ? (
             <div className="d-flex flex-column align-items-center gap-3 py-8 text-center" role="alert">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 text-orange-600">
@@ -108,13 +123,13 @@ export default function BuatKelasPage() {
               </button>
             </div>
           ) : (
-            <JadwalKelas kelas={kelasList} dipilih={nilai} onKlikKosong={klikKosong} />
+            <JadwalKelas kelas={kelasList} />
           )}
         </section>
 
         {!loadError && (
           <FormKelas nilai={nilai} onChange={(n) => { setError(""); setNilai(n); }} onSubmit={simpan}
-            saving={saving} bentrok={bentrok} error={error} kembali="/instruktur/daftar_kelas" />
+            saving={saving} bentrok={bentrok} error={error} kembali="/instruktur/daftar_kelas" opsi={opsi} />
         )}
       </div>
     </main>

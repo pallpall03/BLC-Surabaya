@@ -5,9 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { Clock, PencilLine } from "lucide-react";
 import HeaderHalaman from "../../components/headerhalaman";
 import JadwalKelas from "../../components/jadwalkelas";
-import FormKelas, { type NilaiKelas } from "../../components/formkelas";
-import { cariBentrok, validasiKelas, type Kelas } from "../../data";
-import { getKelas, getKelasDetail, updateKelas } from "@/lib/api";
+import FormKelas, { type NilaiKelas, type OpsiKelas } from "../../components/formkelas";
+import { cariBentrok, validasiKelas, validasiJam, hariDariTanggal, jadwalInput, jadwalManual, type Kelas } from "../../data";
+import { getKelas, getKelasDetail, getKelasOpsi, updateKelas } from "../../api";
 import { useCrudNotification } from "@/components/CrudNotification";
 
 export default function UbahKelasPage() {
@@ -15,50 +15,64 @@ export default function UbahKelasPage() {
   const router = useRouter();
   const { showNotification } = useCrudNotification();
   const kelasId = Number(id);
-
   const [kelas, setKelas] = useState<Kelas | null>(null);
   const [kelasList, setKelasList] = useState<Kelas[]>([]);
-  const [nilai, setNilai] = useState<NilaiKelas>({ sesi: 1, hari: [], materi: "" });
+  const [nilai, setNilai] = useState<NilaiKelas>({ nama: "", tanggal: [], jadwal: [], hari: [], lokasiBlcId: 0, kapasitas: 15 });
+  const [opsi, setOpsi] = useState<OpsiKelas>({ sesi: [], materi: [], kategori: [], blc: [] });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const [kelasRes, listRes] = await Promise.all([
-          getKelasDetail(kelasId),
-          getKelas(),
-        ]);
-        setKelas(kelasRes.data);
-        setKelasList(listRes.data ?? []);
-        setNilai({ sesi: kelasRes.data.sesi, hari: kelasRes.data.hari, materi: kelasRes.data.materi });
-      } catch (e) {
-        console.error(e);
-        setError("Gagal memuat data kelas");
-      } finally {
-        setLoading(false);
-      }
+    let aktif = true;
+    void Promise.resolve().then(() => {
+      if (aktif) setLoading(true);
+    });
+    Promise.all([getKelasDetail(kelasId), getKelas(), getKelasOpsi()]).then(([detailRes, listRes, opsiRes]) => {
+      if (!aktif) return;
+      const data = detailRes.data;
+      const daftarKelas = listRes.data ?? [];
+      const kelasKelompok = data.kelasGroupId === null
+        ? [data]
+        : daftarKelas.filter((item) => item.kelasGroupId === data.kelasGroupId || item.id === data.id);
+      const jadwal = kelasKelompok.flatMap((item) => jadwalManual(item.jadwal).map((itemJadwal) => ({
+        ...itemJadwal,
+        kategoriId: opsiRes.data.materi.find((materi) => materi.id === item.materi_id)?.kategori_materi_id ?? null,
+        materiId: item.materi_id,
+      }))).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+      const tanggal = [...new Set(jadwal.map((item) => item.tanggal))].sort();
+      setKelas(data);
+      setKelasList(daftarKelas);
+      setOpsi(opsiRes.data);
+      setNilai({
+        nama: data.nama,
+        tanggal,
+        jadwal,
+        hari: [...new Set(tanggal.map(hariDariTanggal))],
+        lokasiBlcId: data.lokasi_blc_id,
+        kapasitas: data.kapasitas,
+      });
+    }).catch((e) => {
+      if (aktif) setError(e instanceof Error ? e.message : "Gagal memuat data kelas");
+    }).finally(() => {
+      if (aktif) setLoading(false);
+    });
+    return () => {
+      aktif = false;
     };
-    void fetchData();
   }, [kelasId]);
 
-  const lain = kelasList.filter((k) => k.id !== kelasId);
-  const bentrok = cariBentrok(lain, nilai.sesi, nilai.hari);
-
-  const klikKosong = (hari: string, sesi: number) => {
-    setError("");
-    setNilai((n) =>
-      n.sesi !== sesi
-        ? { ...n, sesi, hari: [hari] }
-        : { ...n, hari: n.hari.includes(hari) ? n.hari.filter((h) => h !== hari) : [...n.hari, hari] }
-    );
-  };
-
+  const lain = kelasList.filter((k) => k.id !== kelasId && (kelas?.kelasGroupId === null || k.kelasGroupId !== kelas?.kelasGroupId));
+  const bentrok = cariBentrok(lain, nilai.jadwal);
   const simpan = async (e: React.FormEvent) => {
     e.preventDefault();
-    const pesan = validasiKelas(nilai.hari, nilai.materi, bentrok);
+    if (!nilai.nama.trim()) return setError("Nama kelas wajib diisi.");
+    if (nilai.tanggal.length === 0) return setError("Pilih minimal satu tanggal kelas.");
+    if (!nilai.lokasiBlcId) return setError("Pilih BLC.");
+    if (!Number.isInteger(nilai.kapasitas) || nilai.kapasitas < 1 || nilai.kapasitas > 500) return setError("Kapasitas kelas harus 1–500 peserta.");
+    const pesanJam = validasiJam(nilai.jadwal);
+    if (pesanJam) return setError(pesanJam);
+    const pesan = validasiKelas(nilai.jadwal, bentrok);
     if (pesan) {
       setError(pesan);
       showNotification({ type: "error", title: "Data kelas belum valid", message: pesan });
@@ -66,11 +80,15 @@ export default function UbahKelasPage() {
     }
     setSaving(true);
     try {
-      await updateKelas(kelasId, { sesi_id: nilai.sesi, hari: nilai.hari, materi_id: nilai.materi });
-      showNotification({ type: "success", title: "Kelas berhasil diperbarui", message: "Perubahan kelas berhasil disimpan." });
+      const hasil = await updateKelas(kelasId, {
+        nama_kelas: nilai.nama.trim(),
+        jadwal: jadwalInput(nilai.jadwal),
+        hari: nilai.hari, tanggal: nilai.tanggal,
+        lokasi_blc_id: nilai.lokasiBlcId, kapasitas: nilai.kapasitas,
+      });
+      showNotification({ type: "success", title: "Kelas berhasil diperbarui", message: `${hasil.data.length} kelas berhasil diperbarui.` });
       router.push("/instruktur/daftar_kelas");
     } catch (e) {
-      console.error(e);
       const pesan = e instanceof Error ? e.message : "Gagal menyimpan perubahan";
       setError(pesan);
       showNotification({ type: "error", title: "Kelas gagal diperbarui", message: pesan });
@@ -107,12 +125,12 @@ export default function UbahKelasPage() {
           </div>
         </div>
         <div className="card-body">
-          <JadwalKelas kelas={lain} dipilih={nilai} onKlikKosong={klikKosong} />
+          <JadwalKelas kelas={lain} />
         </div>
       </div>
 
       <FormKelas nilai={nilai} onChange={(n) => { setError(""); setNilai(n); }} onSubmit={simpan}
-        saving={saving} bentrok={bentrok} error={error} kembali="/instruktur/daftar_kelas" />
+        saving={saving} bentrok={bentrok} error={error} kembali="/instruktur/daftar_kelas" opsi={opsi} />
     </>
   );
 }

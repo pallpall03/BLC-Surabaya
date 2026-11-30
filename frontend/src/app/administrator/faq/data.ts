@@ -133,16 +133,14 @@ export async function simpanFaq(data: FormFaq, id?: number): Promise<Faq> {
     tulisCache(updated);
 
     return hasil;
-  } catch (err: unknown) {
-    console.error("Gagal simpan ke API, fallback ke localStorage:", err);
+  } catch (err: any) {
+      console.error("Gagal simpan ke API, fallback ke localStorage:", err);
 
-    // Fallback ke localStorage saja
-    const lama = bacaCache();
-    const itemBaru: Faq = {
-      ...baru,
-      id: id ?? Date.now(),
-      updated_at: new Date().toISOString(),
-    };
+      // Fallback ke localStorage saja
+      const lama = bacaCache();
+      const itemBaru: Faq = {
+        ...baru,
+      };
 
     const updated = id
       ? lama.map((x) => (x.id === id ? itemBaru : x))

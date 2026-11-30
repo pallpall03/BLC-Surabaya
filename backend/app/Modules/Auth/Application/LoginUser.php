@@ -82,7 +82,7 @@ final class LoginUser
             throw LoginDitolak::tanpaRole();
         }
 
-        if (! $user->aktif()) {
+        if (! $user->isAktif()) {
             throw LoginDitolak::nonaktif();
         }
 

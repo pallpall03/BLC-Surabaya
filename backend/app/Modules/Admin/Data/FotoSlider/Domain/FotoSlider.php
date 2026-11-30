@@ -10,7 +10,7 @@ final class FotoSlider
 {
     public function __construct(
         public readonly ?int $id = null,
-        public readonly string $judul = '',
+        public readonly ?string $judul = '',
         public readonly ?string $deskripsi = null,
         public readonly ?string $gambar = null,
         public readonly int $urutan = 0,
