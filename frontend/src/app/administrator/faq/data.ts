@@ -4,6 +4,7 @@ export type Faq = {
   jawaban: string;
   urutan: number;
   aktif: boolean;
+  updated_at?: string;
 };
 
 export type FormFaq = Omit<Faq, "id">;
@@ -53,13 +54,23 @@ function bacaCache(): Faq[] {
 function tulisCache(data: Faq[]) {
   try {
     window.localStorage.setItem(KUNCI, JSON.stringify(data));
+    window.dispatchEvent(new Event("faq-berubah"));
   } catch {
     // Abaikan jika penyimpanan gagal
   }
 }
 
+type RawFaq = {
+  id: number;
+  pertanyaan: string;
+  jawaban: string;
+  urutan?: number | null;
+  isAktif?: boolean;
+  aktif?: boolean;
+};
+
 // Normalisasi nama field dari API ke lokal
-function normalisasi(faq: any): Faq {
+function normalisasi(faq: RawFaq): Faq {
   return {
     id: faq.id,
     pertanyaan: faq.pertanyaan,
@@ -77,10 +88,10 @@ export async function ambilFaq(): Promise<Faq[]> {
     });
     if (!res.ok) throw new Error("Gagal mengambil data FAQ");
     const json = await res.json();
-    const data = json.data ?? json;
+    const data: RawFaq[] = json.data ?? json;
     tulisCache(data.map(normalisasi));
     return data.map(normalisasi);
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.warn("Gagal ambil FAQ dari API, fallback ke localStorage:", err);
     return bacaCache();
   }
@@ -156,7 +167,7 @@ export async function hapusFaq(id: number): Promise<void> {
     // Hapus dari cache lokal
     tulisCache(bacaCache().filter((f) => f.id !== id));
     return;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Gagal hapus dari API, fallback ke localStorage:", err);
     tulisCache(bacaCache().filter((f) => f.id !== id));
     return;
@@ -183,9 +194,9 @@ export async function ubahStatusFaq(id: number, aktif: boolean): Promise<Faq> {
 
     // Sync ke cache lokal
     const current = bacaCache();
-    tulisCache(current.map((x) => (x.id === id ?hasil : x)));
+    tulisCache(current.map((x) => (x.id === id ? hasil : x)));
     return hasil;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Gagal ubah status via API, fallback ke localStorage:", err);
     const current = bacaCache();
     tulisCache(

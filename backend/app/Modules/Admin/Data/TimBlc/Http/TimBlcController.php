@@ -5,7 +5,6 @@ namespace App\Modules\Admin\Data\TimBlc\Http;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
-use App\Modules\Admin\Data\TimBlc\Domain\TimBlc;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
