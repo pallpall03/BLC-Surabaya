@@ -10,6 +10,7 @@ import HeaderHalaman from "./components/headerhalaman";
 import JadwalKelas from "./components/jadwalkelas";
 import { getKelas, deleteKelas, type Kelas, type KelasInstruktur } from "./api";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 
 type Filter = "Semua" | "Akan datang" | "Aktif" | "Selesai";
 
@@ -19,6 +20,7 @@ const formatTanggal = (tanggal: string) => tanggal
 
 export default function DaftarKelasPage() {
   const { showNotification } = useCrudNotification();
+  const konfirmasi = useKonfirmasi();
   const [kelas, setKelas] = useState<KelasInstruktur[]>([]);
   const [filter, setFilter] = useState<Filter>("Semua");
   const [cari, setCari] = useState("");
@@ -59,7 +61,7 @@ export default function DaftarKelasPage() {
   }, [kelas, filter, cari]);
 
   const handleDelete = async (id: number) => {
-    if (!window.confirm("Hapus kelas ini?")) return;
+    if (!await konfirmasi({ judul: "Hapus kelas ini?", pesan: "Kelas ini akan dihapus dari daftar kelas.", jenis: "hapus" })) return;
     try {
       await deleteKelas(id);
       setKelas((prev) => prev.filter((k) => k.id !== id));

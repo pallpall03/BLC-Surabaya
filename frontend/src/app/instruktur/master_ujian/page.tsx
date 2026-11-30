@@ -12,6 +12,7 @@ import {
   type JadwalUjian, type Ujian, type UjianOpsi,
 } from "@/lib/api";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import HeaderHalaman from "./components/headerhalaman";
 import Paginasi from "./components/paginasi";
 import ModalJadwal from "./components/modaljadwal";
@@ -31,6 +32,7 @@ const inputCls = "w-full rounded-xl border border-orange-100 bg-orange-50/40 py-
 function MasterUjianContent() {
   const searchParams = useSearchParams();
   const { showNotification } = useCrudNotification();
+  const konfirmasi = useKonfirmasi();
   const tautanAwal = useRef({
     ujian: Number(searchParams.get("ujian")),
     jadwal: searchParams.get("jadwal"),
@@ -144,7 +146,7 @@ function MasterUjianContent() {
   };
 
   const hapusUjian = async (item: Ujian) => {
-    if (!window.confirm(`Hapus ujian "${item.judul}"? Soal dan seluruh jadwal kelasnya juga akan dihapus.`)) return;
+    if (!await konfirmasi({ judul: "Hapus ujian?", pesan: `Ujian "${item.judul}" beserta soal dan seluruh jadwal kelasnya akan dihapus.`, jenis: "hapus" })) return;
     setMenghapusId(item.id);
     setPesan(null);
     try {

@@ -13,7 +13,7 @@ import { cariBentrok, validasiKelas, validasiJam, jadwalInput } from "../data";
 export default function BuatKelasPage() {
   const router = useRouter();
   const { showNotification } = useCrudNotification();
-  const [nilai, setNilai] = useState<NilaiKelas>({ nama: "", tanggal: [], jadwal: [], hari: [], kategori: null, materi: "", lokasiBlcId: 0, kapasitas: 15 });
+  const [nilai, setNilai] = useState<NilaiKelas>({ nama: "", tanggal: [], jadwal: [], hari: [], lokasiBlcId: 0, kapasitas: 15 });
   const [opsi, setOpsi] = useState<OpsiKelas>({ sesi: [], materi: [], kategori: [], blc: [] });
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -67,7 +67,7 @@ export default function BuatKelasPage() {
     if (!Number.isInteger(nilai.kapasitas) || nilai.kapasitas < 1 || nilai.kapasitas > 500) return setError("Kapasitas kelas harus 1–500 peserta.");
     const pesanJam = validasiJam(nilai.jadwal);
     if (pesanJam) return setError(pesanJam);
-    const pesan = validasiKelas(nilai.jadwal, nilai.materi, bentrok);
+    const pesan = validasiKelas(nilai.jadwal, bentrok);
     if (pesan) {
       setError(pesan);
       showNotification({ type: "error", title: "Kelas gagal dibuat", message: pesan });
@@ -75,12 +75,12 @@ export default function BuatKelasPage() {
     }
     setSaving(true);
     try {
-      await createKelas({
-        nama_kelas: nilai.nama.trim(), materi_id: nilai.materi,
+      const hasil = await createKelas({
+        nama_kelas: nilai.nama.trim(),
         jadwal: jadwalInput(nilai.jadwal),
         hari: nilai.hari, tanggal: nilai.tanggal, lokasi_blc_id: nilai.lokasiBlcId, kapasitas: nilai.kapasitas,
       });
-      showNotification({ type: "success", title: "Kelas dibuat", message: "Kelas baru berhasil disimpan." });
+      showNotification({ type: "success", title: "Kelas dibuat", message: `${hasil.data.length} kelas berhasil disimpan.` });
       router.push("/instruktur/daftar_kelas");
     } catch (e) {
       console.error(e);
