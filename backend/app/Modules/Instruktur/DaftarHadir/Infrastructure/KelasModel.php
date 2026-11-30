@@ -13,6 +13,7 @@ class KelasModel extends Model
     protected $table = 'kelas';
 
     protected $fillable = [
+        'kelas_group_id',
         'nama_kelas',
         'materi_id',
         'instruktur_id',
@@ -31,6 +32,7 @@ class KelasModel extends Model
     ];
 
     protected $casts = [
+        'kelas_group_id' => 'integer',
         'status' => 'integer',
         'tanggal' => 'date:Y-m-d',
         'tanggal_jadwal' => 'array',

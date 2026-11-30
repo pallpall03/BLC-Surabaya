@@ -5,6 +5,7 @@ import {
   AlertCircle, Download, File, FolderDown, LoaderCircle, RefreshCw, Search, Trash2, UploadCloud,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import HeaderHalaman from "../../master_ujian/components/headerhalaman";
 import {
   deleteRepositoryMateri, getMasterMateri, getRepositoryMateri, repositoryDownloadUrl,
@@ -22,6 +23,7 @@ const ukuranFile = (bytes: number) => {
 
 export default function RepositoryMateriPage() {
   const { showNotification } = useCrudNotification();
+  const konfirmasi = useKonfirmasi();
   const [materi, setMateri] = useState<MasterMateri[]>([]);
   const [files, setFiles] = useState<RepositoryMateri[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,7 +105,7 @@ export default function RepositoryMateriPage() {
   };
 
   const hapus = async (item: RepositoryMateri) => {
-    if (!window.confirm(`Hapus file "${item.nama_file}"?`)) return;
+    if (!await konfirmasi({ judul: "Hapus file?", pesan: `File "${item.nama_file}" akan dihapus dari repository materi.`, jenis: "hapus" })) return;
     setMenghapusId(item.id);
     try {
       await deleteRepositoryMateri(item.id);

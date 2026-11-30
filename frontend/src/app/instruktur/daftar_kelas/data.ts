@@ -106,6 +106,7 @@ export function cariBentrok(lain: Kelas[], pilihan: JadwalTanggal[]) {
 
 export function validasiJam(jadwal: JadwalTanggal[]) {
   for (const item of jadwal) {
+    if (!item.materiId) return `Pilih materi untuk tanggal ${item.tanggal}.`;
     const rentang = menit(`${item.jamMulai}-${item.jamSelesai}`);
     if (!rentang) return `Isi jam mulai dan jam selesai yang valid untuk ${item.tanggal}.`;
     if (rentang[1] <= rentang[0]) return `Jam selesai harus setelah jam mulai untuk ${item.tanggal}.`;
@@ -113,9 +114,8 @@ export function validasiJam(jadwal: JadwalTanggal[]) {
   return "";
 }
 
-export function validasiKelas(jadwal: JadwalTanggal[], materi: string, bentrok: string[]) {
+export function validasiKelas(jadwal: JadwalTanggal[], bentrok: string[]) {
   if (jadwal.length === 0) return "Pilih minimal satu tanggal.";
-  if (!materi) return "Pilih materi kelas.";
   if (bentrok.length) return `Jadwal bentrok: ${bentrok.join(", ")}.`;
   return "";
 }
@@ -123,6 +123,7 @@ export function validasiKelas(jadwal: JadwalTanggal[], materi: string, bentrok: 
 export function jadwalInput(jadwal: JadwalTanggal[]) {
   return jadwal.map((item) => ({
     tanggal: item.tanggal,
+    materi_id: item.materiId ?? "",
     mode_sesi: "manual" as const,
     sesi_id: null,
     jam_mulai: item.jamMulai ?? null,

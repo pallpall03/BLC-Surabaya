@@ -6,6 +6,7 @@ import {
   Pencil, Plus, RefreshCw, Search, Trash2, X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import HeaderHalaman from "../../master_ujian/components/headerhalaman";
 import {
   deleteMasterMateri, deleteMateriModul, getKategoriMateri, getMasterMateri,
@@ -24,6 +25,7 @@ const modulKosong = (urutan: number): MateriModulInput => ({ nama: "", deskripsi
 
 export default function MateriPage() {
   const { showNotification } = useCrudNotification();
+  const konfirmasi = useKonfirmasi();
   const [materi, setMateri] = useState<MasterMateri[]>([]);
   const [kategori, setKategori] = useState<KategoriMateri[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,11 +123,14 @@ export default function MateriPage() {
   };
 
   const hapusMateri = async (item: MasterMateri) => {
-    if (!window.confirm(`Hapus materi "${item.nama_materi}" beserta modulnya?`)) return;
+    if (!await konfirmasi({ judul: "Hapus materi?", pesan: `Materi "${item.nama_materi}" beserta seluruh modulnya akan dihapus.`, jenis: "hapus" })) return;
     setMenghapus(item.id);
     try {
       await deleteMasterMateri(item.id);
-      setMateri((prev) => prev.filter((x) => x.id !== item.id));
+      setMateri((prev) => prev
+        .filter((x) => x.id !== item.id)
+        .sort((a, b) => (a.id_index ?? Number.MAX_SAFE_INTEGER) - (b.id_index ?? Number.MAX_SAFE_INTEGER) || a.id.localeCompare(b.id))
+        .map((materiItem, index) => ({ ...materiItem, id_index: index + 1 })));
       showNotification({ type: "success", title: "Materi dihapus", message: item.nama_materi });
     } catch (e) {
       showNotification({ type: "error", title: "Materi gagal dihapus", message: e instanceof Error ? e.message : "Coba lagi." });
@@ -165,7 +170,7 @@ export default function MateriPage() {
   };
 
   const hapusModul = async (materiItem: MasterMateri, item: MateriModul) => {
-    if (!window.confirm(`Hapus modul "${item.nama}"?`)) return;
+    if (!await konfirmasi({ judul: "Hapus modul?", pesan: `Modul "${item.nama}" akan dihapus dari materi ${materiItem.nama_materi}.`, jenis: "hapus" })) return;
     try {
       await deleteMateriModul(item.id);
       showNotification({ type: "success", title: "Modul dihapus", message: item.nama });

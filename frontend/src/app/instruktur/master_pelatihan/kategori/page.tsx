@@ -5,6 +5,7 @@ import {
   AlertCircle, CheckCircle2, LoaderCircle, Pencil, Plus, RefreshCw, Search, Tags, Trash2, X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import HeaderHalaman from "../../master_ujian/components/headerhalaman";
 import {
   deleteKategoriMateri, getKategoriMateri, saveKategoriMateri,
@@ -18,6 +19,7 @@ const formKosong = (): KategoriMateriInput => ({ nama: "", deskripsi: null, urut
 
 export default function KategoriMateriPage() {
   const { showNotification } = useCrudNotification();
+  const konfirmasi = useKonfirmasi();
   const [data, setData] = useState<KategoriMateri[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -92,7 +94,7 @@ export default function KategoriMateriPage() {
   };
 
   const hapus = async (item: KategoriMateri) => {
-    if (!window.confirm(`Hapus kategori "${item.nama}"?`)) return;
+    if (!await konfirmasi({ judul: "Hapus kategori materi?", pesan: `Kategori "${item.nama}" akan dihapus. Materi di dalamnya tidak akan dihapus.`, jenis: "hapus" })) return;
     setMenghapusId(item.id);
     try {
       await deleteKategoriMateri(item.id);

@@ -10,6 +10,7 @@ import {
 import { Card, Field, PopupSukses, inp } from "../../components/elemenform";
 import { getPeserta, getPesertaOpsi, updatePeserta, type PesertaDetail, type PesertaOpsi } from "@/lib/api";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 
 type Nilai = {
   nik: string; nama: string; tanggalLahir: string; jenisKelamin: "L" | "P";
@@ -30,6 +31,7 @@ export default function UbahPesertaPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { showNotification } = useCrudNotification();
+  const konfirmasi = useKonfirmasi();
   const [form, setForm] = useState<Nilai | null>(null);
   const [initial, setInitial] = useState<Nilai | null>(null);
   const [opsi, setOpsi] = useState<PesertaOpsi | null>(null);
@@ -96,8 +98,8 @@ export default function UbahPesertaPage() {
     if (initial) setForm({ ...initial });
     setErrors({});
   };
-  const keluar = () => {
-    if (berubah.length > 0 && !window.confirm("Ada perubahan yang belum disimpan. Keluar tanpa menyimpan?")) return;
+  const keluar = async () => {
+    if (berubah.length > 0 && !await konfirmasi({ judul: "Keluar tanpa menyimpan?", pesan: "Ada perubahan yang belum disimpan. Perubahan tersebut akan hilang jika Anda keluar.", jenis: "peringatan", labelKonfirmasi: "Ya, Keluar" })) return;
     router.push(KEMBALI);
   };
 

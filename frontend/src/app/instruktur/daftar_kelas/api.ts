@@ -14,6 +14,8 @@ export type JadwalTanggal = {
   nomorSesi?: number;
   waktuSesi?: string;
   status?: StatusKelas;
+  kategoriId?: number | null;
+  materiId?: string;
 };
 export type Kelas = Omit<KelasApi, "status" | "sesi_id"> & {
   status: StatusKelas;
@@ -23,6 +25,7 @@ export type Kelas = Omit<KelasApi, "status" | "sesi_id"> & {
   modeSesi: ModeSesi;
   jamMulai?: string;
   jamSelesai?: string;
+  kelasGroupId: number | null;
 };
 export type { Materi, Sesi };
 export type KategoriMateriOpsi = { id: number; nama: string };
@@ -45,6 +48,7 @@ export type KelasInstruktur = Kelas & {
 
 type BackendKelas = {
   id: number;
+  kelas_group_id?: number | null;
   nama_kelas: string;
   materi: string;
   materi_id: string;
@@ -110,6 +114,7 @@ function mapKelas(item: BackendKelas): KelasInstruktur {
     }));
   return {
     id: item.id,
+    kelasGroupId: item.kelas_group_id ?? null,
     nama: item.nama_kelas,
     tanggal: item.tanggal ?? "",
     tanggalList,
@@ -145,6 +150,7 @@ export async function getKelasDetail(id: number): Promise<{ data: KelasInstruktu
 
 export type JadwalInput = {
   tanggal: string;
+  materi_id: string;
   mode_sesi: ModeSesi;
   sesi_id: number | null;
   jam_mulai: string | null;
@@ -153,7 +159,7 @@ export type JadwalInput = {
 
 export type KelasInput = {
   nama_kelas: string;
-  materi_id: string;
+  materi_id?: string;
   jadwal: JadwalInput[];
   hari: string[];
   tanggal: string[];
@@ -161,14 +167,14 @@ export type KelasInput = {
   kapasitas: number;
 };
 
-export async function createKelas(data: KelasInput): Promise<{ data: KelasInstruktur }> {
-  const res = await apiPost<{ data: BackendKelas }>("/instruktur/daftar-hadir/kelas", data);
-  return { data: mapKelas(res.data) };
+export async function createKelas(data: KelasInput): Promise<{ data: KelasInstruktur[] }> {
+  const res = await apiPost<{ data: BackendKelas[] }>("/instruktur/daftar-hadir/kelas", data);
+  return { data: (res.data ?? []).map(mapKelas) };
 }
 
-export async function updateKelas(id: number, data: Partial<KelasInput>): Promise<{ data: KelasInstruktur }> {
-  const res = await apiPut<{ data: BackendKelas }>(`/instruktur/daftar-hadir/kelas/${id}`, data);
-  return { data: mapKelas(res.data) };
+export async function updateKelas(id: number, data: Partial<KelasInput>): Promise<{ data: KelasInstruktur[] }> {
+  const res = await apiPut<{ data: BackendKelas[] }>(`/instruktur/daftar-hadir/kelas/${id}`, data);
+  return { data: (res.data ?? []).map(mapKelas) };
 }
 
 export async function deleteKelas(id: number): Promise<{ message: string }> {

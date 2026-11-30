@@ -30,6 +30,7 @@ final class SimpanKelasRequest extends FormRequest
         }
 
         $jadwal = $this->input('jadwal');
+        $materiId = $this->input('materi_id');
         if (is_array($jadwal)) {
             $jadwalValid = [];
             foreach ($jadwal as $item) {
@@ -41,6 +42,7 @@ final class SimpanKelasRequest extends FormRequest
                 } catch (\InvalidArgumentException) {
                     continue;
                 }
+                $item['materi_id'] = $item['materi_id'] ?? $materiId;
                 $item['mode_sesi'] = $item['mode_sesi'] ?? 'otomatis';
                 $item['sesi_id'] = ($item['mode_sesi'] === 'manual' || $item['sesi_id'] === null) ? null : (int) $item['sesi_id'];
                 foreach (['jam_mulai', 'jam_selesai'] as $field) {
@@ -103,11 +105,12 @@ final class SimpanKelasRequest extends FormRequest
     public function rules(): array
     {
         $wajib = $this->isMethod('POST') ? 'required' : 'sometimes';
+        $materiWajib = $this->isMethod('POST') ? 'required_without:jadwal' : 'sometimes';
 
         return [
             'nama_kelas' => [$wajib, 'string', 'max:255'],
             'materi_id' => [
-                $wajib,
+                $materiWajib,
                 'string',
                 'max:50',
                 Rule::exists('materi', 'id')
@@ -126,6 +129,24 @@ final class SimpanKelasRequest extends FormRequest
             ],
             'jadwal' => [$wajib, 'array', 'min:1'],
             'jadwal.*.tanggal' => ['required', 'date_format:Y-m-d', 'distinct'],
+            'jadwal.*.materi_id' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::exists('materi', 'id')
+                    ->where('is_delete', false)
+                    ->where('is_aktif', true)
+                    ->where(function ($query): void {
+                        $query->whereNull('kategori_materi_id')
+                            ->orWhereExists(function ($kategori): void {
+                                $kategori->selectRaw('1')
+                                    ->from('kategori_materi')
+                                    ->whereColumn('kategori_materi.id', 'materi.kategori_materi_id')
+                                    ->where('is_delete', false)
+                                    ->where('is_aktif', true);
+                            });
+                    }),
+            ],
             'jadwal.*.mode_sesi' => ['required', 'in:otomatis,manual'],
             'jadwal.*.sesi_id' => [
                 'required_if:jadwal.*.mode_sesi,otomatis',
@@ -165,6 +186,8 @@ final class SimpanKelasRequest extends FormRequest
             'jadwal.*.tanggal.required' => 'Tanggal pada jadwal wajib diisi.',
             'jadwal.*.tanggal.date_format' => 'Format tanggal pada jadwal tidak valid.',
             'jadwal.*.tanggal.distinct' => 'Tanggal pada jadwal tidak boleh duplikat.',
+            'jadwal.*.materi_id.required' => 'Materi wajib dipilih untuk setiap tanggal.',
+            'jadwal.*.materi_id.exists' => 'Materi tidak ditemukan atau sudah tidak aktif.',
             'jadwal.*.mode_sesi.required' => 'Mode sesi wajib dipilih.',
             'jadwal.*.mode_sesi.in' => 'Mode sesi harus otomatis atau manual.',
             'jadwal.*.sesi_id.required_if' => 'Pilih sesi untuk setiap tanggal.',
@@ -205,6 +228,7 @@ final class SimpanKelasRequest extends FormRequest
             $data['sesi_id'] = $pertama['sesi_id'] ?? null;
             $data['jam_mulai'] = $pertama['jam_mulai'] ?? null;
             $data['jam_selesai'] = $pertama['jam_selesai'] ?? null;
+            unset($data['jadwal']);
         } elseif (array_key_exists('tanggal', $data)) {
             $data['tanggal_jadwal'] = array_values($data['tanggal']);
             $data['tanggal'] = $data['tanggal'][0];

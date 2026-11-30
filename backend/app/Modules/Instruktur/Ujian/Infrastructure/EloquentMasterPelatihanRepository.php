@@ -170,6 +170,7 @@ final class EloquentMasterPelatihanRepository implements MasterPelatihanReposito
             $materi->update(['is_delete' => true]);
             MateriModulModel::query()->where('materi_id', $id)->where('is_delete', false)->update(['is_delete' => true]);
             MateriFileModel::query()->where('materi_id', $id)->where('is_delete', false)->update(['is_delete' => true]);
+            $this->rapikanUrutanMateri();
 
             return $paths;
         });
@@ -181,6 +182,23 @@ final class EloquentMasterPelatihanRepository implements MasterPelatihanReposito
         $this->hapusFileTersimpan($paths);
 
         return true;
+    }
+
+    private function rapikanUrutanMateri(): void
+    {
+        $materi = MateriPelatihanModel::query()
+            ->where('is_delete', false)
+            ->orderBy('id_index')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($materi as $index => $item) {
+            $urutan = $index + 1;
+            if ((int) $item->id_index !== $urutan) {
+                $item->update(['id_index' => $urutan]);
+            }
+        }
     }
 
     public function tambahModul(string $materiId, array $data): ?array
