@@ -13,6 +13,9 @@ final class FotoKegiatanPengunjungModel extends Model
 
     protected $fillable = [
         'tanggal',
+        'sumber_waktu',
+        'waktu_mulai',
+        'waktu_selesai',
         'sesi_id',
         'lokasi_blc_id',
         'keterangan',
@@ -24,6 +27,8 @@ final class FotoKegiatanPengunjungModel extends Model
 
     protected $casts = [
         'tanggal' => 'date:Y-m-d',
+        'waktu_mulai' => 'datetime:H:i',
+        'waktu_selesai' => 'datetime:H:i',
         'foto' => 'array',
         'foto_deskripsi' => 'array',
         'is_delete' => 'boolean',
