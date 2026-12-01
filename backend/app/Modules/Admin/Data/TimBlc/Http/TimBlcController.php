@@ -5,6 +5,7 @@ namespace App\Modules\Admin\Data\TimBlc\Http;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
+use App\Modules\Admin\Data\TimBlc\Domain\TimBlc;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -72,6 +73,7 @@ final class TimBlcController extends Controller
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:50',
             'gender' => 'nullable|string|in:L,P',
+            'username' => 'nullable|string|max:100',
             'is_delete' => 'sometimes|boolean',
         ]);
 

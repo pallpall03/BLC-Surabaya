@@ -9,19 +9,19 @@ const testimoniCadangan: DataTestimoni[] = [
     id: 1,
     nama: "Siti Rahmawati",
     isi: "Belajar komputer di BLC sangat menyenangkan dan gratis! Instrukturnya sabar membimbing dari nol sampai bisa mengoperasikan Word dan Excel.",
-    status: "aktif",
+    status: "tampil",
   },
   {
     id: 2,
     nama: "Budi Santoso",
     isi: "Fasilitas komputernya lengkap dan bersih. Sangat membantu saya meningkatkan skill administrasi perkantoran untuk melamar kerja.",
-    status: "aktif",
+    status: "tampil",
   },
   {
     id: 3,
     nama: "Anisa Putri",
     isi: "Program pelatihan desain grafis dan internet sehat di BLC Surabaya membuat saya lebih percaya diri mengelola promosi UMKM keluarga.",
-    status: "aktif",
+    status: "tampil",
   },
 ];
 
@@ -88,7 +88,7 @@ export default function Testimoni() {
         const data = await ambilTestimoni();
         if (aktif && Array.isArray(data)) {
           const hasil = data
-            .filter((item) => item.status === "aktif")
+            .filter((item) => item.status === "tampil")
             .sort(
               (a, b) =>
                 new Date(b.updatedAt ?? b.createdAt ?? 0).getTime() -

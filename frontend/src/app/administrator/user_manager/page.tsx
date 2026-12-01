@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { KeyRound, Pencil, Plus, Search, Trash2, X, Users } from "lucide-react";
-import { ambilUser, simpanUser, hapusUser, type User } from "./data";
-import { daftarRole, type RoleUser } from "../../_shared/role";
+import { ambilUser, ambilInstruktur, simpanUser, hapusUser, type User, type InstrukturItem } from "./data";
+import { daftarRole, type RoleUser } from '@/app/_shared/role';
 import ResetPasswordModal from "./ResetPasswordModal";
 
 const warnaRole: Record<RoleUser, string> = {
@@ -11,7 +11,6 @@ const warnaRole: Record<RoleUser, string> = {
   operator: "bg-amber-100 text-amber-700",
   instruktur: "bg-sky-100 text-sky-700",
   koordinator: "bg-teal-100 text-teal-700",
-  team_leader: "bg-green-100 text-green-700",
   peserta: "bg-slate-200 text-slate-600",
   ketua_tim: "bg-indigo-100 text-indigo-700",
   koordinator_wilayah: "bg-emerald-100 text-emerald-700",
@@ -24,35 +23,50 @@ const BARIS = 10;
 
 export default function HalamanUserManager() {
   const [daftar, setDaftar] = useState<User[]>([]);
+  const [instrukturData, setInstrukturData] = useState<InstrukturItem[]>([]);
   const [memuat, setMemuat] = useState<boolean>(true);
   const [tab, setTab] = useState<"semua" | RoleUser>("semua");
   const [cari, setCari] = useState("");
   const [halaman, setHalaman] = useState<number>(1);
-  const [reset, setReset] = useState<User | null>(null); // akun yang sedang direset passwordnya
+  const [reset, setReset] = useState<User | null>(null);
+  const [resetInstruktur, setResetInstruktur] = useState<InstrukturItem | null>(null);
 
-  // modal tambah/ubah: null = tertutup, {} = tambah, {id} = ubah
-  const [modal, setModal] = useState<{ id?: number } | null>(null);
-    const [username, setUsername] = useState("");
-    const [email, setEmail] = useState("");
-    const [role, setRole] = useState<RoleUser>("operator");
+    // modal tambah/ubah: null = tertutup, {} = tambah, {id} = ubah
+    const [modal, setModal] = useState<{ id?: number } | null>(null);
+    const [username, setUsername] = useState('');
+    const [email, setEmail] = useState('');
+    const [namaLengkap, setNamaLengkap] = useState('');
+    const [role, setRole] = useState<RoleUser>('operator');
     const [aktif, setAktif] = useState<boolean>(true);
-    const [password, setPassword] = useState("");
-    const [galat, setGalat] = useState("");
+    const [password, setPassword] = useState('');
+    const [galat, setGalat] = useState('');
 
-  useEffect(() => {
-    ambilUser()
-      .then(setDaftar)
-      .finally(() => setMemuat(false));
+    const muatSemua = useCallback(async () => {
+    const [users, instruktur] = await Promise.all([ambilUser(), ambilInstruktur()]);
+    setDaftar(users);
+    setInstrukturData(instruktur);
+    setMemuat(false);
   }, []);
 
+  useEffect(() => {
+    muatSemua();
+  }, [muatSemua]);
+
   const hasil = useMemo(
-    () =>
-      daftar.filter(
+    () => {
+      if (tab === "instruktur") {
+        return instrukturData.filter(
+          (u) =>
+            `${u.namaLengkap ?? u.nickname} ${u.username} ${u.emailTimBlc ?? u.email}`.toLowerCase().includes(cari.toLowerCase())
+        );
+      }
+      return daftar.filter(
         (u) =>
           (tab === "semua" || u.role === tab) &&
           `${u.nickname} ${u.username}`.toLowerCase().includes(cari.toLowerCase())
-      ),
-    [daftar, tab, cari]
+      );
+    },
+    [daftar, instrukturData, tab, cari]
   );
   const totalHalaman = Math.max(1, Math.ceil(hasil.length / BARIS));
   const halamanAman = Math.min(halaman, totalHalaman);
@@ -60,53 +74,62 @@ export default function HalamanUserManager() {
   const tampil = hasil.slice(awal, awal + BARIS);
 
   function bukaTambah() {
-      setUsername("");
-      setEmail("");
-      setRole(tab === "semua" ? "operator" : tab);
-      setAktif(true);
-      setPassword("");
-      setGalat("");
-      setModal({});
-    }
+          setUsername('');
+          setEmail('');
+          setNamaLengkap('');
+          setRole(tab === 'semua' ? 'operator' : tab);
+          setAktif(true);
+          setPassword('');
+          setGalat('');
+          setModal({});
+        }
 
-    function bukaUbah(u: User) {
-      setUsername(u.username);
-      setEmail(u.email);
-      setRole(u.role);
-      setAktif(u.aktif);
-      setPassword("");
-      setGalat("");
-      setModal({ id: u.id });
-    }
+        function bukaUbah(u: User) {
+          setUsername(u.username);
+          setEmail(u.email);
+          setNamaLengkap(u.nickname);
+          setRole(u.role);
+          setAktif(u.aktif);
+          setPassword('');
+          setGalat('');
+          setModal({ id: u.id });
+        }
 
   async function handleSimpan() {
-      const id = modal?.id;
+        const id = modal?.id;
 
-      if (!username.trim() || !email.trim()) {
-        return setGalat("Username dan email wajib diisi.");
-      }
-      if (!email.includes("@")) {
-        return setGalat("Format email tidak valid.");
-      }
-      if (daftar.some((u) => u.username === username.trim() && u.id !== id)) {
-        return setGalat("Username sudah dipakai.");
-      }
-      if (daftar.some((u) => u.email === email.trim() && u.id !== id)) {
-        return setGalat("Email sudah dipakai.");
-      }
-      if (!id && password.length < 8) {
-        return setGalat("Password minimal 8 karakter.");
-      }
+        if (!username.trim() || !email.trim() || !namaLengkap.trim()) {
+          return setGalat("Username, email, dan nama lengkap wajib diisi.");
+        }
+        if (!email.includes("@")) {
+          return setGalat("Format email tidak valid.");
+        }
+        if (daftar.some((u) => u.username === username.trim() && u.id !== id)) {
+          return setGalat("Username sudah dipakai.");
+        }
+        if (daftar.some((u) => u.email === email.trim() && u.id !== id)) {
+          return setGalat("Email sudah dipakai.");
+        }
+        if (!id && password.length < 8) {
+          return setGalat("Password minimal 8 karakter.");
+        }
 
-      const hasilSimpan = await simpanUser(
-        { username: username.trim(), email: email.trim(), role, aktif, password: id ? undefined : password },
-        id
-      );
-    setDaftar((lama) =>
-      id ? lama.map((u) => (u.id === id ? hasilSimpan : u)) : [...lama, hasilSimpan]
-    );
-    setModal(null);
-  }
+        const hasilSimpan = await simpanUser(
+                            { username: username.trim(), email: email.trim(), nama_lengkap: namaLengkap.trim(), role, aktif, password: id ? undefined : password },
+                            id
+                          );
+            setDaftar((lama) => {
+              // Cek apakah user dengan ID hasilSimpan.id sudah ada di list
+              const existingIndex = lama.findIndex((u) => u.id === hasilSimpan.id);
+              if (existingIndex >= 0) {
+                // REPLACE: update entry yang sudah ada
+                return lama.map((u, i) => (i === existingIndex ? hasilSimpan : u));
+              }
+              // APPEND: user baru
+              return id ? lama.map((u) => (u.id === id ? hasilSimpan : u)) : [...lama, hasilSimpan];
+            });
+            setModal(null);
+    }
 
   async function handleHapus(u: User) {
     // jaga supaya administrator terakhir tidak terhapus
@@ -221,67 +244,97 @@ export default function HalamanUserManager() {
                               </td>
                             </tr>
                           ) : (
-                            tampil.map((u, i) => (
-                              <tr key={u.username} className="transition hover:bg-slate-50">
-                                <td className="px-6 py-3.5 text-slate-400">{awal + i + 1}</td>
-                                <td className="px-4 py-3.5">
-                                  <div className="flex items-center gap-3">
-                                                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-600">
-                                                            {(u.username ?? "?").charAt(0).toUpperCase()}
-                                                          </span>
-                                                          <span className="font-medium text-slate-800">{u.username ?? "-"}</span>
-                                                        </div>
-                                </td>
-                                <td className="px-4 py-3.5 text-slate-500">{u.email}</td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          u.aktif
-                            ? "bg-emerald-50 text-emerald-600"
-                            : "bg-slate-100 text-slate-500"
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            u.aktif ? "bg-emerald-500" : "bg-slate-400"
-                          }`}
-                        />
-                        {u.aktif ? "Aktif" : "Nonaktif"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${warnaRole[u.role]}`}
-                      >
-                        {labelRole(u.role)}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3.5">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          onClick={() => setReset(u)}
-                          title="Reset password"
-                          className="flex items-center gap-1.5 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-600 transition hover:bg-violet-100"
-                        >
-                          <KeyRound size={14} /> Reset
-                        </button>
-                        <button
-                          onClick={() => bukaUbah(u)}
-                          className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-600 transition hover:bg-amber-100"
-                        >
-                          <Pencil size={14} /> Ubah
-                        </button>
-                        <button
-                          onClick={() => handleHapus(u)}
-                          className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-100"
-                        >
-                          <Trash2 size={14} /> Hapus
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
+                                                                                                          tampil.map((u, i) => {
+                                                                                                            const isInstruktur = tab === 'instruktur';
+                                                                                                            const item = u as InstrukturItem;
+                                                                                                            const namaTampil = isInstruktur ? (item.namaLengkap ?? item.nickname) : item.nickname;
+                                                                                                            const emailTampil = isInstruktur ? (item.emailTimBlc ?? item.email) : item.email;
+                                                                                                            const canLogin = isInstruktur ? item.canLogin : true;
+                                                                                                            // Key unik: user pakai id, TimBLC pakai timBlcId
+                                                                                                            const rowKey = isInstruktur && item.timBlcId
+                                                                                                              ? `timblc-${item.timBlcId}`
+                                                                                                              : `user-${item.id ?? i}`; // fallback ke index jika id undefined
+                             
+                                                                                  return (
+                                                                                    <tr key={rowKey} className="transition hover:bg-slate-50">
+                                                            <td className="px-6 py-3.5 text-slate-400">{awal + i + 1}</td>
+                                                            <td className="px-4 py-3.5">
+                                                              <div className="flex items-center gap-3">
+                                                                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-600">
+                                                                                      {(u.username ?? "?").charAt(0).toUpperCase()}
+                                                                                    </span>
+                                                                                    <span className="font-medium text-slate-800">{u.username ?? "-"}</span>
+                                                                                  </div>
+                                                            </td>
+                                                            <td className="px-4 py-3.5 text-slate-500">{emailTampil}</td>
+                                                            <td className="px-4 py-3.5">
+                                                              <span
+                                                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                                                  u.aktif
+                                                                    ? "bg-emerald-50 text-emerald-600"
+                                                                    : "bg-slate-100 text-slate-500"
+                                                                }`}
+                                                              >
+                                                                <span
+                                                                  className={`h-1.5 w-1.5 rounded-full ${
+                                                                    u.aktif ? "bg-emerald-500" : "bg-slate-400"
+                                                                  }`}
+                                                                />
+                                                                {u.aktif ? "Aktif" : "Nonaktif"}
+                                                              </span>
+                                                              {isInstruktur && canLogin === false && (
+                                                                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+                                                                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                                                                  Belum bisa login
+                                                                </span>
+                                                              )}
+                                                            </td>
+                                                            <td className="px-4 py-3.5">
+                                                              <span
+                                                                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${warnaRole[u.role]}`}
+                                                              >
+                                                                {labelRole(u.role)}
+                                                              </span>
+                                                            </td>
+                                                            <td className="px-6 py-3.5">
+                                                              <div className="flex justify-end gap-2">
+                                                                {isInstruktur && canLogin === false ? (
+                                                                  <button
+                                                                    onClick={() => setResetInstruktur(u as InstrukturItem)}
+                                                                    title="Set password agar bisa login"
+                                                                    className="flex items-center gap-1.5 rounded-lg bg-green-50 px-3 py-1.5 text-xs font-medium text-green-600 transition hover:bg-green-100"
+                                                                  >
+                                                                    <KeyRound size={14} /> Set Password
+                                                                  </button>
+                                                                ) : (
+                                                                  <>
+                                                                    <button
+                                                                      onClick={() => setReset(u)}
+                                                                      title="Reset password"
+                                                                      className="flex items-center gap-1.5 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-600 transition hover:bg-violet-100"
+                                                                    >
+                                                                      <KeyRound size={14} /> Reset
+                                                                    </button>
+                                                                    <button
+                                                                      onClick={() => bukaUbah(u)}
+                                                                      className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-600 transition hover:bg-amber-100"
+                                                                    >
+                                                                      <Pencil size={14} /> Ubah
+                                                                    </button>
+                                                                    <button
+                                                                      onClick={() => handleHapus(u)}
+                                                                      className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-100"
+                                                                    >
+                                                                      <Trash2 size={14} /> Hapus
+                                                                    </button>
+                                                                  </>
+                                                                )}
+                                                              </div>
+                                                            </td>
+                                                          </tr>
+                                                        );
+                                                      })
+                                                    )}
             </tbody>
           </table>
         </div>
@@ -342,17 +395,26 @@ export default function HalamanUserManager() {
             </div>
 
             <div className="space-y-4 p-6">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Username</label>
-                <input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  autoComplete="off"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                          <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700">Username</label>
+                            <input
+                              value={username}
+                              onChange={(e) => setUsername(e.target.value)}
+                              autoComplete="off"
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700">Nama Lengkap</label>
+                            <input
+                              value={namaLengkap}
+                              onChange={(e) => setNamaLengkap(e.target.value)}
+                              autoComplete="name"
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>
                 <input
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -362,21 +424,24 @@ export default function HalamanUserManager() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Role</label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as RoleUser)}
-                  className={inputClass}
-                >
-                  {daftarRole.map((r) => (
-                    <option key={r.kode} value={r.kode}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                              <label className="mb-1 block text-sm font-medium text-slate-700">Role</label>
+                              <select
+                                value={role}
+                                onChange={(e) => {
+                                                                  const newRole = e.target.value as RoleUser;
+                                                                  setRole(newRole);
+                                                                }}
+                                className={inputClass}
+                              >
+                                {daftarRole.map((r) => (
+                                  <option key={r.kode} value={r.kode}>
+                                    {r.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
 
-              {/* password hanya saat tambah; untuk akun lama pakai tombol Reset di tabel */}
+                            {/* password hanya saat tambah; untuk akun lama pakai tombol Reset di tabel */}
               {!modal.id && (
                 <div>
                   <label className="mb-1 block text-sm font-medium text-slate-700">
@@ -439,7 +504,8 @@ export default function HalamanUserManager() {
       )}
 
       {/* MODAL RESET PASSWORD */}
-      {reset && <ResetPasswordModal user={reset} onTutup={() => setReset(null)} />}
-    </div>
+            {reset && <ResetPasswordModal user={reset} onTutup={() => setReset(null)} />}
+            {resetInstruktur && <ResetPasswordModal user={resetInstruktur} onTutup={() => setResetInstruktur(null)} onBerhasil={muatSemua} />}
+          </div>
   );
 }

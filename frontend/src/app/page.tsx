@@ -10,14 +10,47 @@ import Testimoni from "./_home/Testimoni";
 import Footer from "./_home/Footer";
 import PilihTempatPage from "./_home/informasi/pilih-tempat/page";
 import DaftarPage from "./_home/informasi/daftar/page";
+import DaftarInformasiPage from "./_home/informasi/page";
+import InformasiPage from "./_home/informasi/[slug]/page";
+import InformasiFaqPage from "./_home/informasi/faq/page";
+import LokasiPage from "./_home/lokasi/page";
+import DetailLokasi from "./_home/lokasi/DetailLokasi";
+import ArtikelPage from "./_home/artikel/page";
+import BukuTamuPage from "./_home/buku-tamu/page";
+import KontakPage from "./_home/kontak/page";
 
 export default async function HalamanHome({
   searchParams,
 }: {
-  searchParams: Promise<{ __informasi?: string }>;
+  searchParams: Promise<{
+    __informasi?: string;
+    __lokasi?: string;
+    __lokasi_id?: string;
+    __artikel?: string;
+    __buku_tamu?: string;
+    __kontak?: string;
+  }>;
 }) {
-  const { __informasi } = await searchParams;
+  const {
+    __informasi,
+    __lokasi,
+    __lokasi_id,
+    __artikel,
+    __buku_tamu,
+    __kontak,
+  } = await searchParams;
 
+  if (__informasi === "index") {
+    return (
+      <div className="public-landing min-h-screen bg-[#fffaf0] text-slate-700">
+        <Navbar />
+        <main className="pt-20">
+          <DaftarInformasiPage />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
   if (__informasi === "pilih-tempat") return <PilihTempatPage />;
   if (__informasi === "daftar") {
     return (
@@ -26,6 +59,25 @@ export default async function HalamanHome({
       </Suspense>
     );
   }
+  if (__informasi === "faq") return <InformasiFaqPage />;
+  if (__informasi) return <InformasiPage slugProp={__informasi} />;
+  if (__lokasi === "index") return <LokasiPage />;
+  if (__lokasi === "detail" && __lokasi_id) {
+    return <DetailLokasi id={__lokasi_id} />;
+  }
+  if (__artikel === "index") return <ArtikelPage />;
+  if (__buku_tamu === "index") {
+    return (
+      <div className="public-landing min-h-screen bg-gray-50 text-slate-700">
+        <Navbar />
+        <div className="pt-16">
+          <BukuTamuPage />
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+  if (__kontak === "index") return <KontakPage />;
 
   return (
     <div className="public-landing bg-mesh-blc relative min-h-screen overflow-hidden text-slate-700">
