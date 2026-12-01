@@ -1,17 +1,25 @@
-import PublicPageHeader from "../PublicPageHeader";
-import DaftarLokasi from "../kontak/DaftarLokasi";
+import Navbar from "../Navbar";
+import Footer from "../Footer";
+import DaftarLokasi from "./DaftarLokasi";
+import { LokasiBanner } from "./LokasiShared";
 
 export default function LokasiPage() {
   return (
-    <>
-      <PublicPageHeader
-        eyebrow="Temukan BLC"
-        title="Lokasi BLC"
-        description="Pilih Broadband Learning Center terdekat dan temukan layanan yang tersedia di setiap lokasi."
-      />
-      <div className="mx-auto max-w-7xl px-6 py-16 sm:px-8">
-        <DaftarLokasi />
-      </div>
-    </>
+    <div className="public-landing relative min-h-screen overflow-hidden bg-white text-slate-700">
+      <Navbar />
+      <main className="pt-20">
+        <LokasiBanner
+          title="Lokasi BLC"
+          breadcrumbs={[
+            { label: "Beranda", href: "/" },
+            { label: "Lokasi" },
+          ]}
+        />
+        <div className="bg-white px-6 py-10 sm:px-8 sm:py-12">
+          <DaftarLokasi />
+        </div>
+      </main>
+      <Footer />
+    </div>
   );
 }

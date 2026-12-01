@@ -13,18 +13,25 @@ export default function BerandaLokasi() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let batal = false;
+
     ambilLokasi()
       .then((data) => {
+        if (batal) return;
         const list = Array.isArray(data) ? data.filter((item) => item.aktif) : [];
         setDaftar(list);
       })
       .catch((err) => {
         console.error("Gagal memuat lokasi di halaman utama:", err);
-        setDaftar([]);
+        if (!batal) setDaftar([]);
       })
       .finally(() => {
-        setLoading(false);
+        if (!batal) setLoading(false);
       });
+
+    return () => {
+      batal = true;
+    };
   }, []);
 
   const daftarLokasi = Array.isArray(daftar) ? daftar : [];

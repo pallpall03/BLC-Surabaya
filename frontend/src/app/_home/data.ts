@@ -87,8 +87,7 @@ export async function ambilTestimoni(): Promise<Testimoni[]> {
       isi: item.isiTestimoni ?? "",
       status: statusDariApi(item.status),
       author: "Super Admin",
-      modifiedAt:
-        item.updatedAt ?? item.createdAt ?? new Date().toISOString(),
+      modifiedAt: item.updatedAt ?? item.createdAt ?? new Date().toISOString(),
     }));
   } catch (e) {
     console.error("Gagal mengambil testimoni dari API:", e);
@@ -153,6 +152,7 @@ export async function ubahStatusTestimoni(
     };
   }
 }
+
 export const menuNavbar = [
   { label: "Beranda", id: "beranda" },
   { label: "Informasi", id: "informasi", anak: true },
