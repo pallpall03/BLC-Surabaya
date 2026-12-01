@@ -1,19 +1,33 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { ChevronDown, MapPin, Menu, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronDown, HelpCircle, MapPin, Menu, X } from "lucide-react";
 import { idSection, menuNavbar } from "./data";
 import { ambilInformasi, type Informasi } from "../administrator/konten/data";
 import { ambilIkon } from "@/app/administrator/konten/ikon";
 
 export default function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
   const [aktif, setAktif] = useState<string>("beranda");
   const [mobile, setMobile] = useState<boolean>(false);
   const [infoBuka, setInfoBuka] = useState<boolean>(false);
   const [daftarInfo, setDaftarInfo] = useState<Informasi[]>([]);
   const infoRef = useRef<HTMLDivElement>(null);
+
+  const aktifRute = pathname?.startsWith("/lokasi")
+    ? "lokasi"
+    : pathname?.startsWith("/artikel")
+      ? "artikel"
+      : pathname?.startsWith("/buku-tamu")
+        ? "buku-tamu"
+        : pathname?.startsWith("/kontak")
+          ? "kontak"
+          : pathname?.startsWith("/informasi") || pathname?.startsWith("/belajar")
+            ? "informasi"
+            : null;
+  const aktifMenu = aktifRute ?? aktif;
 
   function ke(id: string) {
     setMobile(false);
@@ -57,6 +71,8 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
+    if (aktifRute !== null) return;
+
     const pengamat = new IntersectionObserver(
       (entri) => {
         entri.forEach((e) => {
@@ -70,7 +86,7 @@ export default function Navbar() {
       if (el) pengamat.observe(el);
     });
     return () => pengamat.disconnect();
-  }, []);
+  }, [aktifRute]);
 
   useEffect(() => {
     function klikLuar(e: MouseEvent) {
@@ -82,7 +98,7 @@ export default function Navbar() {
 
   const kelasMenu = (id: string) =>
     `rounded-full px-3.5 py-2 text-sm font-semibold ${
-      aktif === id
+      aktifMenu === id
         ? "bg-amber-100/90 text-orange-600 shadow-sm"
         : "text-slate-700 hover:bg-amber-50 hover:text-orange-600"
     }`;
@@ -117,20 +133,29 @@ export default function Navbar() {
                   {infoBuka && (
                     <div className="absolute left-0 mt-3 w-56 overflow-hidden rounded-2xl border border-amber-200/80 bg-white/95 p-2 shadow-xl shadow-amber-200/40 backdrop-blur-xl">
                       {daftarInfoLain.map((item) => {
-                          const Ikon = ambilIkon(item.ikon);
-                          return (
-                            <button
-                              key={item.id}
-                              onClick={() => {
-                                setInfoBuka(false);
-                                router.push(alamatInformasi(item.slug));
-                              }}
-                              className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50 hover:text-orange-600"
-                            >
-                              <Ikon size={16} /> {item.judul}
-                            </button>
-                          );
-                        })}
+                        const Ikon = ambilIkon(item.ikon);
+                        return (
+                          <button
+                            key={item.id}
+                            onClick={() => {
+                              setInfoBuka(false);
+                              router.push(alamatInformasi(item.slug));
+                            }}
+                            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50 hover:text-orange-600"
+                          >
+                            <Ikon size={16} /> {item.judul}
+                          </button>
+                        );
+                      })}
+                      <button
+                        onClick={() => {
+                          setInfoBuka(false);
+                          router.push("/informasi/faq");
+                        }}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50 hover:text-orange-600"
+                      >
+                        <HelpCircle size={16} /> FAQ
+                      </button>
                       <button
                         onClick={() => {
                           setInfoBuka(false);
@@ -180,6 +205,15 @@ export default function Navbar() {
                         {item.judul}
                       </button>
                     ))}
+                    <button
+                      onClick={() => {
+                        setMobile(false);
+                        router.push("/informasi/faq");
+                      }}
+                      className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50"
+                    >
+                      FAQ
+                    </button>
                     <button
                       onClick={() => {
                         setMobile(false);

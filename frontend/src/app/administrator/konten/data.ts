@@ -57,9 +57,10 @@ export const berandaAwal: Beranda = {
 };
 
 export const kontakAwal: Kontak = {
-  alamat: "Surabaya, Jawa Timur",
-  telepon: "(031) 0000 0000", // ganti nomor asli
-  email: "blc@surabaya.go.id", // ganti email asli
+  alamat:
+    "Dinas Komunikasi dan Informatika Kota Surabaya\nJl. Jimerto No.25-27 Lantai 5, Ketabang, Kec. Genteng, Surabaya, Jawa Timur 60272",
+  telepon: "(031) 3812 4698",
+  email: "layanan@surabaya.go.id",
   jam: "Senin–Jumat, 08.00–16.00 WIB",
 };
 
