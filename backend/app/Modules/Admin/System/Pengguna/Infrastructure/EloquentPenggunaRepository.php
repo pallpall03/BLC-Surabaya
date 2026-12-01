@@ -88,6 +88,10 @@ final class EloquentPenggunaRepository implements PenggunaRepository
     public function update(int $id, array $data): mixed
     {
         $model = PenggunaModel::findOrFail($id);
+        
+        // Ambil role lama sebelum update
+        $oldRoleSlug = $model->role?->slug;
+
         if (isset($data['password']) && $data['password']) {
             $data['password'] = Hash::make($data['password']);
             $data['plain_password'] = $data['password'];
@@ -106,9 +110,46 @@ final class EloquentPenggunaRepository implements PenggunaRepository
         }
         $model->update($data);
 
-        // Sinkronisasi dua arah: Users -> TimBLC (nama_lengkap, email, username; tanpa ubah role)
+        // Ambil role baru setelah update
+        $newRoleSlug = $model->fresh()->role?->slug;
+
+        // Sinkronisasi dua arah: Users -> TimBLC
         $timBlc = TimBlcModel::where('user_id', (string) $id)->first();
-        if ($timBlc) {
+        
+        // Kasus 1: Role berubah DARI instruktur KE role lain -> unlink & soft delete
+        if ($oldRoleSlug === 'instruktur' && $newRoleSlug !== 'instruktur') {
+            if ($timBlc) {
+                $timBlc->update([
+                    'user_id' => null,
+                    'is_delete' => true,
+                ]);
+            }
+        }
+        // Kasus 2: Role berubah KE instruktur DARI role lain -> create/restore TimBlc
+        elseif ($oldRoleSlug !== 'instruktur' && $newRoleSlug === 'instruktur') {
+            if ($timBlc) {
+                // Restore existing soft-deleted TimBlc
+                $timBlc->update([
+                    'user_id' => $id,
+                    'is_delete' => false,
+                    'nama_lengkap' => $model->name,
+                    'email' => $model->email,
+                    'username' => $model->username,
+                ]);
+            } else {
+                // Create new TimBlc
+                $this->timBlcRepository->create([
+                    'user_id' => $id,
+                    'nama_lengkap' => $model->name,
+                    'email' => $model->email,
+                    'role' => 'instruktur',
+                    'username' => $model->username,
+                    'is_delete' => false,
+                ]);
+            }
+        }
+        // Kasus 3: Masih instruktur -> sync field biasa
+        elseif ($newRoleSlug === 'instruktur' && $timBlc) {
             $timBlcUpdates = [];
             if (array_key_exists('name', $data)) {
                 $timBlcUpdates['nama_lengkap'] = $model->name;

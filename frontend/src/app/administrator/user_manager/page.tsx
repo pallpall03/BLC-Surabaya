@@ -38,9 +38,7 @@ export default function HalamanUserManager() {
       const [role, setRole] = useState<RoleUser>('operator');
       const [aktif, setAktif] = useState<boolean>(true);
       const [password, setPassword] = useState('');
-      const [lokasiBlcId, setLokasiBlcId] = useState<number | null>(null);
-      const [lokasiOptions, setLokasiOptions] = useState<{ id: number; nama: string }[]>([]);
-      const [galat, setGalat] = useState('');
+            const [galat, setGalat] = useState('');
 
   useEffect(() => {
     const muatSemua = async () => {
@@ -74,45 +72,24 @@ export default function HalamanUserManager() {
   const tampil = hasil.slice(awal, awal + BARIS);
 
   function bukaTambah() {
-        setUsername('');
-        setEmail('');
-        setRole(tab === 'semua' ? 'operator' : tab);
-        setAktif(true);
-        setPassword('');
-        setLokasiBlcId(null);
-        setGalat('');
-        setModal({});
-        if (tab === 'semua' ? 'operator' : tab === 'instruktur') {
-          fetchLokasiOptions();
+          setUsername('');
+          setEmail('');
+          setRole(tab === 'semua' ? 'operator' : tab);
+          setAktif(true);
+          setPassword('');
+          setGalat('');
+          setModal({});
         }
-      }
 
-      function bukaUbah(u: User) {
-        setUsername(u.username);
-        setEmail(u.email);
-        setRole(u.role);
-        setAktif(u.aktif);
-        setPassword('');
-        setLokasiBlcId(null);
-        setGalat('');
-        setModal({ id: u.id });
-        if (u.role === 'instruktur') {
-          fetchLokasiOptions();
+        function bukaUbah(u: User) {
+          setUsername(u.username);
+          setEmail(u.email);
+          setRole(u.role);
+          setAktif(u.aktif);
+          setPassword('');
+          setGalat('');
+          setModal({ id: u.id });
         }
-      }
-
-      async function fetchLokasiOptions() {
-        try {
-          const res = await fetch('/api/v1/data/lokasi-blc', { credentials: 'include' });
-          if (res.ok) {
-            const json = await res.json();
-            const data = Array.isArray(json.data) ? json.data : json;
-            setLokasiOptions(data.map((l: any) => ({ id: l.id, nama: l.nama })));
-          }
-        } catch {
-          // abaikan error, dropdown kosong
-        }
-      }
 
   async function handleSimpan() {
       const id = modal?.id;
@@ -134,9 +111,9 @@ export default function HalamanUserManager() {
       }
 
       const hasilSimpan = await simpanUser(
-              { username: username.trim(), email: email.trim(), role, aktif, password: id ? undefined : password, lokasi_blc_id: role === 'instruktur' ? lokasiBlcId : undefined },
-              id
-            );
+                    { username: username.trim(), email: email.trim(), role, aktif, password: id ? undefined : password },
+                    id
+                  );
     setDaftar((lama) =>
       id ? lama.map((u) => (u.id === id ? hasilSimpan : u)) : [...lama, hasilSimpan]
     );
@@ -431,14 +408,9 @@ export default function HalamanUserManager() {
                               <select
                                 value={role}
                                 onChange={(e) => {
-                                  const newRole = e.target.value as RoleUser;
-                                  setRole(newRole);
-                                  if (newRole === 'instruktur') {
-                                    fetchLokasiOptions();
-                                  } else {
-                                    setLokasiBlcId(null);
-                                  }
-                                }}
+                                                                  const newRole = e.target.value as RoleUser;
+                                                                  setRole(newRole);
+                                                                }}
                                 className={inputClass}
                               >
                                 {daftarRole.map((r) => (
@@ -448,27 +420,6 @@ export default function HalamanUserManager() {
                                 ))}
                               </select>
                             </div>
-
-                            {role === 'instruktur' && (
-                              <div>
-                                <label className="mb-1 block text-sm font-medium text-slate-700">Lokasi BLC <span className="text-sky-600">(opsional)</span></label>
-                                <select
-                                  value={lokasiBlcId ?? ''}
-                                  onChange={(e) => setLokasiBlcId(e.target.value ? Number(e.target.value) : null)}
-                                  className={inputClass}
-                                >
-                                  <option value="">-- Pilih Lokasi BLC --</option>
-                                  {lokasiOptions.map((l) => (
-                                    <option key={l.id} value={l.id}>
-                                      {l.nama}
-                                    </option>
-                                  ))}
-                                </select>
-                                <p className="mt-1 text-xs text-slate-400">
-                                  Lokasi penugasan instruktur. Akan disinkronkan ke Tim BLC.
-                                </p>
-                              </div>
-                            )}
 
                             {/* password hanya saat tambah; untuk akun lama pakai tombol Reset di tabel */}
               {!modal.id && (
