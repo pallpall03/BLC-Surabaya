@@ -37,5 +37,7 @@ interface MasterPelatihanRepository
 
     public function findFile(int $id): ?MateriFileModel;
 
+    public function pathPdf(MateriFileModel $file): ?string;
+
     public function hapusFile(int $id): bool;
 }

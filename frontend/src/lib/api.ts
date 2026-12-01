@@ -541,6 +541,8 @@ export type Ujian = {
   judul: string;
   materi_id: string | null;
   materi: string | null;
+  kelas_id: number | null;
+  kelas: string | null;
   tipe: 'pretest' | 'posttest';
   durasi_menit: number;
   nilai_minimum: number;
@@ -554,6 +556,7 @@ export type Ujian = {
 export type UjianInput = {
   judul: string;
   materi_id: string | null;
+  kelas_id: number | null;
   tipe: 'pretest' | 'posttest';
   durasi_menit: number;
   nilai_minimum: number;
@@ -573,7 +576,8 @@ export type KelasUjianOpsi = {
 };
 
 export type UjianOpsi = {
-  materi: { id: string; nama: string }[];
+  materi: { id: string; nama: string; kategori_materi_id: number | null }[];
+  kategori: { id: number; nama: string }[];
   kelas: KelasUjianOpsi[];
 };
 

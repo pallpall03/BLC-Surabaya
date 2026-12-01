@@ -19,6 +19,7 @@ const labelCls = "mb-1.5 block text-sm font-medium text-slate-700";
 export const nilaiAwal = (): NilaiUjian => ({
   judul: "",
   materi_id: null,
+  kelas_id: null,
   tipe: "pretest",
   durasi_menit: 60,
   nilai_minimum: 70,
@@ -63,12 +64,13 @@ export default function FormUjian({ awal, kembali, labelSimpan = "Simpan ujian",
   onSimpan: (nilai: NilaiUjian) => void | Promise<void>;
 }) {
   const [f, setF] = useState<NilaiUjian>(() => awal ? {
-    judul: awal.judul, materi_id: awal.materi_id, tipe: awal.tipe,
+    judul: awal.judul, materi_id: awal.materi_id, kelas_id: awal.kelas_id, tipe: awal.tipe,
     durasi_menit: awal.durasi_menit, nilai_minimum: awal.nilai_minimum,
     acak_soal: awal.acak_soal, is_aktif: awal.is_aktif,
     soal: awal.soal.length ? awal.soal.map((s, i) => ({ ...s, nomor: i + 1 })) : [soalKosong(1)],
   } : nilaiAwal());
-  const [opsi, setOpsi] = useState<UjianOpsi>({ materi: [], kelas: [] });
+  const [opsi, setOpsi] = useState<UjianOpsi>({ materi: [], kategori: [], kelas: [] });
+  const [kategoriId, setKategoriId] = useState<number | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [importing, setImporting] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -78,11 +80,37 @@ export default function FormUjian({ awal, kembali, labelSimpan = "Simpan ujian",
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    getUjianOpsi().then((res) => setOpsi(res.data)).catch((e: unknown) => {
+    getUjianOpsi().then((res) => {
+      setOpsi(res.data);
+      if (awal?.materi_id) {
+        const materi = res.data.materi.find((m) => m.id === awal.materi_id);
+        setKategoriId(materi?.kategori_materi_id ?? null);
+      }
+    }).catch((e: unknown) => {
       setPesanGagal(true);
       setPesan(e instanceof Error ? e.message : "Gagal memuat pilihan materi.");
     });
-  }, []);
+  }, [awal?.materi_id]);
+
+  const materiOpsi = kategoriId === null
+    ? opsi.materi
+    : opsi.materi.filter((m) => m.kategori_materi_id === kategoriId);
+  const kelasOpsi = f.materi_id
+    ? opsi.kelas.filter((k) => k.materi_id === f.materi_id || k.materi_id === null)
+    : opsi.kelas;
+
+  const pilihKategori = (id: number | null) => {
+    setKategoriId(id);
+    setF((x) => ({ ...x, materi_id: null, kelas_id: null }));
+    setErrors((e) => ({ ...e, materi_id: "", kelas_id: "" }));
+  };
+
+  const pilihMateri = (id: string | null) => {
+    const materi = opsi.materi.find((m) => m.id === id);
+    setKategoriId(materi?.kategori_materi_id ?? null);
+    setF((x) => ({ ...x, materi_id: id, kelas_id: null }));
+    setErrors((e) => ({ ...e, materi_id: "", kelas_id: "" }));
+  };
 
   const set = <K extends keyof NilaiUjian>(k: K, v: NilaiUjian[K]) => {
     setF((x) => ({ ...x, [k]: v }));
@@ -155,12 +183,30 @@ export default function FormUjian({ awal, kembali, labelSimpan = "Simpan ujian",
             <Err t={errors.judul} />
           </div>
           <div>
+            <label htmlFor="u-kategori" className={labelCls}>Kategori materi</label>
+            <select id="u-kategori" value={kategoriId ?? ""} onChange={(e) => pilihKategori(e.target.value ? Number(e.target.value) : null)} className={inputCls}>
+              <option value="">Semua kategori</option>
+              {opsi.kategori.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
+            </select>
+          </div>
+          <div>
             <label htmlFor="u-materi" className={labelCls}>Materi</label>
-            <select id="u-materi" value={f.materi_id ?? ""} onChange={(e) => set("materi_id", e.target.value || null)} aria-invalid={!!errors.materi_id} className={inputCls}>
+            <select id="u-materi" value={f.materi_id ?? ""} onChange={(e) => pilihMateri(e.target.value || null)} aria-invalid={!!errors.materi_id} className={inputCls}>
               <option value="">-- Pilih materi --</option>
-              {opsi.materi.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}
+              {materiOpsi.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}
             </select>
             <Err t={errors.materi_id} />
+            {kategoriId !== null && materiOpsi.length === 0 && <p className="mt-1.5 text-xs text-slate-500">Belum ada materi pada kategori ini.</p>}
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="u-kelas" className={labelCls}>Kelas yang akan ujian <span className="font-normal text-slate-400">(opsional)</span></label>
+            <select id="u-kelas" value={f.kelas_id ?? ""} onChange={(e) => set("kelas_id", e.target.value ? Number(e.target.value) : null)} aria-invalid={!!errors.kelas_id} className={inputCls}>
+              <option value="">-- Pilih kelas --</option>
+              {kelasOpsi.map((k) => <option key={k.id} value={k.id}>{k.nama_kelas}{k.blc ? ` — ${k.blc}` : ""} ({k.jumlah_peserta} peserta)</option>)}
+            </select>
+            <Err t={errors.kelas_id} />
+            <p className="mt-1.5 text-xs text-slate-500">Kelas difilter mengikuti materi ujian. Jadwal dan token tetap diatur melalui tombol Jadwal di daftar ujian.</p>
+            {f.materi_id && kelasOpsi.length === 0 && <p className="mt-1 text-xs text-amber-600">Belum ada kelas dengan materi ini. Buat kelas terlebih dahulu di Daftar Kelas.</p>}
           </div>
           <div>
             <span className={labelCls}>Jenis ujian</span>
