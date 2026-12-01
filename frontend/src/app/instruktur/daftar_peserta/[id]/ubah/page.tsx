@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -73,10 +73,11 @@ export default function UbahPesertaPage() {
     void fetchData();
   }, [id, reloadKey]);
 
+  // Setelah popup sukses muncul, otomatis kembali ke daftar peserta
   useEffect(() => {
     if (!sukses) return;
-    const timer = setTimeout(() => router.push(KEMBALI), 2500);
-    return () => clearTimeout(timer);
+    const t = setTimeout(() => router.push(KEMBALI), 2500);
+    return () => clearTimeout(t);
   }, [sukses, router]);
 
   const berubah = initial && form

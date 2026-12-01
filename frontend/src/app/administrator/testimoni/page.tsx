@@ -65,12 +65,27 @@ export default function TestimoniPage() {
   }
 
   useEffect(() => {
-    muatData();
+    let batal = false;
+    const muatAwal = () => {
+      ambilTestimoni()
+        .then((hasil) => {
+          if (!batal) setData(Array.isArray(hasil) ? hasil : []);
+        })
+        .catch((e) => {
+          console.error("Gagal muat testimoni:", e);
+          if (!batal) setPesanError("Gagal memuat data testimoni dari server.");
+        })
+        .finally(() => {
+          if (!batal) setLoading(false);
+        });
+    };
 
-    const perbarui = () => muatData();
-    window.addEventListener("testimoni-berubah", perbarui);
+    muatAwal();
+
+    window.addEventListener("testimoni-berubah", muatAwal);
     return () => {
-      window.removeEventListener("testimoni-berubah", perbarui);
+      batal = true;
+      window.removeEventListener("testimoni-berubah", muatAwal);
     };
   }, []);
 

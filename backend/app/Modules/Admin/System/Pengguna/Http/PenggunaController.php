@@ -114,10 +114,10 @@ final class PenggunaController extends Controller
 
             // Create user via PenggunaRepository
             $userData = [
-                'email' => $request->input('email'),
+                'email' => $timBlc->email,
                 'password' => $request->input('password'),
-                'nama_lengkap' => $request->input('nama_lengkap') ?? $timBlc->namaLengkap,
-                'username' => $request->input('username') ?? strtok($timBlc->email, '@'),
+                'nama_lengkap' => $timBlc->namaLengkap,
+                'username' => $timBlc->username ?? strtok($timBlc->email, '@'),
                 'role_id' => Role::where('slug', 'instruktur')->first()?->id,
                 'tipe' => 'instruktur',
                 'is_aktif' => true,
@@ -244,8 +244,8 @@ final class PenggunaController extends Controller
                         : ($ignoreId ? 'sometimes|exists:roles,id' : 'required|exists:roles,id')),
                 'tim_blc_id' => 'sometimes|integer|exists:tim_blc,id',
                 'role' => 'sometimes|string|in:administrator,operator,instruktur,koordinator,peserta,superadmin,ketua_tim,koordinator_wilayah',
-                'nama_lengkap' => 'required|string|max:255',
-                'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($ignoreId)],
+                'nama_lengkap' => $hasTimBlcId ? 'nullable|string|max:255' : 'required|string|max:255',
+                'email' => $hasTimBlcId ? ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($ignoreId)] : ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($ignoreId)],
                 'nik' => ['nullable', 'digits:16', Rule::unique('users', 'nik')->ignore($ignoreId)],
                 'username' => ['sometimes', 'string', 'max:255', Rule::unique('users', 'username')->ignore($ignoreId)],
                 'password' => $ignoreId ? 'nullable|string|min:6|confirmed' : 'required|string|min:6|confirmed',

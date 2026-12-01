@@ -196,12 +196,31 @@ export async function hapusArtikel(id: number): Promise<void> {
 // Helper functions for API communication
 const API_BASE = "/api/v1";
 
+type RawArtikel = {
+  id: number;
+  judul: string;
+  kategori_artikel_id?: number | null;
+  ringkasan?: string | null;
+  konten?: string | null;
+  gambar_utama?: string | null;
+  penulis?: string | null;
+  is_aktif?: boolean;
+  urutan?: number | null;
+  tanggal_publikasi?: string | null;
+  updatedAt?: string | null;
+};
+
+type RawKategori = {
+  id: number;
+  nama?: string | null;
+};
+
 async function fetchArtikelDariAPI(): Promise<Artikel[]> {
   const res = await fetch(`${API_BASE}/artikel`);
   if (!res.ok) throw new Error("Gagal mengambil artikel dari API");
   const json = await res.json();
-  const raw = Array.isArray(json) ? json : json?.data ?? [];
-  return raw.map((a: any) => ({
+  const raw: RawArtikel[] = Array.isArray(json) ? json : json?.data ?? [];
+  return raw.map((a) => ({
     id: a.id,
     judul: a.judul,
     kategoriId: a.kategori_artikel_id ?? 0,
@@ -222,8 +241,8 @@ async function fetchKategoriDariAPI(): Promise<Kategori[]> {
   const res = await fetch(`${API_BASE}/kategori-artikel`);
   if (!res.ok) throw new Error("Gagal mengambil kategori dari API");
   const json = await res.json();
-  const raw = Array.isArray(json) ? json : json?.data ?? [];
-  return raw.map((k: any) => ({
+  const raw: RawKategori[] = Array.isArray(json) ? json : json?.data ?? [];
+  return raw.map((k) => ({
     id: k.id,
     nama: k.nama ?? `Kategori ${k.id}`,
   }));

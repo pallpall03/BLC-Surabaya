@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
-import SectionWrap from "./SectionWrap";
-import { ambilKontak, kontakAwal, type Kontak as DataKontak } from "../administrator/konten/data";
+import SectionWrap from "../SectionWrap";
+import { ambilKontak, kontakAwal, type Kontak as DataKontak } from "../../administrator/konten/data";
 
 export default function Kontak() {
   const [k, setK] = useState<DataKontak>(kontakAwal);

@@ -1,6 +1,6 @@
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
-import type { RoleUser } from '../_shared/role';
-import { invalidateBothAdminCaches } from '../_shared/cache';
+import type { RoleUser } from '@/app/_shared/role';
+import { invalidateBothAdminCaches } from '@/app/_shared/cache';
 
 export type User = {
   id: number;
@@ -27,6 +27,7 @@ export type InstrukturItem = User & {
 export type FormUser = {
   username: string;
   email: string;
+  nama_lengkap: string;
   role: RoleUser;
   aktif: boolean;
   password?: string; // hanya diisi saat tambah akun baru
@@ -56,9 +57,9 @@ function mapRoleToBackend(role: RoleUser): string {
     operator: "operator",
     instruktur: "instruktur",
     koordinator: "koordinator",
-    peserta: "peserta",
     ketua_tim: "ketua_tim",
     koordinator_wilayah: "koordinator_wilayah",
+    peserta: "peserta",
   };
   return map[role];
 }
@@ -169,7 +170,7 @@ export async function simpanUser(data: FormUser, id?: number): Promise<User> {
   const backendRole = mapRoleToBackend(data.role);
 
   const payload: Record<string, any> = {
-    nama_lengkap: data.username,
+    nama_lengkap: data.nama_lengkap,
     username: data.username,
     email: data.email,
     password: data.password,

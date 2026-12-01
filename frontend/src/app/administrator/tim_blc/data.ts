@@ -25,7 +25,7 @@ export type FormTimBlc = {
   is_delete: boolean;
 };
 
-import { invalidateBothAdminCaches } from '../_shared/cache';
+import { invalidateBothAdminCaches } from '@/app/_shared/cache';
 
 const KUNCI = 'blc-tim-admin';
 const API_BASE = '/api/v1';
@@ -122,7 +122,29 @@ function simpanCache(data: TimBlc[]) {
   }
 }
 
-function normalisasi(item: any): TimBlc {
+type RawTimBlc = {
+  id: number | string;
+  nama_lengkap?: string;
+  namaLengkap?: string;
+  role?: string;
+  gender?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  avatar?: string | null;
+  lokasi_blc_id?: number | null;
+  lokasiBlcId?: number | null;
+  nama_lokasi?: string | null;
+  namaLokasi?: string | null;
+  username?: string | null;
+  is_delete?: unknown;
+  isDelete?: unknown;
+  created_at?: string;
+  createdAt?: string;
+  updated_at?: string;
+  updatedAt?: string;
+};
+
+function normalisasi(item: RawTimBlc): TimBlc {
   return {
     id: Number(item.id),
     nama_lengkap: item.nama_lengkap ?? item.namaLengkap ?? "",
@@ -201,7 +223,7 @@ export async function simpanTimBlc(
     invalidateBothAdminCaches();
 
     return { success: true, data: hasil };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Gagal simpan ke API tim-blc:', err);
     throw err;
   }

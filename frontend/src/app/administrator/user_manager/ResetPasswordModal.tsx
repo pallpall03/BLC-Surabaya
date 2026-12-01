@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, Eye, EyeOff, KeyRound, RefreshCw, X } from "lucide-react";
 import { resetPasswordUser, setPasswordInstruktur, type User, type InstrukturItem } from "./data";
-import { daftarRole } from "../_shared/role";
+import { daftarRole } from '@/app/_shared/role';
 
 // password acak 12 karakter, minimal satu huruf besar, kecil, angka, dan simbol
 function buatPassword(panjang = 12) {
@@ -30,9 +30,11 @@ type ResetUser = User | InstrukturItem;
 export default function ResetPasswordModal({
   user,
   onTutup,
+  onBerhasil,
 }: {
   user: ResetUser;
   onTutup: () => void;
+  onBerhasil?: () => void;
 }) {
   const [baru, setBaru] = useState("");
   const [ulang, setUlang] = useState("");
@@ -75,26 +77,27 @@ export default function ResetPasswordModal({
   }
 
   async function handleSimpan() {
-    if (baru.length < 8) return setGalat("Password minimal 8 karakter.");
-    if (baru !== ulang) return setGalat("Konfirmasi password tidak sama.");
+      if (baru.length < 8) return setGalat("Password minimal 8 karakter.");
+      if (baru !== ulang) return setGalat("Konfirmasi password tidak sama.");
 
-    setGalat("");
-    setProses(true);
-    try {
-      if (isInstruktur) {
-        await setPasswordInstruktur(userId, baru, wajibGanti);
-      } else {
-        await resetPasswordUser(userId, baru, wajibGanti);
+      setGalat("");
+      setProses(true);
+      try {
+        if (isInstruktur) {
+          await setPasswordInstruktur(userId, baru, wajibGanti);
+        } else {
+          await resetPasswordUser(userId, baru, wajibGanti);
+        }
+        setHasil(baru);
+        setBaru("");
+        setUlang("");
+        onBerhasil?.();
+      } catch {
+        setGalat("Gagal menyimpan password. Coba lagi.");
+      } finally {
+        setProses(false);
       }
-      setHasil(baru);
-      setBaru("");
-      setUlang("");
-    } catch {
-      setGalat("Gagal menyimpan password. Coba lagi.");
-    } finally {
-      setProses(false);
     }
-  }
 
   const inputClass =
     "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-100";

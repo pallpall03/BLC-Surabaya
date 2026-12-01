@@ -9,7 +9,6 @@ use App\Modules\Admin\Data\Testimoni\Domain\Testimoni;
 use App\Modules\Admin\Data\Testimoni\Infrastructure\TestimoniModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 final class TestimoniController extends Controller
 {
@@ -17,7 +16,6 @@ final class TestimoniController extends Controller
         private readonly TestimoniRepository $repository
     ) {}
 
-    /** GET /testimoni?status=tampil|pending|ditolak (tanpa status = semua, untuk admin). */
     public function index(Request $request): JsonResponse
     {
         $this->normalisasiStatus($request);
@@ -65,17 +63,16 @@ final class TestimoniController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        if (!$this->repository->find($id)) {
-            return response()->json(['message' => 'Testimoni not found'], 404);
-        }
-
-        $this->normalisasiStatus($request);
-        $validated = $request->validate($this->rules(partial: true));
-
-        // Jangan menimpa status lama dengan null kalau frontend tidak mengirimnya.
-        if (array_key_exists('status', $validated) && $validated['status'] === null) {
-            unset($validated['status']);
-        }
+        $validated = $request->validate([
+            'nama' => 'sometimes|required|string|max:255',
+            'phone' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'kategori_id' => 'nullable|integer',
+            'lokasi_blc_id' => 'nullable|integer|exists:lokasi_blc,id',
+            'isi_testimoni' => 'sometimes|required|string',
+            'rating' => 'nullable|integer|min:1|max:5',
+            'status' => 'sometimes|required|string|in:pending,aktif,nonaktif',
+        ]);
 
         $testimoni = $this->repository->update($id, $validated);
         return response()->json(['data' => $testimoni]);
@@ -83,10 +80,6 @@ final class TestimoniController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        if (!$this->repository->find($id)) {
-            return response()->json(['message' => 'Testimoni not found'], 404);
-        }
-
         $this->repository->delete($id);
         return response()->json(['message' => 'Deleted']);
     }

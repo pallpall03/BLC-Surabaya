@@ -1,8 +1,3 @@
-"use client";
-
-import { useState, useEffect } from "react";
-
-// Types
 export type AkunUser = {
   id: number;
   username: string;
@@ -15,21 +10,21 @@ export type AkunUser = {
 export type RoleUser = "administrator" | "operator" | "instruktur";
 
 // Mock data - akan diganti dengan API call nanti
-const [users, setUsers] = useState<AkunUser[]>([]);
-const [roles, setRoles] = useState<RoleUser[]>(["administrator", "operator", "instruktur"]);
+let users: AkunUser[] = [];
+const roles: RoleUser[] = ["administrator", "operator", "instruktur"];
 
-// Fungsi ambil user per role
+export function setUsers(nextUsers: AkunUser[]): void {
+  users = nextUsers;
+}
+
 export function ambilUserPerRole(role: RoleUser): Promise<AkunUser[]> {
   return new Promise((resolve) => {
-    // Simulasi delay jaringan
     setTimeout(() => {
-      const filtered = users.filter((u) => u.role === role);
-      resolve(filtered);
+      resolve(users.filter((u) => u.role === role));
     }, 500);
   });
 }
 
-// Fungsi daftar role
 export function daftarRole(): Promise<RoleUser[]> {
   return new Promise((resolve) => {
     setTimeout(() => {
@@ -38,8 +33,10 @@ export function daftarRole(): Promise<RoleUser[]> {
   });
 }
 
-// Fungsi reset password
-export function resetPassword(userId: number, passwordBaru: string): Promise<{ success: boolean; message: string }> {
+export function resetPassword(
+  userId: number,
+  passwordBaru: string
+): Promise<{ success: boolean; message: string }> {
   return new Promise((resolve) => {
     setTimeout(() => {
       resolve({
@@ -50,5 +47,4 @@ export function resetPassword(userId: number, passwordBaru: string): Promise<{ s
   });
 }
 
-// Ekspor state untuk digunakan di komponen
-export { users, setUsers };
+export { users };

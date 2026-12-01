@@ -9,7 +9,7 @@ const kontak = [
 
 export default function HalamanKontak() {
   return (
-    <main className="max-w-4xl mx-auto px-6 py-12">
+    <div className="max-w-4xl mx-auto px-6 py-12">
       <h1 className="text-3xl font-bold text-orange-600 mb-8">Kontak</h1>
 
       <div className="grid gap-6 sm:grid-cols-2">
@@ -28,6 +28,6 @@ export default function HalamanKontak() {
           );
         })}
       </div>
-    </main>
+    </div>
   );
 }

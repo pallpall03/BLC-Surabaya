@@ -26,8 +26,8 @@ export default function UjianBaruPage() {
 
   return (
     <main className="min-h-screen bg-orange-50/60 px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-5xl space-y-5">
-        <HeaderHalaman icon={FilePlus2} judul="Buat ujian baru" deskripsi="Atur pretest atau posttest, isi soal, lalu jadwalkan untuk kelas." kembali="/instruktur/master_ujian" />
+      <div className="mx-auto max-w-3xl">
+        <HeaderHalaman icon={FilePlus2} judul="Buat ujian baru" deskripsi="Pilih materi dan atur jadwal ujian." kembali="/instruktur/master_ujian" />
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         <FormUjian kembali="/instruktur/master_ujian" saving={saving} onSimpan={simpan} />
       </div>

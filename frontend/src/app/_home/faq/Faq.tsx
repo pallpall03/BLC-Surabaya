@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import SectionWrap from "./SectionWrap";
-import { ambilFaq, type Faq as ItemFaq } from "../administrator/faq/data";
+import SectionWrap from "../SectionWrap";
+import { ambilFaq, type Faq as ItemFaq } from "../../administrator/faq/data";
 
 export default function Faq() {
   const [daftar, setDaftar] = useState<ItemFaq[]>([]);

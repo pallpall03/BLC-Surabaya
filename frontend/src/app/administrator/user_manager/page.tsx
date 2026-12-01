@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { KeyRound, Pencil, Plus, Search, Trash2, X, Users } from "lucide-react";
 import { ambilUser, ambilInstruktur, simpanUser, hapusUser, type User, type InstrukturItem } from "./data";
-import { daftarRole, type RoleUser } from "../_shared/role";
+import { daftarRole, type RoleUser } from '@/app/_shared/role';
 import ResetPasswordModal from "./ResetPasswordModal";
 
 const warnaRole: Record<RoleUser, string> = {
@@ -31,24 +31,26 @@ export default function HalamanUserManager() {
   const [reset, setReset] = useState<User | null>(null);
   const [resetInstruktur, setResetInstruktur] = useState<InstrukturItem | null>(null);
 
-  // modal tambah/ubah: null = tertutup, {} = tambah, {id} = ubah
+    // modal tambah/ubah: null = tertutup, {} = tambah, {id} = ubah
     const [modal, setModal] = useState<{ id?: number } | null>(null);
-      const [username, setUsername] = useState('');
-      const [email, setEmail] = useState('');
-      const [role, setRole] = useState<RoleUser>('operator');
-      const [aktif, setAktif] = useState<boolean>(true);
-      const [password, setPassword] = useState('');
-            const [galat, setGalat] = useState('');
+    const [username, setUsername] = useState('');
+    const [email, setEmail] = useState('');
+    const [namaLengkap, setNamaLengkap] = useState('');
+    const [role, setRole] = useState<RoleUser>('operator');
+    const [aktif, setAktif] = useState<boolean>(true);
+    const [password, setPassword] = useState('');
+    const [galat, setGalat] = useState('');
+
+    const muatSemua = useCallback(async () => {
+    const [users, instruktur] = await Promise.all([ambilUser(), ambilInstruktur()]);
+    setDaftar(users);
+    setInstrukturData(instruktur);
+    setMemuat(false);
+  }, []);
 
   useEffect(() => {
-    const muatSemua = async () => {
-      const [users, instruktur] = await Promise.all([ambilUser(), ambilInstruktur()]);
-      setDaftar(users);
-      setInstrukturData(instruktur);
-      setMemuat(false);
-    };
     muatSemua();
-  }, []);
+  }, [muatSemua]);
 
   const hasil = useMemo(
     () => {
@@ -74,6 +76,7 @@ export default function HalamanUserManager() {
   function bukaTambah() {
           setUsername('');
           setEmail('');
+          setNamaLengkap('');
           setRole(tab === 'semua' ? 'operator' : tab);
           setAktif(true);
           setPassword('');
@@ -84,6 +87,7 @@ export default function HalamanUserManager() {
         function bukaUbah(u: User) {
           setUsername(u.username);
           setEmail(u.email);
+          setNamaLengkap(u.nickname);
           setRole(u.role);
           setAktif(u.aktif);
           setPassword('');
@@ -92,33 +96,40 @@ export default function HalamanUserManager() {
         }
 
   async function handleSimpan() {
-      const id = modal?.id;
+        const id = modal?.id;
 
-      if (!username.trim() || !email.trim()) {
-        return setGalat("Username dan email wajib diisi.");
-      }
-      if (!email.includes("@")) {
-        return setGalat("Format email tidak valid.");
-      }
-      if (daftar.some((u) => u.username === username.trim() && u.id !== id)) {
-        return setGalat("Username sudah dipakai.");
-      }
-      if (daftar.some((u) => u.email === email.trim() && u.id !== id)) {
-        return setGalat("Email sudah dipakai.");
-      }
-      if (!id && password.length < 8) {
-        return setGalat("Password minimal 8 karakter.");
-      }
+        if (!username.trim() || !email.trim() || !namaLengkap.trim()) {
+          return setGalat("Username, email, dan nama lengkap wajib diisi.");
+        }
+        if (!email.includes("@")) {
+          return setGalat("Format email tidak valid.");
+        }
+        if (daftar.some((u) => u.username === username.trim() && u.id !== id)) {
+          return setGalat("Username sudah dipakai.");
+        }
+        if (daftar.some((u) => u.email === email.trim() && u.id !== id)) {
+          return setGalat("Email sudah dipakai.");
+        }
+        if (!id && password.length < 8) {
+          return setGalat("Password minimal 8 karakter.");
+        }
 
-      const hasilSimpan = await simpanUser(
-                    { username: username.trim(), email: email.trim(), role, aktif, password: id ? undefined : password },
-                    id
-                  );
-    setDaftar((lama) =>
-      id ? lama.map((u) => (u.id === id ? hasilSimpan : u)) : [...lama, hasilSimpan]
-    );
-    setModal(null);
-  }
+        const hasilSimpan = await simpanUser(
+                            { username: username.trim(), email: email.trim(), nama_lengkap: namaLengkap.trim(), role, aktif, password: id ? undefined : password },
+                            id
+                          );
+            setDaftar((lama) => {
+              // Cek apakah user dengan ID hasilSimpan.id sudah ada di list
+              const existingIndex = lama.findIndex((u) => u.id === hasilSimpan.id);
+              if (existingIndex >= 0) {
+                // REPLACE: update entry yang sudah ada
+                return lama.map((u, i) => (i === existingIndex ? hasilSimpan : u));
+              }
+              // APPEND: user baru
+              return id ? lama.map((u) => (u.id === id ? hasilSimpan : u)) : [...lama, hasilSimpan];
+            });
+            setModal(null);
+    }
 
   async function handleHapus(u: User) {
     // jaga supaya administrator terakhir tidak terhapus
@@ -384,17 +395,26 @@ export default function HalamanUserManager() {
             </div>
 
             <div className="space-y-4 p-6">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Username</label>
-                <input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  autoComplete="off"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                          <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700">Username</label>
+                            <input
+                              value={username}
+                              onChange={(e) => setUsername(e.target.value)}
+                              autoComplete="off"
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700">Nama Lengkap</label>
+                            <input
+                              value={namaLengkap}
+                              onChange={(e) => setNamaLengkap(e.target.value)}
+                              autoComplete="name"
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>
                 <input
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -485,7 +505,7 @@ export default function HalamanUserManager() {
 
       {/* MODAL RESET PASSWORD */}
             {reset && <ResetPasswordModal user={reset} onTutup={() => setReset(null)} />}
-            {resetInstruktur && <ResetPasswordModal user={resetInstruktur} onTutup={() => setResetInstruktur(null)} />}
+            {resetInstruktur && <ResetPasswordModal user={resetInstruktur} onTutup={() => setResetInstruktur(null)} onBerhasil={muatSemua} />}
           </div>
   );
 }

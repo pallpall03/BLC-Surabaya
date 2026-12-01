@@ -154,10 +154,14 @@ export async function ubahStatusTestimoni(
   }
 }
 export const menuNavbar = [
-  { label: "Beranda", id: "beranda", anak: false },
+  { label: "Beranda", id: "beranda" },
   { label: "Informasi", id: "informasi", anak: true },
-  { label: "Artikel", id: "artikel", anak: false },
-  { label: "Lokasi", id: "lokasi", anak: false },
-  { label: "Testimoni", id: "testimoni", anak: false },
-  { label: "Pengguna", id: "pengguna", anak: false },
+  { label: "Artikel", id: "artikel" },
+  { label: "Lokasi", id: "lokasi" },
+  { label: "Tim", id: "tim" },
+  { label: "Testimoni", id: "testimoni" },
+  { label: "Buku Tamu", id: "buku-tamu" },
+  { label: "Kontak", id: "kontak" },
 ];
+
+export const idSection = menuNavbar.map((item) => item.id);
