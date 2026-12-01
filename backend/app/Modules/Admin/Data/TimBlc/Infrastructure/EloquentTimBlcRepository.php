@@ -25,51 +25,34 @@ final class EloquentTimBlcRepository implements TimBlcRepository
     }
 
     public function create(array $data): mixed
-        {
-            // Extract user-related fields if role is instruktur
-            $role = $data['role'] ?? 'instruktur';
-            $userId = null;
-            $canLogin = false;
+            {
+                // Extract user-related fields if role is instruktur
+                $role = $data['role'] ?? 'instruktur';
+                $userId = null;
+                $canLogin = false;
 
-            if ($role === 'instruktur' && isset($data['email']) && !empty($data['email'])) {
-                // Cari user existing berdasarkan email
-                $existingUser = User::where('email', $data['email'])->first();
+                if ($role === 'instruktur' && isset($data['email']) && !empty($data['email'])) {
+                    // Cek apakah sudah ada user dengan email ini
+                    $existingUser = User::where('email', $data['email'])->first();
 
-                if ($existingUser) {
-                    $userId = $existingUser->id;
-                } else {
-                    // Buat user baru
-                    $roleInstuktur = Role::where('slug', 'instruktur')->first();
-                    $username = strtolower(preg_replace('/[^a-z0-9_]/', '', ($data['username'] ?? strtok($data['email'], '@'))));
-                    // Pastikan username unik
-                    $baseUsername = $username;
-                    $counter = 1;
-                    while (User::where('username', $username)->exists()) {
-                        $username = $baseUsername . $counter++;
+                    if ($existingUser) {
+                        // Link ke user existing
+                        $userId = $existingUser->id;
+                        $canLogin = !is_null($existingUser->password) && $existingUser->is_aktif;
                     }
-
-                    $existingUser = User::create([
-                        'name' => $data['nama_lengkap'] ?? '',
-                        'email' => $data['email'],
-                        'username' => $username,
-                        'role_id' => $roleInstuktur->id,
-                        'is_aktif' => true,
-                        'password' => bcrypt('changeme123'), // placeholder
-                    ]);
-                    $userId = $existingUser->id;
+                    // ELSE: user_id tetap null, canLogin = false
+                    // Admin harus klik "Set Password" di User Manager untuk buat akun
                 }
-                $canLogin = $existingUser ? true : false;
+
+                $timData = array_merge($data, [
+                    'user_id' => $userId,
+                ]);
+
+                $model = TimBlcModel::create($timData);
+                $domain = $this->toDomain($model->fresh('lokasi'), $canLogin);
+
+                return $domain;
             }
-
-            $timData = array_merge($data, [
-                'user_id' => $userId,
-            ]);
-
-            $model = TimBlcModel::create($timData);
-                        $domain = $this->toDomain($model->fresh('lokasi'), $canLogin);
-
-                        return $domain;
-        }
 
     public function update(int $id, array $data): mixed
         {
@@ -110,9 +93,16 @@ final class EloquentTimBlcRepository implements TimBlcRepository
         }
 
     public function delete(int $id): void
-    {
-        TimBlcModel::findOrFail($id)->delete();
-    }
+        {
+            $model = TimBlcModel::findOrFail($id);
+
+            // Soft delete: unlink user_id, set is_delete=true
+            // JANGAN hapus User terkait (data login, riwayat, dll tetap utuh)
+            $model->update([
+                'user_id' => null,
+                'is_delete' => true,
+            ]);
+        }
 
     public function getByRole(string $role): array
     {

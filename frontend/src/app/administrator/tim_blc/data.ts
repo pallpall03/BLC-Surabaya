@@ -25,8 +25,10 @@ export type FormTimBlc = {
   is_delete: boolean;
 };
 
-const KUNCI = "blc-tim-admin";
-const API_BASE = "/api/v1";
+import { invalidateBothAdminCaches } from '../_shared/cache';
+
+const KUNCI = 'blc-tim-admin';
+const API_BASE = '/api/v1';
 
 const dataAwal: TimBlc[] = [
   {
@@ -166,7 +168,7 @@ export async function simpanTimBlc(
 ): Promise<{ success: boolean; data: TimBlc }> {
   const payload = {
     nama_lengkap: data.nama_lengkap,
-    role: data.role || "instruktur",
+    role: data.role || 'instruktur',
     gender: data.gender || null,
     email: data.email || null,
     phone: data.phone || null,
@@ -177,13 +179,13 @@ export async function simpanTimBlc(
 
   try {
     const url = id ? `${API_BASE}/tim-blc/${id}` : `${API_BASE}/tim-blc`;
-    const method = id ? "PUT" : "POST";
+    const method = id ? 'PUT' : 'POST';
 
     const res = await fetch(url, {
       method,
-      headers: { "Content-Type": "application/json" },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      credentials: "include",
+      credentials: 'include',
     });
 
     if (!res.ok) {
@@ -195,16 +197,12 @@ export async function simpanTimBlc(
     const json = await res.json();
     const hasil = normalisasi(json.data ?? json);
 
-    // Sync ke cache lokal
-    const current = bacaCache();
-    const updated = id
-      ? current.map((x) => (x.id === id ? hasil : x))
-      : [hasil, ...current.filter((x) => x.id !== hasil.id)];
-    simpanCache(updated);
+    // Invalidate both caches so User Manager stays in sync
+    invalidateBothAdminCaches();
 
     return { success: true, data: hasil };
   } catch (err: any) {
-    console.error("Gagal simpan ke API tim-blc:", err);
+    console.error('Gagal simpan ke API tim-blc:', err);
     throw err;
   }
 }
@@ -215,10 +213,10 @@ export async function ubahStatusTimBlc(
 ): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE}/tim-blc/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ is_delete }),
-      credentials: "include",
+      credentials: 'include',
     });
 
     if (!res.ok) {
@@ -226,14 +224,10 @@ export async function ubahStatusTimBlc(
       throw new Error(errJson?.message || `Gagal ubah status tim (${res.status})`);
     }
 
-    const current = bacaCache();
-    const updated = current.map((x) =>
-      x.id === id ? { ...x, is_delete } : x
-    );
-    simpanCache(updated);
+    invalidateBothAdminCaches();
     return true;
   } catch (err) {
-    console.error("Gagal update status via API:", err);
+    console.error('Gagal update status via API:', err);
     throw err;
   }
 }
@@ -241,8 +235,8 @@ export async function ubahStatusTimBlc(
 export async function hapusTimBlc(id: number): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE}/tim-blc/${id}`, {
-      method: "DELETE",
-      credentials: "include",
+      method: 'DELETE',
+      credentials: 'include',
     });
 
     if (!res.ok) {
@@ -250,12 +244,10 @@ export async function hapusTimBlc(id: number): Promise<boolean> {
       throw new Error(errJson?.message || `Gagal menghapus personil (${res.status})`);
     }
 
-    const current = bacaCache();
-    const updated = current.filter((x) => x.id !== id);
-    simpanCache(updated);
+    invalidateBothAdminCaches();
     return true;
   } catch (err) {
-    console.error("Gagal hapus tim dari API:", err);
+    console.error('Gagal hapus tim dari API:', err);
     throw err;
   }
 }

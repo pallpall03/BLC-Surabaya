@@ -5,6 +5,7 @@ namespace App\Modules\Admin\System\Pengguna\Http;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
+use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
 use App\Modules\Admin\System\Pengguna\Contracts\PenggunaRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -111,21 +112,57 @@ final class PenggunaController extends Controller
                 return response()->json(['message' => 'Tim BLC sudah memiliki akun login'], 422);
             }
 
-            // Create user via TimBlcRepository's createWithUser
+            // Create user via PenggunaRepository
             $userData = [
                 'email' => $request->input('email'),
                 'password' => $request->input('password'),
                 'nama_lengkap' => $request->input('nama_lengkap') ?? $timBlc->namaLengkap,
                 'username' => $request->input('username') ?? strtok($timBlc->email, '@'),
-                'role' => 'instruktur',
+                'role_id' => Role::where('slug', 'instruktur')->first()?->id,
+                'tipe' => 'instruktur',
+                'is_aktif' => true,
             ];
-            $timBlc = $this->timBlcRepository->createWithUser($userData);
-            
-            // Return the created user
-            return response()->json(['data' => $timBlc], 201);
+            $user = $this->repository->create($userData);
+
+            // Link user to TimBlc
+            $timBlcModel = TimBlcModel::find($timBlc->id);
+            $timBlcModel->user_id = $user->id;
+            $timBlcModel->save();
+
+            // Return merged data (User + TimBlc)
+            $merged = [
+                'id' => $user->id,
+                'namaLengkap' => $timBlc->namaLengkap,
+                'email' => $timBlc->email,
+                'username' => $user->username ?? $timBlc->username,
+                'isAktif' => true,
+                'levelSlug' => 'instruktur',
+                'tim_blc_id' => $timBlc->id,
+                'nama_lengkap' => $timBlc->namaLengkap,
+                'email_tim_blc' => $timBlc->email,
+                'gender' => $timBlc->gender,
+                'avatar' => $timBlc->avatar,
+                'phone' => $timBlc->phone,
+                'lokasi_blc_id' => $timBlc->lokasiBlcId,
+                'nama_lokasi' => $timBlc->namaLokasi,
+                'can_login' => true,
+            ];
+
+            return response()->json(['data' => $merged], 201);
         }
 
         $user = $this->repository->create($validated);
+
+        // Jika role instruktur, return data merged (User + TimBlc) agar frontend tidak perlu reload
+        $backendRole = $user->levelSlug ?? '';
+        if ($backendRole === 'instruktur') {
+            $timBlcData = $this->timBlcRepository->getInstrukturWithUserStatus();
+            $merged = collect($timBlcData)->firstWhere('user.email', $user->email);
+            if ($merged) {
+                return response()->json(['data' => $merged], 201);
+            }
+        }
+
         return response()->json(['data' => $user], 201);
     }
 
@@ -139,19 +176,30 @@ final class PenggunaController extends Controller
     }
 
     public function update(Request $request, int $id): JsonResponse
-    {
-        $user = $this->repository->find($id);
-        if (!$user) {
-            return response()->json(['message' => 'User not found'], 404);
+        {
+            $user = $this->repository->find($id);
+            if (!$user) {
+                return response()->json(['message' => 'User not found'], 404);
+            }
+
+            $isPasswordOnly = $request->has('password') && !$request->has('nama_lengkap') && !$request->has('email') && !$request->has('role');
+
+            $validated = $this->validateRequest($request, $id, $isPasswordOnly);
+
+            $user = $this->repository->update($id, $validated);
+
+            // Jika role instruktur, return data merged (User + TimBlc) agar frontend tidak perlu reload
+            $backendRole = $user->levelSlug ?? '';
+            if ($backendRole === 'instruktur') {
+                $timBlcData = $this->timBlcRepository->getInstrukturWithUserStatus();
+                $merged = collect($timBlcData)->firstWhere('user.id', $id);
+                if ($merged) {
+                    return response()->json(['data' => $merged]);
+                }
+            }
+
+            return response()->json(['data' => $user]);
         }
-
-        $isPasswordOnly = $request->has('password') && !$request->has('nama_lengkap') && !$request->has('email') && !$request->has('role');
-        
-        $validated = $this->validateRequest($request, $id, $isPasswordOnly);
-
-        $user = $this->repository->update($id, $validated);
-        return response()->json(['data' => $user]);
-    }
 
     public function destroy(int $id): JsonResponse
     {

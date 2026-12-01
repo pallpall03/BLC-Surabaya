@@ -205,42 +205,47 @@ export default function TimBlcAdminPage() {
   }
 
   async function handleSimpan(e: React.FormEvent) {
-    e.preventDefault();
-    if (!namaLengkap.trim()) {
-      setGalat("Nama Personil wajib diisi.");
-      return;
-    }
-
-    setMenyimpan(true);
-    setGalat("");
-
-    try {
-      let avatarFinal = avatar;
-      if (fileFoto) {
-        avatarFinal = await kompresFoto(fileFoto);
+      e.preventDefault();
+      if (!namaLengkap.trim()) {
+        setGalat('Nama Personil wajib diisi.');
+        return;
+      }
+      // Validasi email wajib untuk Instruktur
+      if (role === 'instruktur' && !email.trim()) {
+        setGalat('Email wajib diisi untuk Instruktur (untuk membuat akun login).');
+        return;
       }
 
-      const formPayload: FormTimBlc = {
-        nama_lengkap: namaLengkap.trim(),
-        role: role.trim() || "instruktur",
-        lokasi_blc_id: lokasiBlcId === "" ? null : Number(lokasiBlcId),
-        avatar: avatarFinal || null,
-        is_delete: !aktif, // Aktif: Ya -> is_delete: false, Tidak -> is_delete: true
-        email: email.trim() || null,
-        phone: phone.trim() || null,
-      };
+      setMenyimpan(true);
+      setGalat('');
 
-      const res = await simpanTimBlc(formPayload, idUbah ?? undefined);
-      if (res.success) {
-        setModalTerbuka(false);
-        await muatData();
+      try {
+        let avatarFinal = avatar;
+        if (fileFoto) {
+          avatarFinal = await kompresFoto(fileFoto);
+        }
+
+        const formPayload: FormTimBlc = {
+          nama_lengkap: namaLengkap.trim(),
+          role: role.trim() || 'instruktur',
+          lokasi_blc_id: lokasiBlcId === '' ? null : Number(lokasiBlcId),
+          avatar: avatarFinal || null,
+          is_delete: !aktif, // Aktif: Ya -> is_delete: false, Tidak -> is_delete: true
+          email: email.trim() || null,
+          phone: phone.trim() || null,
+        };
+
+        const res = await simpanTimBlc(formPayload, idUbah ?? undefined);
+        if (res.success) {
+          setModalTerbuka(false);
+          await muatData();
+        }
+      } catch (err: any) {
+        setGalat(err.message || 'Gagal menyimpan data.');
+      } finally {
+        setMenyimpan(false);
       }
-    } catch (err: any) {
-      setGalat(err.message || "Gagal menyimpan data.");
-    } finally {
-      setMenyimpan(false);
     }
-  }
 
   async function handleHapus(item: TimBlc) {
     const konfirmasi = window.confirm(
@@ -670,64 +675,71 @@ export default function TimBlcAdminPage() {
               </div>
 
               {/* INFORMASI TAMBAHAN (OPSIONAL) */}
-              <div className="border-t border-slate-100 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setTampilkanOpsional(!tampilkanOpsional)}
-                  className="flex items-center justify-between w-full text-xs font-semibold text-slate-500 hover:text-slate-800"
-                >
-                  <span>Informasi Tambahan (Opsional)</span>
-                  <ChevronDown
-                    size={16}
-                    className={`transition-transform ${tampilkanOpsional ? "rotate-180" : ""}`}
-                  />
-                </button>
+                            <div className="border-t border-slate-100 pt-3">
+                              <button
+                                type="button"
+                                onClick={() => setTampilkanOpsional(!tampilkanOpsional)}
+                                className="flex items-center justify-between w-full text-xs font-semibold text-slate-500 hover:text-slate-800"
+                              >
+                                <span>Informasi Tambahan (Opsional)</span>
+                                <ChevronDown
+                                  size={16}
+                                  className={`transition-transform ${tampilkanOpsional ? "rotate-180" : ""}`}
+                                />
+                              </button>
 
-                {tampilkanOpsional && (
-                  <div className="mt-3 space-y-3 rounded-xl bg-slate-50 p-3.5">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">
-                        Email Personil
-                      </label>
-                      <input
-                        type="email"
-                        placeholder="contoh: personil@blc.go.id"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
-                      />
-                    </div>
+                              {tampilkanOpsional && (
+                                <div className="mt-3 space-y-3 rounded-xl bg-slate-50 p-3.5">
+                                  <div>
+                                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                                      Email Personil
+                                      {role === 'instruktur' && <span className="text-rose-500 ml-1">*</span>}
+                                    </label>
+                                    <input
+                                      type="email"
+                                      placeholder="contoh: personil@blc.go.id"
+                                      value={email}
+                                      onChange={(e) => setEmail(e.target.value)}
+                                      className={`w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500 ${
+                                        role === 'instruktur' && !email.trim() ? 'border-rose-500' : ''
+                                      }`}
+                                      required={role === 'instruktur'}
+                                    />
+                                    {role === 'instruktur' && !email.trim() && (
+                                      <p className="mt-1 text-xs text-rose-600">Email wajib diisi untuk Instruktur (untuk membuat akun login)</p>
+                                    )}
+                                  </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">
-                        Nomor Telepon / WhatsApp
-                      </label>
-                      <input
-                        type="tel"
-                        placeholder="contoh: 08123456789"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
-                      />
-                    </div>
+                                  <div>
+                                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                                      Nomor Telepon / WhatsApp
+                                    </label>
+                                    <input
+                                      type="tel"
+                                      placeholder="contoh: 08123456789"
+                                      value={phone}
+                                      onChange={(e) => setPhone(e.target.value)}
+                                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                                    />
+                                  </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">
-                        Role / Posisi
-                      </label>
-                      <select
-                        value={role}
-                        onChange={(e) => setRole(e.target.value)}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
-                      >
-                        <option value="instruktur">Instruktur</option>
-                        <option value="koordinator">Koordinator</option>
-                        <option value="operator">Operator</option>
-                      </select>
-                    </div>
-                  </div>
-                )}
-              </div>
+                                  <div>
+                                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                                      Role / Posisi
+                                    </label>
+                                    <select
+                                      value={role}
+                                      onChange={(e) => setRole(e.target.value)}
+                                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                                    >
+                                      <option value="instruktur">Instruktur</option>
+                                      <option value="koordinator">Koordinator</option>
+                                      <option value="operator">Operator</option>
+                                    </select>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
 
               {/* FOOTER MODAL */}
               <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">

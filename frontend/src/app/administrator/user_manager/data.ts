@@ -1,5 +1,6 @@
-import { apiGet, apiPost, apiPut, apiDelete } from "@/lib/api";
-import type { RoleUser } from "../_shared/role";
+import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
+import type { RoleUser } from '../_shared/role';
+import { invalidateBothAdminCaches } from '../_shared/cache';
 
 export type User = {
   id: number;
@@ -29,6 +30,7 @@ export type FormUser = {
   role: RoleUser;
   aktif: boolean;
   password?: string; // hanya diisi saat tambah akun baru
+  lokasi_blc_id?: number | null; // untuk instruktur, sinkron ke TimBlc
 };
 
 const CACHE_KEY = "blc-user-manager-admin";
@@ -166,33 +168,47 @@ export async function simpanUser(data: FormUser, id?: number): Promise<User> {
   // Map frontend role ke backend role slug yang valid
   const backendRole = mapRoleToBackend(data.role);
 
-  const payload = {
+  const payload: Record<string, any> = {
     nama_lengkap: data.username,
     username: data.username,
     email: data.email,
     password: data.password,
     password_confirmation: data.password,
     is_aktif: data.aktif,
-    role: backendRole, // kirim role slug yang valid untuk backend
+    role: backendRole,
   };
+
+  // Include lokasi_blc_id for instruktur role
+  if (data.lokasi_blc_id !== undefined && data.lokasi_blc_id !== null) {
+    payload.lokasi_blc_id = data.lokasi_blc_id;
+  }
 
   try {
     const json = await (id
       ? apiPut<any>(`/users/${id}`, payload)
-      : apiPost<any>("/users", payload));
+      : apiPost<any>('/users', payload));
+
+    // Jika update instruktur, ambil data terbaru dari API (termasuk TimBLC merge)
+    const isInstruktur = data.role === 'instruktur' || backendRole === 'instruktur';
 
     const hasil = transformUser(json.data ?? json);
 
-    // Sync ke cache lokal
-    const current = bacaCache();
-    const updated = id
-      ? current.map((x) => (x.id === id ? hasil : x))
-      : [hasil, ...current.filter((x) => x.id !== hasil.id)];
-    simpanCache(updated);
+    // Invalidate both caches so TimBlc page stays in sync
+    invalidateBothAdminCaches();
+
+    // Jika instruktur, refresh data dari API untuk mendapatkan TimBLC merge terbaru
+    if (isInstruktur) {
+      const instrukturBaru = await ambilInstruktur();
+      // Cari item yang baru dibuat/diupdate: pakai id jika ada, fallback ke email
+      const target = id
+        ? instrukturBaru.find((x) => x.id === id)
+        : instrukturBaru.find((x) => x.email === data.email || x.username === data.username);
+      return target ?? hasil;
+    }
 
     return hasil;
   } catch (err: any) {
-    console.error("Gagal simpan ke API users:", err);
+    console.error('Gagal simpan ke API users:', err);
     throw err;
   }
 }
@@ -237,11 +253,9 @@ export async function hapusUser(id: number): Promise<void> {
   try {
     await apiDelete(`/users/${id}`);
 
-    const current = bacaCache();
-    const updated = current.filter((x) => x.id !== id);
-    simpanCache(updated);
+    invalidateBothAdminCaches();
   } catch (err) {
-    console.error("Gagal hapus user dari API:", err);
+    console.error('Gagal hapus user dari API:', err);
     throw err;
   }
 }

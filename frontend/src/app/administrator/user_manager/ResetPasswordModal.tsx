@@ -43,8 +43,8 @@ export default function ResetPasswordModal({
   const [hasil, setHasil] = useState<string | null>(null);
   const [tersalin, setTersalin] = useState<boolean>(false);
 
-  const isInstruktur = "timBlcId" in user && user.timBlcId !== undefined;
-  const userId = isInstruktur ? user.timBlcId : user.id;
+  const isInstruktur = 'timBlcId' in user && user.timBlcId !== undefined;
+    const userId = isInstruktur ? (user.timBlcId ?? 0) : (user.id ?? 0);
   const namaRole = isInstruktur ? "Instruktur" : (daftarRole.find((r) => r.kode === user.role)?.label ?? user.role);
 
   const skor = [

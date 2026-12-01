@@ -32,13 +32,15 @@ export default function HalamanUserManager() {
   const [resetInstruktur, setResetInstruktur] = useState<InstrukturItem | null>(null);
 
   // modal tambah/ubah: null = tertutup, {} = tambah, {id} = ubah
-  const [modal, setModal] = useState<{ id?: number } | null>(null);
-    const [username, setUsername] = useState("");
-    const [email, setEmail] = useState("");
-    const [role, setRole] = useState<RoleUser>("operator");
-    const [aktif, setAktif] = useState<boolean>(true);
-    const [password, setPassword] = useState("");
-    const [galat, setGalat] = useState("");
+    const [modal, setModal] = useState<{ id?: number } | null>(null);
+      const [username, setUsername] = useState('');
+      const [email, setEmail] = useState('');
+      const [role, setRole] = useState<RoleUser>('operator');
+      const [aktif, setAktif] = useState<boolean>(true);
+      const [password, setPassword] = useState('');
+      const [lokasiBlcId, setLokasiBlcId] = useState<number | null>(null);
+      const [lokasiOptions, setLokasiOptions] = useState<{ id: number; nama: string }[]>([]);
+      const [galat, setGalat] = useState('');
 
   useEffect(() => {
     const muatSemua = async () => {
@@ -72,24 +74,45 @@ export default function HalamanUserManager() {
   const tampil = hasil.slice(awal, awal + BARIS);
 
   function bukaTambah() {
-      setUsername("");
-      setEmail("");
-      setRole(tab === "semua" ? "operator" : tab);
-      setAktif(true);
-      setPassword("");
-      setGalat("");
-      setModal({});
-    }
+        setUsername('');
+        setEmail('');
+        setRole(tab === 'semua' ? 'operator' : tab);
+        setAktif(true);
+        setPassword('');
+        setLokasiBlcId(null);
+        setGalat('');
+        setModal({});
+        if (tab === 'semua' ? 'operator' : tab === 'instruktur') {
+          fetchLokasiOptions();
+        }
+      }
 
-    function bukaUbah(u: User) {
-      setUsername(u.username);
-      setEmail(u.email);
-      setRole(u.role);
-      setAktif(u.aktif);
-      setPassword("");
-      setGalat("");
-      setModal({ id: u.id });
-    }
+      function bukaUbah(u: User) {
+        setUsername(u.username);
+        setEmail(u.email);
+        setRole(u.role);
+        setAktif(u.aktif);
+        setPassword('');
+        setLokasiBlcId(null);
+        setGalat('');
+        setModal({ id: u.id });
+        if (u.role === 'instruktur') {
+          fetchLokasiOptions();
+        }
+      }
+
+      async function fetchLokasiOptions() {
+        try {
+          const res = await fetch('/api/v1/data/lokasi-blc', { credentials: 'include' });
+          if (res.ok) {
+            const json = await res.json();
+            const data = Array.isArray(json.data) ? json.data : json;
+            setLokasiOptions(data.map((l: any) => ({ id: l.id, nama: l.nama })));
+          }
+        } catch {
+          // abaikan error, dropdown kosong
+        }
+      }
 
   async function handleSimpan() {
       const id = modal?.id;
@@ -111,9 +134,9 @@ export default function HalamanUserManager() {
       }
 
       const hasilSimpan = await simpanUser(
-        { username: username.trim(), email: email.trim(), role, aktif, password: id ? undefined : password },
-        id
-      );
+              { username: username.trim(), email: email.trim(), role, aktif, password: id ? undefined : password, lokasi_blc_id: role === 'instruktur' ? lokasiBlcId : undefined },
+              id
+            );
     setDaftar((lama) =>
       id ? lama.map((u) => (u.id === id ? hasilSimpan : u)) : [...lama, hasilSimpan]
     );
@@ -233,16 +256,16 @@ export default function HalamanUserManager() {
                               </td>
                             </tr>
                           ) : (
-                                                                                tampil.map((u, i) => {
-                                                                                  const isInstruktur = tab === "instruktur";
-                                                                                  const namaTampil = isInstruktur ? (u.namaLengkap ?? u.nickname) : u.nickname;
-                                                                                  const emailTampil = isInstruktur ? (u.emailTimBlc ?? u.email) : u.email;
-                                                                                  const canLogin = isInstruktur ? (u as InstrukturItem).canLogin : true;
-                                                                                  // Key unik: user pakai id, TimBLC pakai timBlcId
-                                                                                  const item = u as InstrukturItem;
-                                                                                  const rowKey = isInstruktur && item.timBlcId
-                                                                                    ? `timblc-${item.timBlcId}`
-                                                                                    : `user-${item.id ?? i}`; // fallback ke index jika id undefined
+                                                                                                          tampil.map((u, i) => {
+                                                                                                            const isInstruktur = tab === 'instruktur';
+                                                                                                            const item = u as InstrukturItem;
+                                                                                                            const namaTampil = isInstruktur ? (item.namaLengkap ?? item.nickname) : item.nickname;
+                                                                                                            const emailTampil = isInstruktur ? (item.emailTimBlc ?? item.email) : item.email;
+                                                                                                            const canLogin = isInstruktur ? item.canLogin : true;
+                                                                                                            // Key unik: user pakai id, TimBLC pakai timBlcId
+                                                                                                            const rowKey = isInstruktur && item.timBlcId
+                                                                                                              ? `timblc-${item.timBlcId}`
+                                                                                                              : `user-${item.id ?? i}`; // fallback ke index jika id undefined
                              
                                                                                   return (
                                                                                     <tr key={rowKey} className="transition hover:bg-slate-50">
@@ -404,21 +427,50 @@ export default function HalamanUserManager() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">Role</label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as RoleUser)}
-                  className={inputClass}
-                >
-                  {daftarRole.map((r) => (
-                    <option key={r.kode} value={r.kode}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                              <label className="mb-1 block text-sm font-medium text-slate-700">Role</label>
+                              <select
+                                value={role}
+                                onChange={(e) => {
+                                  const newRole = e.target.value as RoleUser;
+                                  setRole(newRole);
+                                  if (newRole === 'instruktur') {
+                                    fetchLokasiOptions();
+                                  } else {
+                                    setLokasiBlcId(null);
+                                  }
+                                }}
+                                className={inputClass}
+                              >
+                                {daftarRole.map((r) => (
+                                  <option key={r.kode} value={r.kode}>
+                                    {r.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
 
-              {/* password hanya saat tambah; untuk akun lama pakai tombol Reset di tabel */}
+                            {role === 'instruktur' && (
+                              <div>
+                                <label className="mb-1 block text-sm font-medium text-slate-700">Lokasi BLC <span className="text-sky-600">(opsional)</span></label>
+                                <select
+                                  value={lokasiBlcId ?? ''}
+                                  onChange={(e) => setLokasiBlcId(e.target.value ? Number(e.target.value) : null)}
+                                  className={inputClass}
+                                >
+                                  <option value="">-- Pilih Lokasi BLC --</option>
+                                  {lokasiOptions.map((l) => (
+                                    <option key={l.id} value={l.id}>
+                                      {l.nama}
+                                    </option>
+                                  ))}
+                                </select>
+                                <p className="mt-1 text-xs text-slate-400">
+                                  Lokasi penugasan instruktur. Akan disinkronkan ke Tim BLC.
+                                </p>
+                              </div>
+                            )}
+
+                            {/* password hanya saat tambah; untuk akun lama pakai tombol Reset di tabel */}
               {!modal.id && (
                 <div>
                   <label className="mb-1 block text-sm font-medium text-slate-700">
@@ -481,7 +533,8 @@ export default function HalamanUserManager() {
       )}
 
       {/* MODAL RESET PASSWORD */}
-      {reset && <ResetPasswordModal user={reset} onTutup={() => setReset(null)} />}
-    </div>
+            {reset && <ResetPasswordModal user={reset} onTutup={() => setReset(null)} />}
+            {resetInstruktur && <ResetPasswordModal user={resetInstruktur} onTutup={() => setResetInstruktur(null)} />}
+          </div>
   );
 }

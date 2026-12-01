@@ -3,6 +3,7 @@
 namespace App\Modules\Admin\System\Pengguna\Infrastructure;
 
 use App\Models\Role;
+use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
 use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
 use App\Modules\Admin\System\Pengguna\Contracts\PenggunaRepository;
 use App\Modules\Admin\System\Pengguna\Domain\Pengguna;
@@ -14,6 +15,10 @@ use Illuminate\Support\Facades\Hash;
  */
 final class EloquentPenggunaRepository implements PenggunaRepository
 {
+    public function __construct(
+        private readonly TimBlcRepository $timBlcRepository
+    ) {}
+
     public function all(): array
     {
         return PenggunaModel::with('role')->latest()->get()->map(fn ($m) => $this->toDomain($m))->all();
@@ -27,6 +32,17 @@ final class EloquentPenggunaRepository implements PenggunaRepository
 
     public function create(array $data): mixed
     {
+        // Cek apakah role adalah instruktur (dari role_id atau tipe)
+        $isInstruktur = false;
+        if (isset($data['role_id'])) {
+            $role = Role::find($data['role_id']);
+            if ($role && $role->slug === 'instruktur') {
+                $isInstruktur = true;
+            }
+        } elseif (isset($data['tipe']) && $data['tipe'] === 'instruktur') {
+            $isInstruktur = true;
+        }
+
         if (isset($data['password'])) {
             $data['password'] = Hash::make($data['password']);
             $data['plain_password'] = $data['password'];
@@ -41,6 +57,9 @@ final class EloquentPenggunaRepository implements PenggunaRepository
             $role = Role::find($data['role_id']);
             if ($role) {
                 $data['tipe'] = $role->slug;
+                if ($role->slug === 'instruktur') {
+                    $isInstruktur = true;
+                }
             }
         }
         if (!isset($data['status'])) {
@@ -49,7 +68,20 @@ final class EloquentPenggunaRepository implements PenggunaRepository
         if (!isset($data['is_aktif'])) {
             $data['is_aktif'] = true;
         }
+
         $model = PenggunaModel::create($data);
+
+        // Auto-create TimBlc minimal jika role = instruktur
+        if ($isInstruktur && isset($data['email']) && !empty($data['email'])) {
+            $this->timBlcRepository->create([
+                'nama_lengkap' => $data['name'] ?? $data['nama_lengkap'] ?? '',
+                'email' => $data['email'],
+                'role' => 'instruktur',
+                'username' => $data['username'] ?? null,
+                'is_delete' => false,
+            ]);
+        }
+
         return $this->toDomain($model->fresh()->load('role'));
     }
 
@@ -97,7 +129,13 @@ final class EloquentPenggunaRepository implements PenggunaRepository
 
     public function delete(int $id): void
     {
-        PenggunaModel::findOrFail($id)->delete();
+        $model = PenggunaModel::findOrFail($id);
+
+        // Soft delete: nonaktifkan user, JANGAN hapus TimBlc terkait
+        // TimBlc tetap ada dengan user_id yang terlink (bisa difilter "akun nonaktif" di UI)
+        $model->update([
+            'is_aktif' => false,
+        ]);
     }
 
     public function getAktif(): array
