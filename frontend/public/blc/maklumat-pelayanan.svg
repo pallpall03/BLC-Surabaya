@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 306" font-family="Arial, Helvetica, sans-serif">
+  <rect x="2" y="2" width="308" height="302" fill="#FBF6EA" stroke="#0E6B57" stroke-width="4"/>
+  <rect x="8" y="8" width="296" height="290" fill="none" stroke="#0E6B57" stroke-width="1"/>
+  <rect x="4" y="4" width="304" height="68" fill="#0B5E4B"/>
+
+  <!-- lambang -->
+  <path d="M156 8 L173 14 V29 C173 39 165 45 156 49 C147 45 139 39 139 29 V14 Z" fill="#1E3A8A" stroke="#E8C547" stroke-width="2"/>
+  <circle cx="156" cy="27" r="5" fill="#E8C547"/>
+  <path d="M148 34 Q156 40 164 34" stroke="#E8C547" stroke-width="2" fill="none"/>
+
+  <text x="156" y="58" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">DINAS KOMUNIKASI DAN INFORMATIKA</text>
+  <text x="156" y="68" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">KOTA SURABAYA</text>
+
+  <text x="156" y="96" text-anchor="middle" font-size="15" font-weight="800" fill="#0E6B57">MAKLUMAT PELAYANAN</text>
+  <text x="156" y="112" text-anchor="middle" font-size="7.4" fill="#0E6B57">Sebagai penyelenggara pelayanan yang ramah, cepat, mudah,</text>
+  <text x="156" y="122" text-anchor="middle" font-size="7.4" fill="#0E6B57">profesional, dan transparan, kami berkomitmen:</text>
+
+  <g stroke="#0E6B57" stroke-width="2" fill="#fff">
+    <circle cx="28" cy="155" r="11"/><circle cx="28" cy="186" r="11"/><circle cx="28" cy="214" r="11"/>
+  </g>
+  <g font-size="12" font-weight="700" fill="#0E6B57" text-anchor="middle">
+    <text x="28" y="159.5">1</text><text x="28" y="190.5">2</text><text x="28" y="218.5">3</text>
+  </g>
+  <g font-size="7.4" fill="#0E6B57">
+    <text x="46" y="152">Memberikan pelayanan publik yang profesional,</text>
+    <text x="46" y="162">tidak diskriminatif dan sesuai standar.</text>
+    <text x="46" y="184">Menangani setiap keluhan dengan cepat</text>
+    <text x="46" y="194">dan profesional.</text>
+    <text x="46" y="212">Menjaga mutu kualitas pelayanan secara</text>
+    <text x="46" y="222">berkelanjutan.</text>
+  </g>
+
+  <g font-size="7.4" fill="#0E6B57" text-anchor="middle">
+    <text x="156" y="241">Surabaya, 03 Januari 2022</text>
+    <text x="156" y="251" font-weight="700">KEPALA DINAS</text>
+    <path d="M128 268 C140 254 146 276 156 262 C164 252 170 272 186 258" stroke="#2B3A67" stroke-width="1.4" fill="none"/>
+    <text x="156" y="281" font-weight="700">Muhammad Fikser, AP, MM</text>
+    <text x="156" y="290" font-weight="700">Pembina Utama Muda</text>
+    <text x="156" y="299">NIP. 1970100019940121001</text>
+  </g>
+</svg>

@@ -13,7 +13,6 @@ import {
   X,
   HelpCircle,
   CheckCircle2,
-  Eye,
   EyeOff,
 } from "lucide-react";
 

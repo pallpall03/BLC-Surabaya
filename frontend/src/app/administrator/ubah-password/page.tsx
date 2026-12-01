@@ -19,7 +19,7 @@ import {
   type User,
 } from "../user_manager/data";
 
-import type { RoleUser } from "../_shared/role";
+import type { RoleUser } from "../../_shared/role";
 
 const daftarRole: { value: RoleUser; label: string }[] = [
   { value: "administrator", label: "Administrator" },

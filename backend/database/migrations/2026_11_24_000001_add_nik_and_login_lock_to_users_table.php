@@ -16,8 +16,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Migrasi ini berbagi timestamp dengan add_nik_and_lockout_to_users_table, jadi sebagian
-        // kolom bisa sudah dibuat lebih dulu. Semua kolom dijaga agar urutan mana pun tetap aman.
         Schema::table('users', function (Blueprint $table) {
             if (! Schema::hasColumn('users', 'nik')) {
                 $table->string('nik', 16)->nullable()->unique();
@@ -67,12 +65,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (Schema::hasColumn('users', 'unlocked_by')) {
-            Schema::table('users', function (Blueprint $table) {
-                $table->dropConstrainedForeignId('unlocked_by');
-            });
-        }
-
         Schema::table('users', function (Blueprint $table) {
             foreach (['nik', 'failed_login_attempts', 'locked_at', 'unlocked_at'] as $kolom) {
                 if (Schema::hasColumn('users', $kolom)) {

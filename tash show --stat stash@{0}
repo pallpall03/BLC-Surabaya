@@ -1,0 +1,62 @@
+ frontend/src/app/(public)/lokasi/page.tsx          |  38 [31m--[m
+ frontend/src/app/(public)/page.tsx                 |  13 [31m-[m
+ frontend/src/app/_home/Beranda.tsx                 |  51 [32m+++[m
+ frontend/src/app/_home/BukuTamu.tsx                |  93 [32m+++++[m
+ frontend/src/app/_home/Informasi.tsx               |  31 [32m++[m
+ frontend/src/app/_home/Kontak.tsx                  |  31 [32m++[m
+ frontend/src/app/_home/Lokasi.tsx                  |  33 [32m++[m
+ frontend/src/app/_home/Navbar.tsx                  | 129 [32m+++++++[m
+ frontend/src/app/_home/SectionWrap.tsx             |  26 [32m++[m
+ .../src/app/{(public) => _home}/buku-tamu/page.tsx |   0
+ frontend/src/app/_home/data.ts                     |  89 [32m+++++[m
+ .../src/app/{(public) => _home}/kontak/page.tsx    |   0
+ frontend/src/app/{(public) => _home}/layout.tsx    |   4 [32m+[m[31m-[m
+ .../src/app/{(public) => _home}/tentang/page.tsx   |   4 [32m+[m[31m-[m
+ frontend/src/app/administrator/_shared/role.ts     |  15 [32m+[m
+ frontend/src/app/administrator/artikel/page.tsx    | Unmerged
+ frontend/src/app/administrator/layout.tsx          |   2 [32m+[m[31m-[m
+ .../src/app/administrator/role-hak-akses/page.tsx  | 404 [32m+++++++++++++++++++++[m
+ frontend/src/app/administrator/slider/page.tsx     | 120 [31m------[m
+ .../user-manager/ResetPasswordModal.tsx            | 259 [32m+++++++++++++[m
+ .../src/app/administrator/user-manager/data.ts     | Unmerged
+ .../app/administrator/user-manager/foto-slider.ts  | Unmerged
+ .../administrator/user-manager/kategori-artikel.ts | Unmerged
+ .../src/app/administrator/user-manager/konten.ts   | Unmerged
+ .../app/administrator/user-manager/lokasi-blc.ts   | Unmerged
+ .../app/administrator/user-manager/menu-akses.ts   | Unmerged
+ .../src/app/administrator/user-manager/modul.ts    | Unmerged
+ .../src/app/administrator/user-manager/page.tsx    | Unmerged
+ .../src/app/administrator/user-manager/piagam.ts   | Unmerged
+ .../app/administrator/user-manager/testimoni.ts    | Unmerged
+ .../src/app/administrator/user-manager/ujian.ts    | Unmerged
+ frontend/src/app/operator/layout.tsx               |   2 [32m+[m[31m-[m
+ frontend/src/app/page.tsx                          |  33 [32m+[m[31m-[m
+ frontend/src/app/ping/page.tsx                     |  16 [31m-[m
+ .../{admin => administrator}/AdminHeader.tsx       |   0
+ .../{admin => administrator}/AdminShell.tsx        |   0
+ .../{admin => administrator}/AdminSidebar.tsx      |   0
+ .../administrator/ResetPasswordModal.tsx           | 266 [32m++++++++++++++[m
+ .../{admin => administrator}/StatCard.tsx          |   0
+ frontend/src/components/home/Artikel.tsx           |  68 [31m----[m
+ frontend/src/components/panel/PanelShell.tsx       | 325 [31m-----------------[m
+ frontend/src/components/panel/menu-peran.ts        | Unmerged
+ .../src/components/{home => public}/Footer.tsx     |   0
+ .../components/{home => public}/HeroSection.tsx    |   0
+ .../src/components/{home => public}/Kontak.tsx     |   0
+ .../src/components/{home => public}/Lokasi.tsx     |   0
+ .../src/components/{home => public}/Navbar.tsx     |   0
+ .../components/{home => public}/SectionWrap.tsx    |   0
+ .../src/components/{home => public}/TentangBLC.tsx |   0
+ frontend/src/lib/api.ts                            |  14 [31m-[m
+ frontend/src/lib/artikel-publik.ts                 |  22 [31m--[m
+ frontend/src/lib/artikel-store.ts                  |  14 [31m-[m
+ frontend/src/lib/blc-baru.ts                       |  29 [31m--[m
+ frontend/src/lib/buku-tamu.ts                      | Unmerged
+ frontend/src/lib/data-dummy.ts                     |  11 [31m-[m
+ frontend/src/lib/faq.ts                            | Unmerged
+ frontend/src/lib/foto-slider.ts                    |  43 [31m---[m
+ frontend/src/lib/ikon.ts                           |  49 [31m---[m
+ frontend/src/lib/kategori-artikel.ts               |  27 [31m--[m
+ frontend/src/lib/konten.ts                         |  31 [31m--[m
+ frontend/src/lib/lokasi-blc.ts                     |  33 [31m--[m
+ frontend

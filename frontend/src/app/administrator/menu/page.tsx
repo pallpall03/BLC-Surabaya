@@ -21,7 +21,7 @@ import {
 } from "./data";
 
 import { ambilIkon, daftarIkon } from "./ikon";
-import { daftarRole, type RoleUser } from "../_shared/role";
+import { daftarRole, type RoleUser } from "../../_shared/role";
 
 // Menu penting yang tidak boleh dihapus atau dinonaktifkan
 const DILINDUNGI = [
@@ -58,20 +58,21 @@ export default function HalamanMenu() {
   const [menyimpan, setMenyimpan] = useState(false);
 
   // Mengambil data menu
-  async function muatData() {
-    try {
-      setMemuat(true);
-      const hasil = await ambilMenu();
-      setDaftar(hasil);
-    } catch {
-      setGalat("Gagal mengambil data menu.");
-    } finally {
-      setMemuat(false);
-    }
-  }
-
   useEffect(() => {
-    muatData();
+    let batal = false;
+    ambilMenu()
+      .then((hasil) => {
+        if (!batal) setDaftar(hasil);
+      })
+      .catch(() => {
+        if (!batal) setGalat("Gagal mengambil data menu.");
+      })
+      .finally(() => {
+        if (!batal) setMemuat(false);
+      });
+    return () => {
+      batal = true;
+    };
   }, []);
 
   // Menyusun menu induk dan submenu

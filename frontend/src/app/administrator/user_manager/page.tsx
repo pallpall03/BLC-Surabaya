@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { KeyRound, Pencil, Plus, Search, Trash2, X, Users } from "lucide-react";
 import { ambilUser, simpanUser, hapusUser, type User } from "./data";
-import { daftarRole, type RoleUser } from "../_shared/role";
+import { daftarRole, type RoleUser } from "../../_shared/role";
 import ResetPasswordModal from "./ResetPasswordModal";
 
 const warnaRole: Record<RoleUser, string> = {
@@ -11,6 +11,7 @@ const warnaRole: Record<RoleUser, string> = {
   operator: "bg-amber-100 text-amber-700",
   instruktur: "bg-sky-100 text-sky-700",
   koordinator: "bg-teal-100 text-teal-700",
+  team_leader: "bg-green-100 text-green-700",
   peserta: "bg-slate-200 text-slate-600",
   ketua_tim: "bg-indigo-100 text-indigo-700",
   koordinator_wilayah: "bg-emerald-100 text-emerald-700",

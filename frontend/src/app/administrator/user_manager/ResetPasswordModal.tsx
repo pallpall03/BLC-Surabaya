@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, Eye, EyeOff, KeyRound, RefreshCw, X } from "lucide-react";
 import { resetPasswordUser, type User } from "./data";
-import { daftarRole } from "../_shared/role";
+import { daftarRole } from "../../_shared/role";
 
 // password acak 12 karakter, minimal satu huruf besar, kecil, angka, dan simbol
 function buatPassword(panjang = 12) {
