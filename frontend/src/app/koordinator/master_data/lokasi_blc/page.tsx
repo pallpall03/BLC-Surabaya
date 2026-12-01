@@ -15,30 +15,12 @@ import {
   X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
-
-type LokasiItem = {
-  id: number;
-  nama: string;
-  alamat: string;
-  aktif: boolean;
-};
-
-const DATA_LOKASI: LokasiItem[] = [
-  { id: 1, nama: "Ujung", alamat: "Jl. Sawahpulo SR (Kelurahan Ujung) Surabaya", aktif: false },
-  { id: 2, nama: "Wiyung", alamat: "Jl. Raya Menganti - Wiyung (Kecamatan Wiyung) Surabaya", aktif: true },
-  { id: 3, nama: "Wonorejo Rungkut", alamat: "Jl. Raya Wonorejo Rungkut (Kelurahan Wonorejo) Surabaya", aktif: false },
-  { id: 4, nama: "Banyu Urip", alamat: "Jl. Banyu Urip Kidul IV / No. 39 (Kelurahan Banyu Urip) Surabaya", aktif: false },
-  { id: 5, nama: "Wonorejo", alamat: "Jl. Raya Wonorejo Rungkut Blok WE, Lantai Dasar (Rusun Wonorejo) Surabaya", aktif: true },
-  { id: 6, nama: "Keputih", alamat: "Jl. Keputih Tegal Bhakti II No. 94 - 96 (Rusun Keputih Blok B Lantai Dasar) Surabaya", aktif: true },
-  { id: 7, nama: "Tambakwedi", alamat: "Jl. Tambak Wedi, Kec. Kenjeran - Surabaya (Rusun Tambakwedi) Surabaya", aktif: true },
-  { id: 8, nama: "Gunung Anyar", alamat: "Jl. Gunung Anyar Timur No. 62 (Kecamatan Gunung Anyar) Surabaya", aktif: false },
-  { id: 9, nama: "Kupang Gunung", alamat: "Jl. Kupang Gunung No. 20 - 22 (Eks. Wisma Barbara) Surabaya", aktif: false },
-  { id: 10, nama: "Bulak", alamat: "Jl. Kyai Tambak Deres No. 252 (Kecamatan Bulak) Surabaya", aktif: false },
-];
+import { DATA_LOKASI, INITIAL_INSTRUKTUR, type LokasiItem } from "../data";
 
 export default function LokasiBlcPage() {
   const { showNotification } = useCrudNotification();
   const [lokasiList, setLokasiList] = useState<LokasiItem[]>(DATA_LOKASI);
+  const instrukturList = INITIAL_INSTRUKTUR;
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -80,6 +62,9 @@ export default function LokasiBlcPage() {
   const showingEnd = Math.min(startIndex + pageSize, filteredItems.length);
   const jumlahAktif = lokasiList.filter((item) => item.aktif).length;
   const jumlahNonAktif = lokasiList.length - jumlahAktif;
+  const jumlahInstruktur = (lokasiId: number) => (
+    instrukturList.filter((instruktur) => instruktur.lokasiId === lokasiId).length
+  );
 
   const resetForm = () => {
     setEditingId(null);
@@ -149,6 +134,16 @@ export default function LokasiBlcPage() {
 
   const hapusLokasi = () => {
     if (!deleteTarget) return;
+    const jumlahTerkait = jumlahInstruktur(deleteTarget.id);
+    if (jumlahTerkait > 0) {
+      setDeleteTarget(null);
+      showNotification({
+        type: "error",
+        title: "Lokasi tidak dapat dihapus",
+        message: `Pindahkan ${jumlahTerkait} instruktur ke BLC lain terlebih dahulu.`,
+      });
+      return;
+    }
     setLokasiList((items) => items.filter((item) => item.id !== deleteTarget.id));
     showNotification({ type: "success", title: "Lokasi dihapus", message: `Data BLC ${deleteTarget.nama} berhasil dihapus.` });
     setDeleteTarget(null);
@@ -287,7 +282,14 @@ export default function LokasiBlcPage() {
                         <button type="button" className="kategori-action-btn edit" onClick={() => openEdit(item)} aria-label={`Ubah ${item.nama}`}>
                           <Pencil size={13} /> Ubah
                         </button>
-                        <button type="button" className="kategori-action-btn delete" onClick={() => setDeleteTarget(item)} aria-label={`Hapus ${item.nama}`}>
+                        <button
+                          type="button"
+                          className="kategori-action-btn delete"
+                          onClick={() => setDeleteTarget(item)}
+                          aria-label={`Hapus ${item.nama}`}
+                          title={jumlahInstruktur(item.id) ? "Masih digunakan instruktur" : "Hapus lokasi"}
+                          disabled={jumlahInstruktur(item.id) > 0}
+                        >
                           <Trash2 size={13} /> Hapus
                         </button>
                       </div>

@@ -192,6 +192,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 }
 
 #kt_app_body[data-role="koordinator"] .materi-page .btn-primary,
+#kt_app_body[data-role="koordinator"] .instruktur-page .btn-primary,
 #kt_app_body[data-role="koordinator"] .kategorimateri-page .btn-primary,
 #kt_app_body[data-role="koordinator"] .kategori-page .btn-primary,
 #kt_app_body[data-role="koordinator"] .sesi-page .btn-primary,
@@ -212,6 +213,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 }
 
 #kt_app_body[data-role="koordinator"] .materi-page .btn-primary:hover:not(:disabled),
+#kt_app_body[data-role="koordinator"] .instruktur-page .btn-primary:hover:not(:disabled),
 #kt_app_body[data-role="koordinator"] .kategorimateri-page .btn-primary:hover:not(:disabled),
 #kt_app_body[data-role="koordinator"] .kategori-page .btn-primary:hover:not(:disabled),
 #kt_app_body[data-role="koordinator"] .sesi-page .btn-primary:hover:not(:disabled),
@@ -463,10 +465,81 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
   color: #64748b;
 }
 
-#kt_app_body[data-role="koordinator"] .kategorimateri-table .kategori-action-btn:disabled {
+#kt_app_body[data-role="koordinator"] .kategorimateri-table .kategori-action-btn:disabled,
+#kt_app_body[data-role="koordinator"] .lokasiblc-table .kategori-action-btn:disabled {
   cursor: not-allowed;
   opacity: 0.45;
   transform: none;
+}
+
+#kt_app_body[data-role="koordinator"] .instruktur-table {
+  min-width: 980px;
+}
+
+#kt_app_body[data-role="koordinator"] .instruktur-nip {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+#kt_app_body[data-role="koordinator"] .instruktur-avatar {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+#kt_app_body[data-role="koordinator"] .instruktur-name {
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: normal;
+}
+
+#kt_app_body[data-role="koordinator"] .instruktur-contact {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#kt_app_body[data-role="koordinator"] .instruktur-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+#kt_app_body[data-role="koordinator"] .instruktur-expertise {
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+#kt_app_body[data-role="koordinator"] .instruktur-modal {
+  max-width: 680px;
 }
 
 #kt_app_body[data-role="koordinator"] .materi-meeting-options {
