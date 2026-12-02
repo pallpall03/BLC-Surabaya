@@ -25,6 +25,52 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
   color: #334155;
 }
 
+#kt_app_body[data-role="koordinator"] .form-check-input:checked,
+#kt_app_body[data-role="koordinator"] .form-check-input[type="checkbox"]:indeterminate {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
+
+#kt_app_body[data-role="koordinator"] .form-check-input:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+#kt_app_body[data-role="koordinator"] .form-range::-webkit-slider-thumb,
+#kt_app_body[data-role="koordinator"] .form-range::-moz-range-thumb {
+  background-color: var(--bs-primary);
+}
+
+#kt_app_body[data-role="koordinator"] .btn-outline-primary {
+  --bs-btn-color: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--bs-primary);
+  --bs-btn-hover-border-color: var(--bs-primary);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--bs-primary-active);
+  --bs-btn-active-border-color: var(--bs-primary-active);
+  --bs-btn-focus-shadow-rgb: var(--bs-primary-rgb);
+}
+
+#kt_app_body[data-role="koordinator"] .nav-pills {
+  --bs-nav-pills-link-active-bg: var(--bs-primary);
+}
+
+#kt_app_body[data-role="koordinator"] .progress,
+#kt_app_body[data-role="koordinator"] .progress-stacked {
+  --bs-progress-bar-bg: var(--bs-primary);
+}
+
+#kt_app_body[data-role="koordinator"] .link-primary {
+  color: var(--bs-primary) !important;
+}
+
+#kt_app_body[data-role="koordinator"] .separator.separator-content.border-primary::before,
+#kt_app_body[data-role="koordinator"] .separator.separator-content.border-primary::after {
+  border-color: var(--bs-primary) !important;
+}
+
 #kt_app_body[data-role="koordinator"] #kt_app_wrapper {
   margin-top: 70px;
 }
@@ -87,11 +133,14 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 #kt_app_body[data-role="koordinator"] .koordinator-sidebar-title {
   color: #1e40af !important;
   -webkit-text-fill-color: #1e40af;
+  font-size: 18px !important;
+  font-weight: 800 !important;
 }
 
 #kt_app_body[data-role="koordinator"] .koordinator-sidebar-subtitle {
   color: #3b82f6 !important;
   -webkit-text-fill-color: #3b82f6;
+  font-size: 13px !important;
 }
 
 #kt_app_body[data-role="koordinator"] .koordinator-brand-mark {

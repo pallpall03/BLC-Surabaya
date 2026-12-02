@@ -9,7 +9,6 @@ export default function KoordinatorLayout({ children }: { children: React.ReactN
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
       <link rel="stylesheet" href="/metronic/assets/plugins/global/plugins.bundle.css" />
       <link rel="stylesheet" href="/metronic/assets/css/style.bundle.css" />
-      <link rel="stylesheet" href="/custom/orange.css" />
       <MetronicShell>{children}</MetronicShell>
     </>
   );

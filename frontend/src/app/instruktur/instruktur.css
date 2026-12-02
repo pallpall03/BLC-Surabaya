@@ -4,6 +4,14 @@ html:has(#kt_app_body[data-role="instruktur"]) body {
 }
 
 #kt_app_body[data-role="instruktur"] {
+  --bs-primary: #f97316;
+  --bs-primary-active: #ea580c;
+  --bs-primary-light: #fff7ed;
+  --bs-primary-inverse: #ffffff;
+  --bs-primary-rgb: 249, 115, 22;
+  --bs-text-primary: #f97316;
+  --bs-link-color: #f97316;
+  --bs-link-hover-color: #ea580c;
   --instruktur-accent: #f97316;
   --instruktur-accent-dark: #c2410c;
   --instruktur-accent-soft: #fff7ed;
@@ -14,6 +22,59 @@ html:has(#kt_app_body[data-role="instruktur"]) body {
   background: #fff7ed;
   color: var(--instruktur-text);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+#kt_app_body[data-role="instruktur"] .form-check-input:checked,
+#kt_app_body[data-role="instruktur"] .form-check-input[type="checkbox"]:indeterminate {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
+
+#kt_app_body[data-role="instruktur"] .form-check-input:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+#kt_app_body[data-role="instruktur"] .form-range::-webkit-slider-thumb,
+#kt_app_body[data-role="instruktur"] .form-range::-moz-range-thumb {
+  background-color: var(--bs-primary);
+}
+
+#kt_app_body[data-role="instruktur"] .btn-outline-primary {
+  --bs-btn-color: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--bs-primary);
+  --bs-btn-hover-border-color: var(--bs-primary);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--bs-primary-active);
+  --bs-btn-active-border-color: var(--bs-primary-active);
+  --bs-btn-focus-shadow-rgb: var(--bs-primary-rgb);
+}
+
+#kt_app_body[data-role="instruktur"] .nav-pills {
+  --bs-nav-pills-link-active-bg: var(--bs-primary);
+}
+
+#kt_app_body[data-role="instruktur"] .progress,
+#kt_app_body[data-role="instruktur"] .progress-stacked {
+  --bs-progress-bar-bg: var(--bs-primary);
+}
+
+#kt_app_body[data-role="instruktur"] .link-primary {
+  color: var(--bs-primary) !important;
+}
+
+#kt_app_body[data-role="instruktur"] .separator.separator-content.border-primary::before,
+#kt_app_body[data-role="instruktur"] .separator.separator-content.border-primary::after {
+  border-color: var(--bs-primary) !important;
+}
+
+@media (min-width: 992px) {
+  #kt_app_body[data-role="instruktur"] .app-sidebar {
+    background-color: var(--bs-body-bg, #fff);
+    z-index: 110;
+  }
 }
 
 #kt_app_body[data-role="instruktur"] #kt_app_wrapper {
@@ -119,13 +180,16 @@ html:has(#kt_app_body[data-role="instruktur"]) body {
 }
 
 #kt_app_body[data-role="instruktur"] .instruktur-sidebar-title {
-  color: #ea580c !important;
-  -webkit-text-fill-color: #ea580c;
+  color: #181c32 !important;
+  -webkit-text-fill-color: #181c32;
+  font-size: 18px !important;
+  font-weight: 800 !important;
 }
 
 #kt_app_body[data-role="instruktur"] .instruktur-sidebar-subtitle {
   color: #f97316 !important;
   -webkit-text-fill-color: #f97316;
+  font-size: 13px !important;
 }
 
 #kt_app_body[data-role="instruktur"] .instruktur-brand-mark {
