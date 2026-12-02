@@ -16,6 +16,7 @@ final class BukuTamuModel extends Model
 
     protected $fillable = [
         'nama',
+        'nik',
         'instansi',
         'email',
         'telepon',
@@ -30,6 +31,8 @@ final class BukuTamuModel extends Model
         'jenis_kelamin',
         'tanggal_lahir',
         'alamat',
+        'kecamatan',
+        'kelurahan',
         'kategori',
     ];
 
@@ -49,8 +52,8 @@ final class BukuTamuModel extends Model
             email: $this->email,
             pesan: $this->pesan,
             rating: $this->rating,
-            isAktif: $this->is_aktif,
-            urutan: $this->urutan,
+            isAktif: (bool) ($this->is_aktif ?? true),
+            urutan: (int) ($this->urutan ?? 0),
             createdAt: $this->created_at?->toIso8601String() ?? '',
             updatedAt: $this->updated_at?->toIso8601String() ?? '',
             instansi: $this->instansi,
@@ -62,9 +65,12 @@ final class BukuTamuModel extends Model
             tanggalLahir: $this->tanggal_lahir?->toDateString(),
             alamat: $this->alamat,
             kategori: $this->kategori,
-            isDelete: $this->is_delete,
+            isDelete: (bool) ($this->is_delete ?? false),
             blc: $this->relationLoaded('blc') ? $this->blc?->nama_blc : null,
             sesi: $this->relationLoaded('sesi') ? $this->sesi?->sesi : null,
+            nik: $this->nik,
+            kecamatan: $this->kecamatan,
+            kelurahan: $this->kelurahan,
         );
     }
 

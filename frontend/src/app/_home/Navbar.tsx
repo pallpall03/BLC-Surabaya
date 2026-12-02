@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, HelpCircle, MapPin, Menu, X } from "lucide-react";
+import { ChevronDown, ChevronUp, HelpCircle, MapPin, Menu, X } from "lucide-react";
 import { idSection, menuNavbar } from "./data";
 import { ambilInformasi, type Informasi } from "../administrator/konten/data";
 import { ambilIkon } from "@/app/administrator/konten/ikon";
@@ -14,6 +15,8 @@ export default function Navbar() {
   const [mobile, setMobile] = useState<boolean>(false);
   const [infoBuka, setInfoBuka] = useState<boolean>(false);
   const [daftarInfo, setDaftarInfo] = useState<Informasi[]>([]);
+  const [sudahScroll, setSudahScroll] = useState(false);
+  const [navTerbuka, setNavTerbuka] = useState(false);
   const infoRef = useRef<HTMLDivElement>(null);
 
   const aktifRute = pathname?.startsWith("/lokasi")
@@ -32,6 +35,7 @@ export default function Navbar() {
   function ke(id: string) {
     setMobile(false);
     setInfoBuka(false);
+    setNavTerbuka(false);
     if (id === "buku-tamu") {
       router.push("/buku-tamu");
       return;
@@ -47,6 +51,18 @@ export default function Navbar() {
       router.push(`/#${id}`);
     }
   }
+
+  useEffect(() => {
+    function perbaruiStatusScroll() {
+      const tergulung = window.scrollY > 100;
+      setSudahScroll(tergulung);
+      if (!tergulung) setNavTerbuka(false);
+    }
+
+    perbaruiStatusScroll();
+    window.addEventListener("scroll", perbaruiStatusScroll, { passive: true });
+    return () => window.removeEventListener("scroll", perbaruiStatusScroll);
+  }, []);
 
   function alamatInformasi(slug: string) {
     return `/informasi/${slug}`;
@@ -106,7 +122,25 @@ export default function Navbar() {
 
   return (
     <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-      <nav className="relative w-full max-w-6xl rounded-full border border-amber-200/70 bg-amber-50/80 px-3 py-2 shadow-lg shadow-amber-900/5 backdrop-blur-xl">
+      {sudahScroll && !navTerbuka ? (
+        <button
+          type="button"
+          onClick={() => setNavTerbuka(true)}
+          aria-label="Buka navigasi BLC"
+          aria-expanded={false}
+          aria-controls="blc-navigation"
+          className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-200/70 bg-amber-50/90 p-1.5 shadow-lg shadow-amber-900/10 backdrop-blur-xl"
+        >
+          <Image
+            src="/blc/logo-blc-icon.png"
+            alt=""
+            width={44}
+            height={44}
+            className="h-11 w-11 object-contain"
+          />
+        </button>
+      ) : (
+      <nav id="blc-navigation" className="relative w-full max-w-6xl rounded-full border border-amber-200/70 bg-amber-50/80 px-3 py-2 shadow-lg shadow-amber-900/5 backdrop-blur-xl">
         <div className="flex items-center justify-between">
           <button onClick={() => ke("beranda")} className="flex items-center gap-2">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-xl font-black text-white shadow-md shadow-orange-200">
@@ -139,6 +173,7 @@ export default function Navbar() {
                             key={item.id}
                             onClick={() => {
                               setInfoBuka(false);
+                              setNavTerbuka(false);
                               router.push(alamatInformasi(item.slug));
                             }}
                             className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50 hover:text-orange-600"
@@ -150,6 +185,7 @@ export default function Navbar() {
                       <button
                         onClick={() => {
                           setInfoBuka(false);
+                          setNavTerbuka(false);
                           router.push("/informasi/faq");
                         }}
                         className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50 hover:text-orange-600"
@@ -159,6 +195,7 @@ export default function Navbar() {
                       <button
                         onClick={() => {
                           setInfoBuka(false);
+                          setNavTerbuka(false);
                           router.push("/informasi/pilih-tempat");
                         }}
                         className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50 hover:text-orange-600"
@@ -183,6 +220,21 @@ export default function Navbar() {
           >
             {mobile ? <X size={22} /> : <Menu size={22} />}
           </button>
+
+          {sudahScroll && navTerbuka && (
+            <button
+              type="button"
+              onClick={() => {
+                setNavTerbuka(false);
+                setMobile(false);
+                setInfoBuka(false);
+              }}
+              aria-label="Sembunyikan navigasi"
+              className="rounded-full p-2 text-slate-600 hover:bg-amber-100"
+            >
+              <ChevronUp size={22} />
+            </button>
+          )}
         </div>
 
         {/* MENU HP */}
@@ -198,6 +250,7 @@ export default function Navbar() {
                         key={item.id}
                         onClick={() => {
                           setMobile(false);
+                          setNavTerbuka(false);
                           router.push(alamatInformasi(item.slug));
                         }}
                         className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50"
@@ -208,6 +261,7 @@ export default function Navbar() {
                     <button
                       onClick={() => {
                         setMobile(false);
+                        setNavTerbuka(false);
                         router.push("/informasi/faq");
                       }}
                       className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50"
@@ -217,6 +271,7 @@ export default function Navbar() {
                     <button
                       onClick={() => {
                         setMobile(false);
+                        setNavTerbuka(false);
                         router.push("/informasi/pilih-tempat");
                       }}
                       className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50"
@@ -238,6 +293,7 @@ export default function Navbar() {
           </div>
         )}
       </nav>
+      )}
     </header>
   );
 }

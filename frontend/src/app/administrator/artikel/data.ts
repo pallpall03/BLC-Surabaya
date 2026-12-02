@@ -1,3 +1,5 @@
+import { apiDelete, apiFetch, apiGet, apiPatch, apiPost, apiPut, refreshSession } from "@/lib/api";
+
 export type StatusArtikel = "aktif" | "nonaktif";
 
 export type Kategori = { id: number; nama: string };
@@ -5,22 +7,33 @@ export type Kategori = { id: number; nama: string };
 export type Artikel = {
   id: number;
   judul: string;
-  kategoriId: number; // kategori utama untuk kompatibilitas data lama
-  kategoriIds: number[]; // artikel dapat memiliki beberapa kategori
+  slug: string;
+  kategoriId: number;
+  kategoriIds: number[];
   ringkasan: string;
-  isi: string; // HTML dari rich text editor
-  foto: string | null; // data URL foto artikel
+  isi: string;
+  foto: string | null;
   penulis: string;
   status: StatusArtikel;
-  unggulan: boolean;
-  urutan: number;
   dipublikasi: string | null;
   diubah: string;
 };
 
-export type FormArtikel = Omit<Artikel, "id" | "diubah" | "penulis" | "dipublikasi">;
+export type FormArtikel = {
+  judul: string;
+  kategoriId: number;
+  kategoriIds: number[];
+  ringkasan: string;
+  isi: string;
+  foto: string | null;
+  fileGambar?: File | null;
+  hapusGambar?: boolean;
+  penulis: string;
+  status: StatusArtikel;
+  dipublikasi?: string | null;
+};
 
-export const BATAS_RINGKASAN = 160;
+export const BATAS_RINGKASAN = 180;
 export const MIN_RINGKASAN = 10;
 
 const KUNCI_DATA = "blc-data-artikel";
@@ -38,21 +51,21 @@ const artikelAwal: Artikel[] = [
   {
     id: 1,
     judul: "Pelatihan Dasar Komputer Dibuka untuk Warga Surabaya",
+    slug: "pelatihan-dasar-komputer-dibuka-untuk-warga-surabaya",
     kategoriId: 2,
     kategoriIds: [2],
     ringkasan: "BLC Surabaya membuka kelas dasar komputer gratis untuk semua warga.",
     isi: "<p>BLC Surabaya membuka kelas dasar komputer gratis untuk semua warga. Materi meliputi pengenalan perangkat, pengolah kata, dan internet sehat.</p>",
-    foto: null,
+    foto: "/images/slide-2.png",
     penulis: "Super Admin",
     status: "aktif",
-    unggulan: true,
-    urutan: 1,
-    dipublikasi: "2026-11-20T09:15",
-    diubah: "2026-11-20T09:15",
+    dipublikasi: "2026-11-20",
+    diubah: "2026-11-20T09:15:00",
   },
   {
     id: 2,
     judul: "Jadwal Layanan BLC Selama Libur Akhir Tahun",
+    slug: "jadwal-layanan-blc-selama-libur-akhir-tahun",
     kategoriId: 3,
     kategoriIds: [3],
     ringkasan: "Perubahan jam layanan BLC menjelang akhir tahun.",
@@ -60,26 +73,28 @@ const artikelAwal: Artikel[] = [
     foto: null,
     penulis: "Super Admin",
     status: "nonaktif",
-    unggulan: false,
-    urutan: 2,
     dipublikasi: null,
-    diubah: "2026-11-18T14:30",
+    diubah: "2026-11-18T14:30:00",
   },
 ];
 
 export function sekarang(): string {
   const d = new Date();
   const dua = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())}T${dua(d.getHours())}:${dua(d.getMinutes())}`;
+  return `${d.getFullYear()}-${dua(d.getMonth() + 1)}-${dua(d.getDate())}`;
 }
 
 export function formatTanggal(s: string): string {
   const d = new Date(s);
   if (Number.isNaN(d.getTime())) return "-";
-  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(d);
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(d);
 }
 
-type DataArtikel = { artikel: Partial<Artikel>[]; kategori: Kategori[] };
+type DataArtikelCache = { artikel: Partial<Artikel>[]; kategori: Kategori[] };
 
 function bacaLama<T>(kunci: string, cadangan: T[]): T[] {
   if (typeof window === "undefined") return cadangan;
@@ -91,21 +106,22 @@ function bacaLama<T>(kunci: string, cadangan: T[]): T[] {
   }
 }
 
-function tulis(data: DataArtikel) {
+function tulisCache(data: DataArtikelCache) {
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(KUNCI_DATA, JSON.stringify(data));
     window.localStorage.removeItem(KUNCI_ARTIKEL_LAMA);
     window.localStorage.removeItem(KUNCI_KATEGORI_LAMA);
   } catch {
-    throw new Error("Data tidak dapat disimpan. Ukuran foto mungkin terlalu besar; coba gunakan foto yang lebih kecil.");
+    // Abaikan jika kuota localStorage penuh.
   }
 }
 
-function bacaData(): DataArtikel {
+function bacaCache(): DataArtikelCache {
   if (typeof window === "undefined") return { artikel: artikelAwal, kategori: kategoriAwal };
   try {
     const tersimpan = window.localStorage.getItem(KUNCI_DATA);
-    if (tersimpan) return JSON.parse(tersimpan) as DataArtikel;
+    if (tersimpan) return JSON.parse(tersimpan) as DataArtikelCache;
   } catch {
     // Pulihkan dari penyimpanan versi lama.
   }
@@ -113,180 +129,314 @@ function bacaData(): DataArtikel {
     artikel: bacaLama<Partial<Artikel>>(KUNCI_ARTIKEL_LAMA, artikelAwal),
     kategori: bacaLama(KUNCI_KATEGORI_LAMA, kategoriAwal),
   };
-  tulis(data);
+  tulisCache(data);
   return data;
 }
 
-function bacaArtikel(): Artikel[] {
-  return bacaData().artikel.map((a, i) => {
+function normalisasiCacheArtikel(): Artikel[] {
+  return bacaCache().artikel.map((a, i) => {
     const kategoriIds = a.kategoriIds?.length ? a.kategoriIds : a.kategoriId ? [a.kategoriId] : [];
     return {
       id: a.id ?? Date.now() + i,
       judul: a.judul ?? "",
+      slug: a.slug ?? "",
       kategoriId: a.kategoriId ?? kategoriIds[0] ?? 0,
       kategoriIds,
       ringkasan: a.ringkasan ?? "",
       isi: a.isi ?? "",
-      foto: a.foto ?? null,
+      foto: normalisasiUrlFoto(a.foto),
       penulis: a.penulis ?? "Super Admin",
       status: a.status ?? "nonaktif",
-      unggulan: a.unggulan ?? false,
-      urutan: a.urutan ?? i + 1,
-      dipublikasi: a.dipublikasi !== undefined ? a.dipublikasi : a.status === "aktif" ? a.diubah ?? null : null,
+      dipublikasi: a.dipublikasi ?? null,
       diubah: a.diubah ?? sekarang(),
     };
   });
 }
 
-export async function ambilArtikel(): Promise<Artikel[]> {
-  // Coba ambil dari API, jika gagal fallback ke localStorage
+type RawArtikel = {
+  id: number;
+  judul?: string | null;
+  slug?: string | null;
+  kategori_artikel_id?: number | null;
+  kategori_ids?: number[] | null;
+  ringkasan?: string | null;
+  konten?: string | null;
+  gambar_utama?: string | null;
+  foto?: string | null;
+  gambar?: string | null;
+  penulis?: string | null;
+  is_aktif?: boolean;
+  tanggal_publikasi?: string | null;
+  updated_at?: string | null;
+};
+
+function normalisasiUrlFoto(src?: string | null): string | null {
+  if (!src) return null;
+  const bersih = src.trim();
+  if (!bersih) return null;
+  if (
+    bersih.startsWith("http://") ||
+    bersih.startsWith("https://") ||
+    bersih.startsWith("data:") ||
+    bersih.startsWith("blob:") ||
+    bersih.startsWith("/")
+  ) {
+    return bersih;
+  }
+  return `/storage/${bersih.replace(/^storage\//, "")}`;
+}
+
+type RawKategori = {
+  id: number;
+  nama?: string | null;
+  nama_kelompok?: string | null;
+};
+
+function mapArtikel(a: RawArtikel): Artikel {
+  const ids =
+    Array.isArray(a.kategori_ids) && a.kategori_ids.length > 0
+      ? a.kategori_ids.map(Number)
+      : a.kategori_artikel_id
+        ? [Number(a.kategori_artikel_id)]
+        : [];
+
+  return {
+    id: Number(a.id),
+    judul: a.judul ?? "",
+    slug: a.slug ?? "",
+    kategoriId: a.kategori_artikel_id ?? ids[0] ?? 0,
+    kategoriIds: ids,
+    ringkasan: a.ringkasan ?? "",
+    isi: a.konten ?? "",
+    foto: normalisasiUrlFoto(a.gambar_utama ?? a.foto ?? a.gambar),
+    penulis: a.penulis ?? "Super Admin",
+    status: a.is_aktif ? "aktif" : "nonaktif",
+    dipublikasi: a.tanggal_publikasi ? a.tanggal_publikasi.slice(0, 10) : null,
+    diubah: a.updated_at ?? sekarang(),
+  };
+}
+
+function mapKategori(k: RawKategori): Kategori {
+  return {
+    id: Number(k.id),
+    nama: k.nama ?? k.nama_kelompok ?? `Kategori ${k.id}`,
+  };
+}
+
+function unwrapList<T>(json: unknown): T[] {
+  if (Array.isArray(json)) return json as T[];
+  if (json && typeof json === "object" && "data" in json) {
+    const data = (json as { data?: unknown }).data;
+    if (Array.isArray(data)) return data as T[];
+  }
+  return [];
+}
+
+function unwrapItem<T>(json: unknown): T {
+  if (json && typeof json === "object" && "data" in json) {
+    return (json as { data: T }).data;
+  }
+  return json as T;
+}
+
+async function kirimFormData(path: string, form: FormData, izinkanRefresh = true): Promise<Response> {
+  const res = await apiFetch(path, { method: "POST", body: form });
+  if (res.status === 401 && izinkanRefresh && (await refreshSession())) {
+    return kirimFormData(path, form, false);
+  }
+  return res;
+}
+
+export async function ambilArtikelAdmin(): Promise<{ data: Artikel[]; dariCache: boolean }> {
   try {
-    return await fetchArtikelDariAPI();
+    const json = await apiGet<unknown>("/artikel/admin");
+    const list = unwrapList<RawArtikel>(json).map(mapArtikel);
+    const cache = bacaCache();
+    tulisCache({ ...cache, artikel: list });
+    return { data: list, dariCache: false };
   } catch (e) {
-    console.warn("Gagal fetch artikel API, gunakan lokal:", e);
-    return bacaArtikel();
+    console.warn("Gagal fetch artikel admin API, gunakan lokal:", e);
+    return { data: normalisasiCacheArtikel(), dariCache: true };
   }
 }
 
+export async function ambilArtikel(): Promise<Artikel[]> {
+  const res = await ambilArtikelAdmin();
+  return res.data;
+}
+
 export async function ambilArtikelLanding(): Promise<Artikel[]> {
-  return bacaArtikel().filter((a) => a.status === "aktif").sort((a, b) => Number(b.unggulan) - Number(a.unggulan) || a.urutan - b.urutan);
+  try {
+    const json = await apiGet<unknown>("/artikel");
+    const list = unwrapList<RawArtikel>(json).map(mapArtikel);
+    return list.filter((a) => a.status === "aktif");
+  } catch (e) {
+    console.warn("Gagal fetch artikel publik API, gunakan lokal:", e);
+    return normalisasiCacheArtikel()
+      .filter((a) => a.status === "aktif")
+      .sort((a, b) => (b.dipublikasi ?? b.diubah).localeCompare(a.dipublikasi ?? a.diubah));
+  }
 }
 
 export async function simpanArtikel(form: FormArtikel, id?: number): Promise<Artikel> {
-  // Coba simpan ke API dulu
+  const fd = new FormData();
+  if (id) {
+    fd.append("_method", "PUT");
+  }
+  fd.append("judul", form.judul.trim());
+  fd.append("konten", form.isi);
+  fd.append("ringkasan", form.ringkasan.trim());
+  fd.append("penulis", form.penulis.trim() || "Super Admin");
+  fd.append("is_aktif", form.status === "aktif" ? "1" : "0");
+  if (form.dipublikasi) {
+    fd.append("tanggal_publikasi", form.dipublikasi);
+  }
+  for (const katId of form.kategoriIds) {
+    fd.append("kategori_ids[]", String(katId));
+  }
+  if (form.fileGambar) {
+    fd.append("gambar", form.fileGambar);
+  } else if (form.hapusGambar) {
+    fd.append("hapus_gambar", "1");
+  }
+
   try {
-    return await simpanArtikelKeAPI(form, id);
+    const endpoint = id ? `/artikel/${id}` : "/artikel";
+    const res = await kirimFormData(endpoint, fd);
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const msg = (body as { message?: string } | null)?.message ?? `Gagal menyimpan artikel (${res.status})`;
+      const err = new Error(msg) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
+    }
+
+    const hasil = mapArtikel(unwrapItem<RawArtikel>(body));
+    const cache = bacaCache();
+    const lama = normalisasiCacheArtikel();
+    tulisCache({
+      ...cache,
+      artikel: id ? lama.map((a) => (a.id === id ? hasil : a)) : [hasil, ...lama],
+    });
+    return hasil;
   } catch (e) {
-    // Fallback ke localStorage jika API gagal
+    const status = (e as { status?: number } | null)?.status;
+    if (status && status >= 400 && status < 500) {
+      throw e;
+    }
+
     console.warn("Gagal simpan ke API, gunakan lokal:", e);
-    const data = bacaData();
-    const lama = bacaArtikel();
+    const cache = bacaCache();
+    const lama = normalisasiCacheArtikel();
     const sebelumnya = id ? lama.find((a) => a.id === id) : undefined;
-    const kategoriIds = form.kategoriIds ?? (form.kategoriId ? [form.kategoriId] : []);
-    const dipublikasi = sebelumnya?.dipublikasi ?? (form.status === "aktif" ? sekarang() : null);
+    const kategoriIds = form.kategoriIds;
+    const dipublikasi = form.dipublikasi ?? sebelumnya?.dipublikasi ?? (form.status === "aktif" ? sekarang() : null);
     const baru: Artikel = {
       id: id ?? Date.now(),
-      penulis: sebelumnya?.penulis ?? "Super Admin",
-      diubah: sekarang(),
-      ...form,
-      kategoriIds,
+      judul: form.judul.trim(),
+      slug: form.judul.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       kategoriId: kategoriIds[0] ?? 0,
+      kategoriIds,
+      ringkasan: form.ringkasan.trim(),
+      isi: form.isi,
+      foto: form.hapusGambar ? null : form.foto,
+      penulis: form.penulis.trim() || "Super Admin",
+      status: form.status,
       dipublikasi,
+      diubah: sekarang(),
     };
-    tulis({ ...data, artikel: id ? lama.map((a) => (a.id === id ? baru : a)) : [baru, ...lama] });
+    tulisCache({ ...cache, artikel: id ? lama.map((a) => (a.id === id ? baru : a)) : [baru, ...lama] });
     return baru;
+  }
+}
+
+export async function toggleAktifArtikel(id: number, statusBaru: StatusArtikel): Promise<Artikel> {
+  try {
+    const json = await apiPatch<unknown>(`/artikel/${id}`, { is_aktif: statusBaru === "aktif" });
+    const hasil = mapArtikel(unwrapItem<RawArtikel>(json));
+    const cache = bacaCache();
+    const lama = normalisasiCacheArtikel();
+    tulisCache({ ...cache, artikel: lama.map((a) => (a.id === id ? hasil : a)) });
+    return hasil;
+  } catch (e) {
+    console.warn("Gagal toggle status ke API, fallback lokal:", e);
+    const cache = bacaCache();
+    const lama = normalisasiCacheArtikel();
+    const target = lama.find((a) => a.id === id);
+    if (!target) throw new Error("Artikel tidak ditemukan.");
+    const hasil: Artikel = {
+      ...target,
+      status: statusBaru,
+      dipublikasi: statusBaru === "aktif" ? target.dipublikasi ?? sekarang() : target.dipublikasi,
+      diubah: sekarang(),
+    };
+    tulisCache({ ...cache, artikel: lama.map((a) => (a.id === id ? hasil : a)) });
+    return hasil;
   }
 }
 
 export async function hapusArtikel(id: number): Promise<void> {
   try {
-    await hapusArtikelDariAPI(id);
-    // Refresh data dari API setelah hapus berhasil
-    // (atau fallback ke localStorage jika API gagal)
-    const data = bacaData();
-    tulis({ ...data, artikel: bacaArtikel().filter((a) => a.id !== id) });
+    await apiDelete(`/artikel/${id}`);
   } catch (e) {
-    console.warn("Gagal hapus dari API, fallback ke lokal:", e);
-    // Fallback ke localStorage
-    const data = bacaData();
-    tulis({ ...data, artikel: bacaArtikel().filter((a) => a.id !== id) });
+    console.warn("Gagal hapus artikel dari API, fallback ke lokal:", e);
+  } finally {
+    const cache = bacaCache();
+    tulisCache({ ...cache, artikel: normalisasiCacheArtikel().filter((a) => a.id !== id) });
   }
-}
-
-// Helper functions for API communication
-const API_BASE = "/api/v1";
-
-type RawArtikel = {
-  id: number;
-  judul: string;
-  kategori_artikel_id?: number | null;
-  ringkasan?: string | null;
-  konten?: string | null;
-  gambar_utama?: string | null;
-  penulis?: string | null;
-  is_aktif?: boolean;
-  urutan?: number | null;
-  tanggal_publikasi?: string | null;
-  updatedAt?: string | null;
-};
-
-type RawKategori = {
-  id: number;
-  nama?: string | null;
-};
-
-async function fetchArtikelDariAPI(): Promise<Artikel[]> {
-  const res = await fetch(`${API_BASE}/artikel`);
-  if (!res.ok) throw new Error("Gagal mengambil artikel dari API");
-  const json = await res.json();
-  const raw: RawArtikel[] = Array.isArray(json) ? json : json?.data ?? [];
-  return raw.map((a) => ({
-    id: a.id,
-    judul: a.judul,
-    kategoriId: a.kategori_artikel_id ?? 0,
-    kategoriIds: a.kategori_artikel_id ? [a.kategori_artikel_id] : [],
-    ringkasan: a.ringkasan ?? "",
-    isi: a.konten ?? "",
-    foto: a.gambar_utama ?? null,
-    penulis: a.penulis ?? "Super Admin",
-    status: a.is_aktif ? "aktif" : "nonaktif",
-    unggulan: false,
-    urutan: a.urutan ?? 1,
-    dipublikasi: a.tanggal_publikasi ?? null,
-    diubah: a.updatedAt ?? sekarang(),
-  }));
-}
-
-async function fetchKategoriDariAPI(): Promise<Kategori[]> {
-  const res = await fetch(`${API_BASE}/kategori-artikel`);
-  if (!res.ok) throw new Error("Gagal mengambil kategori dari API");
-  const json = await res.json();
-  const raw: RawKategori[] = Array.isArray(json) ? json : json?.data ?? [];
-  return raw.map((k) => ({
-    id: k.id,
-    nama: k.nama ?? `Kategori ${k.id}`,
-  }));
-}
-
-async function simpanArtikelKeAPI(form: FormArtikel, id?: number): Promise<Artikel> {
-  const metoda = id ? "PUT" : "POST";
-  const url = id ? `${API_BASE}/artikel/${id}` : `${API_BASE}/artikel`;
-  const res = await fetch(url, {
-    method: metoda,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(form),
-  });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.message ?? "Gagal menyimpan artikel ke API");
-  }
-  return res.json();
-}
-
-async function hapusArtikelDariAPI(id: number): Promise<void> {
-  const res = await fetch(`${API_BASE}/artikel/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error("Gagal menghapus artikel dari API");
 }
 
 export async function ambilKategori(): Promise<Kategori[]> {
   try {
-    return await fetchKategoriDariAPI();
+    const json = await apiGet<unknown>("/kategori-artikel");
+    const list = unwrapList<RawKategori>(json).map(mapKategori);
+    const cache = bacaCache();
+    tulisCache({ ...cache, kategori: list });
+    return list;
   } catch (e) {
     console.warn("Gagal fetch kategori API, gunakan lokal:", e);
-    return bacaData().kategori;
+    return bacaCache().kategori;
   }
 }
 
 export async function simpanKategori(nama: string, id?: number): Promise<Kategori> {
-  const data = bacaData();
-  const baru = { id: id ?? Date.now(), nama };
-  tulis({ ...data, kategori: id ? data.kategori.map((k) => (k.id === id ? baru : k)) : [...data.kategori, baru] });
-  return baru;
+  try {
+    const payload = { nama_kelompok: nama.trim(), nama: nama.trim() };
+    const json = id
+      ? await apiPut<unknown>(`/kategori-artikel/${id}`, payload)
+      : await apiPost<unknown>("/kategori-artikel", payload);
+    const hasil = mapKategori(unwrapItem<RawKategori>(json));
+    const cache = bacaCache();
+    tulisCache({
+      ...cache,
+      kategori: id ? cache.kategori.map((k) => (k.id === id ? hasil : k)) : [...cache.kategori, hasil],
+    });
+    return hasil;
+  } catch (e) {
+    console.warn("Gagal simpan kategori API, fallback lokal:", e);
+    const cache = bacaCache();
+    const baru: Kategori = { id: id ?? Date.now(), nama: nama.trim() };
+    tulisCache({
+      ...cache,
+      kategori: id ? cache.kategori.map((k) => (k.id === id ? baru : k)) : [...cache.kategori, baru],
+    });
+    return baru;
+  }
 }
 
 export async function hapusKategori(id: number): Promise<void> {
-  const data = bacaData();
-  const dipakai = bacaArtikel().some((a) => a.kategoriIds.includes(id));
-  if (dipakai) throw new Error("Kategori masih dipakai artikel.");
-  tulis({ ...data, kategori: data.kategori.filter((k) => k.id !== id) });
+  try {
+    await apiDelete(`/kategori-artikel/${id}`);
+    const cache = bacaCache();
+    tulisCache({ ...cache, kategori: cache.kategori.filter((k) => k.id !== id) });
+  } catch (e) {
+    if (e instanceof Error && /digunakan/i.test(e.message)) {
+      throw e;
+    }
+    console.warn("Gagal hapus kategori API, fallback lokal:", e);
+    const cache = bacaCache();
+    const dipakai = normalisasiCacheArtikel().some((a) => a.kategoriIds.includes(id));
+    if (dipakai) throw new Error("Kategori masih dipakai artikel.");
+    tulisCache({ ...cache, kategori: cache.kategori.filter((k) => k.id !== id) });
+  }
 }

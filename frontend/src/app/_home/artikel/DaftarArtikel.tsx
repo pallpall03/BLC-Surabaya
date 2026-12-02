@@ -194,12 +194,6 @@ export default function DaftarArtikel() {
                       Tidak ada foto
                     </div>
                   )}
-
-                  {item.unggulan && (
-                    <span className="absolute left-4 top-4 rounded-full bg-yellow-400 px-3 py-1 text-xs font-bold text-gray-900">
-                      Artikel Unggulan
-                    </span>
-                  )}
                 </div>
 
                 {/* INFORMASI ARTIKEL */}

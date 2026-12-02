@@ -125,8 +125,25 @@ export default function ProfilBLC() {
       <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
         {/* TAB PILIHAN DI TENGAH ATAS */}
         <div
+          data-landing-reveal
           role="tablist"
           aria-label="Penjelasan Profil BLC"
+          onKeyDown={(event) => {
+            const current = daftarTab.findIndex((tab) => tab.id === konten.id);
+            const total = daftarTab.length;
+            let next: number;
+            switch (event.key) {
+              case "ArrowLeft": next = (current - 1 + total) % total; break;
+              case "ArrowRight": next = (current + 1) % total; break;
+              case "Home": next = 0; break;
+              case "End": next = total - 1; break;
+              default: return;
+            }
+
+            event.preventDefault();
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next].focus();
+            setTabAktif(daftarTab[next].id);
+          }}
           className="mb-12 flex flex-wrap items-center justify-center gap-2 sm:gap-5"
         >
           {daftarTab.map((tab) => {
@@ -134,10 +151,14 @@ export default function ProfilBLC() {
             return (
               <button
                 key={tab.id}
+                id={`profil-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={aktif}
+                aria-controls="profil-tabpanel"
+                tabIndex={aktif ? 0 : -1}
                 onClick={() => setTabAktif(tab.id)}
+                data-landing-action
                 className={`rounded-full px-4 py-1.5 text-xs transition sm:text-sm ${
                   aktif
                     ? "bg-white font-bold text-orange-600 shadow-md"
@@ -151,7 +172,12 @@ export default function ProfilBLC() {
         </div>
 
         {/* KONTEN TENGAH: GAMBAR KOTAK KIRI + TEKS & TOMBOL KANAN */}
-        <div className="mx-auto grid max-w-4xl items-center gap-8 md:grid-cols-[290px_1fr] md:gap-12">
+        <div
+          id="profil-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`profil-tab-${konten.id}`}
+          className="mx-auto grid max-w-4xl items-center gap-8 md:grid-cols-[290px_1fr] md:gap-12"
+        >
           {/* Gambar kotak */}
           <div className="mx-auto w-full max-w-[290px]">
             <div className="relative aspect-square overflow-hidden rounded-2xl bg-white p-2 shadow-2xl shadow-orange-950/25">
@@ -174,7 +200,7 @@ export default function ProfilBLC() {
           </div>
 
           {/* Teks & Tombol */}
-          <div className="text-center md:text-left">
+          <div data-landing-reveal="late" className="text-center md:text-left">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-100">
               {konten.eyebrow}
             </p>
@@ -190,6 +216,7 @@ export default function ProfilBLC() {
             <div className="mt-7">
               <Link
                 href={konten.tautan}
+                data-landing-action
                 className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-extrabold text-orange-600 shadow-lg shadow-orange-950/20 transition hover:bg-amber-50"
               >
                 {konten.teksTombol}

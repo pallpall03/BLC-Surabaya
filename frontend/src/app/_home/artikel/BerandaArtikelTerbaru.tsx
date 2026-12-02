@@ -13,6 +13,43 @@ import {
 
 const KUNCI_DATA_ARTIKEL = "blc-data-artikel";
 
+function FotoArtikel({
+  src,
+  alt,
+  isCenter,
+}: {
+  src: string | null;
+  alt: string;
+  isCenter: boolean;
+}) {
+  const [gagal, setGagal] = useState(false);
+
+  return (
+    <div
+      className={`relative w-full overflow-hidden bg-amber-50 ${
+        isCenter ? "h-52 sm:h-60" : "h-44 sm:h-48"
+      }`}
+    >
+      {src && !gagal ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt={alt}
+          onError={() => setGagal(true)}
+          className="artikel-img h-full w-full object-cover group-hover:scale-105"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-100 via-orange-50 to-amber-200 text-orange-500">
+          <div className="flex flex-col items-center gap-1">
+            <Sparkles size={24} className="text-amber-500" />
+            <span className="text-2xl font-black tracking-tight">BLC</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function BerandaArtikelTerbaru() {
   const [artikel, setArtikel] = useState<Artikel[]>([]);
   const [kategori, setKategori] = useState<Kategori[]>([]);
@@ -87,6 +124,7 @@ export default function BerandaArtikelTerbaru() {
     if (total === 0) return;
     setIndeksAktif((sebelumnya) => (sebelumnya + 1) % total);
   }
+
   const posisiIndeks =
     total === 0
       ? []
@@ -105,9 +143,9 @@ export default function BerandaArtikelTerbaru() {
       id="artikel"
       className="relative scroll-mt-20 overflow-hidden bg-white px-4 py-20 sm:px-6"
     >
-      <div className="relative mx-auto max-w-5xl">
+      <div className="relative mx-auto max-w-6xl">
         {/* JUDUL & DESKRIPSI TENGAH */}
-        <div className="mb-12 text-center">
+        <div data-landing-reveal className="mb-12 text-center">
           <h2 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
             Artikel{" "}
             <span className="border-b-2 border-orange-400 pb-0.5 text-orange-500">
@@ -145,7 +183,7 @@ export default function BerandaArtikelTerbaru() {
                     type="button"
                     onClick={artikelSebelumnya}
                     aria-label="Artikel sebelumnya"
-                    className="absolute -left-3 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-amber-200 bg-white/95 text-orange-600 shadow-md transition hover:bg-orange-500 hover:text-white md:flex"
+                    className="absolute -left-3 top-28 z-20 hidden h-9 w-9 items-center justify-center rounded-full border border-amber-200 bg-white/95 text-orange-600 shadow-md transition hover:bg-orange-500 hover:text-white md:flex"
                   >
                     <ArrowLeft size={16} />
                   </button>
@@ -153,14 +191,15 @@ export default function BerandaArtikelTerbaru() {
                     type="button"
                     onClick={artikelBerikutnya}
                     aria-label="Artikel berikutnya"
-                    className="absolute -right-3 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-amber-200 bg-white/95 text-orange-600 shadow-md transition hover:bg-orange-500 hover:text-white md:flex"
+                    className="absolute -right-3 top-28 z-20 hidden h-9 w-9 items-center justify-center rounded-full border border-amber-200 bg-white/95 text-orange-600 shadow-md transition hover:bg-orange-500 hover:text-white md:flex"
                   >
                     <ArrowRight size={16} />
                   </button>
                 </>
               )}
+
               <div
-                className={`mx-auto grid items-center gap-5 ${
+                className={`mx-auto grid items-center gap-6 ${
                   posisiIndeks.length === 1
                     ? "max-w-md grid-cols-1"
                     : posisiIndeks.length === 2
@@ -168,101 +207,78 @@ export default function BerandaArtikelTerbaru() {
                       : "grid-cols-1 md:grid-cols-[0.9fr_1.15fr_0.9fr]"
                 }`}
               >
-              {posisiIndeks.map((artikelIdx, slotIdx) => {
-                const item = artikel[artikelIdx];
-                if (!item) return null;
+                {posisiIndeks.map((artikelIdx, slotIdx) => {
+                  const item = artikel[artikelIdx];
+                  if (!item) return null;
 
-                const isCenter =
-                  posisiIndeks.length === 1 ||
-                  (posisiIndeks.length === 3 && slotIdx === 1) ||
-                  (posisiIndeks.length === 2 && slotIdx === 0);
+                  const isCenter =
+                    posisiIndeks.length === 1 ||
+                    (posisiIndeks.length === 3 && slotIdx === 1) ||
+                    (posisiIndeks.length === 2 && slotIdx === 0);
 
-                const labelKategori =
-                  item.kategoriIds
-                    .map((id) => kategori.find((k) => k.id === id)?.nama)
-                    .filter(Boolean)
-                    .join(", ") || "Artikel BLC";
+                  const labelKategori =
+                    item.kategoriIds
+                      .map((id) => kategori.find((k) => k.id === id)?.nama)
+                      .filter(Boolean)
+                      .join(", ") || "Artikel";
 
-                return (
-                  <Link
-                    key={`${item.id}-${slotIdx}`}
-                    href="/artikel"
-                    title={item.judul}
-                    className={`artikel-card group relative block overflow-hidden bg-slate-100 ${
-                      isCenter
-                        ? "h-56 shadow-xl shadow-slate-900/15 sm:h-64"
-                        : "h-44 shadow-md shadow-slate-900/10 sm:h-48"
-                    }`}
-                  >
-                    {item.foto ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={item.foto}
-                        alt={item.judul}
-                        className="artikel-img h-full w-full object-cover group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-100 via-orange-50 to-amber-200 text-orange-500">
-                        <div className="flex flex-col items-center gap-1">
-                          <Sparkles size={24} className="text-amber-500" />
-                          <span className="text-2xl font-black tracking-tight">
-                            BLC
-                          </span>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* OVERLAY TINT ORANYE SAAT HOVER (DAN SELALU TERLIHAT JIKA TANPA FOTO) */}
-                    <div
-                      className={`artikel-overlay absolute inset-0 flex flex-col justify-between bg-orange-400/80 p-5 text-white ${
-                        item.foto
-                          ? "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-                          : "opacity-100"
+                  return (
+                    <Link
+                      key={`${item.id}-${slotIdx}`}
+                      href="/artikel"
+                      className={`artikel-card group flex flex-col overflow-hidden rounded-2xl border border-amber-100 bg-white transition hover:-translate-y-1 hover:border-orange-200 ${
+                        isCenter
+                          ? "shadow-xl shadow-orange-900/10"
+                          : "shadow-md shadow-slate-900/5"
                       }`}
                     >
-                      <div>
-                        <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-50">
-                          {labelKategori}
-                        </span>
-                        <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug sm:text-base">
+                      {/* GAMBAR ARTIKEL DI DALAM KOTAK ATAS */}
+                      <FotoArtikel
+                        key={item.foto ?? `no-foto-${item.id}`}
+                        src={item.foto}
+                        alt={item.judul}
+                        isCenter={isCenter}
+                      />
+
+                      {/* KATEGORI & TULISAN DI BAWAH KOTAK GAMBAR */}
+                      <div className="flex flex-1 flex-col p-5">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                            {labelKategori}
+                          </span>
+
+                          {item.dipublikasi && (
+                            <span className="ml-auto text-[11px] text-slate-400">
+                              {formatTanggal(item.dipublikasi)}
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className="mt-3 line-clamp-2 text-base font-bold text-slate-900 transition group-hover:text-orange-600">
                           {item.judul}
                         </h3>
-                        {item.ringkasan && (
-                          <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-white/90">
-                            {item.ringkasan}
-                          </p>
-                        )}
-                      </div>
 
-                      <div className="flex items-center justify-between text-[11px] font-semibold">
-                        <span>
-                          {item.dipublikasi
-                            ? formatTanggal(item.dipublikasi)
-                            : ""}
-                        </span>
-                        <span className="inline-flex items-center gap-1 font-bold">
-                          Baca <ArrowRight size={13} />
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* LABEL RINGKAS DI MOBILE AGAR JUDUL TETAP TERBACA */}
-                    {item.foto && (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-3 pb-2.5 pt-6 md:hidden">
-                        <p className="truncate text-xs font-bold text-white">
-                          {item.judul}
+                        <p className="mt-2 line-clamp-2 flex-1 text-xs leading-5 text-slate-600 sm:text-sm">
+                          {item.ringkasan || "Belum ada ringkasan artikel."}
                         </p>
+
+                        <div className="mt-4 flex items-center gap-1.5 text-xs font-extrabold text-orange-600">
+                          <span>Baca Selengkapnya</span>
+                          <ArrowRight
+                            size={14}
+                            className="transition group-hover:translate-x-1"
+                          />
+                        </div>
                       </div>
-                    )}
-                  </Link>
-                );
-              })}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 
             {/* INDIKATOR GARIS DI BAWAH KARTU TENGAH */}
             {total > 1 && (
-              <div className="mt-6 flex items-center justify-center gap-1.5">
+              <div className="mt-7 flex items-center justify-center gap-1.5">
                 {artikel.map((item, idx) => {
                   const aktif = idx === indeksAktif % total;
                   return (
@@ -287,6 +303,7 @@ export default function BerandaArtikelTerbaru() {
             <div className="mt-7 text-center">
               <Link
                 href="/artikel"
+                data-landing-action
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 transition hover:text-orange-700 hover:underline sm:text-sm"
               >
                 Lihat Semua Artikel

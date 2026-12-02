@@ -20,7 +20,7 @@ final class KategoriArtikelServiceProvider extends ServiceProvider
             Route::get('/', [Http\KategoriArtikelController::class, 'index']);
             Route::get('/{id}', [Http\KategoriArtikelController::class, 'show']);
 
-            Route::middleware(['auth:api', 'role:superadmin'])->group(function (): void {
+            Route::middleware(['auth:api', 'role:superadmin,koordinator,instruktur'])->group(function (): void {
                 Route::post('/', [Http\KategoriArtikelController::class, 'store']);
                 Route::put('/{id}', [Http\KategoriArtikelController::class, 'update']);
                 Route::patch('/{id}', [Http\KategoriArtikelController::class, 'update']);

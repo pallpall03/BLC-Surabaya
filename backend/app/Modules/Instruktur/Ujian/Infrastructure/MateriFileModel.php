@@ -15,6 +15,7 @@ class MateriFileModel extends Model
         'nama_file',
         'original_name',
         'path',
+        'pdf_path',
         'mime',
         'ukuran',
         'uploaded_by',

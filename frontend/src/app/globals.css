@@ -348,4 +348,54 @@ html:has(.public-landing) {
   .public-landing .stat-icon {
     transition: none !important;
   }
+
+  .public-landing #landing-content :is(.artikel-card, .artikel-overlay, .artikel-img) {
+    transition: none !important;
+  }
+}
+
+.public-landing #landing-content :is([data-landing-action], [data-landing-indicator]):focus-visible {
+  outline: 2px solid #c2410c;
+  outline-offset: 3px;
+}
+
+.public-landing #landing-content [data-landing-indicator]:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .public-landing #landing-content [data-landing-action] {
+    transition: translate 240ms ease, scale 150ms ease, box-shadow 240ms ease,
+      background-color 200ms ease, color 200ms ease, border-color 200ms ease !important;
+  }
+
+  .public-landing #landing-content [data-landing-card] {
+    transition: translate 260ms ease, box-shadow 260ms ease !important;
+  }
+
+  .public-landing #landing-content [data-landing-action]:focus-visible {
+    translate: 0 -2px;
+  }
+
+  .public-landing #landing-content [data-landing-action]:active {
+    scale: 0.97;
+  }
+
+  .public-landing #landing-content [data-landing-indicator] > span {
+    transition: scale 220ms ease, background-color 220ms ease, border-color 220ms ease !important;
+  }
+
+  .public-landing #landing-content [data-landing-indicator]:is([aria-pressed="true"], :focus-visible) > span {
+    scale: 1.24;
+  }
+
+  @media (any-hover: hover) {
+    .public-landing #landing-content [data-landing-action]:hover {
+      translate: 0 -2px;
+    }
+
+    .public-landing #landing-content [data-landing-indicator]:hover > span {
+      scale: 1.24;
+    }
+  }
 }

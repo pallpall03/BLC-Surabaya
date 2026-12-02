@@ -66,6 +66,7 @@ final class UjianServiceProvider extends ServiceProvider
                 Route::get('/repository', [Http\RepositoryController::class, 'index']);
                 Route::post('/repository', [Http\RepositoryController::class, 'store']);
                 Route::get('/repository/{id}/unduh', [Http\RepositoryController::class, 'download'])->whereNumber('id');
+                Route::get('/repository/{id}/lihat', [Http\RepositoryController::class, 'lihat'])->whereNumber('id');
                 Route::delete('/repository/{id}', [Http\RepositoryController::class, 'destroy'])->whereNumber('id');
 
                 Route::get('/laporan', [Http\LaporanController::class, 'index']);

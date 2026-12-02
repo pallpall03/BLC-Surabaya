@@ -57,9 +57,10 @@ function mapRoleToBackend(role: RoleUser): string {
     operator: "operator",
     instruktur: "instruktur",
     koordinator: "koordinator",
+    peserta: "peserta",
     ketua_tim: "ketua_tim",
     koordinator_wilayah: "koordinator_wilayah",
-    peserta: "peserta",
+    
   };
   return map[role];
 }

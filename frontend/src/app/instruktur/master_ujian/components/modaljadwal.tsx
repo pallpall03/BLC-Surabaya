@@ -40,7 +40,12 @@ export default function ModalJadwal({ ujian, jadwalAwal, opsi, memuatOpsi, error
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const [edit, setEdit] = useState<JadwalUjian | null>(jadwalAwal);
-  const [kelasId, setKelasId] = useState(jadwalAwal ? String(jadwalAwal.kelas_id) : "");
+  const [kelasId, setKelasId] = useState(() => {
+    if (jadwalAwal) return String(jadwalAwal.kelas_id);
+    const target = ujian.kelas_id;
+    if (target && !(ujian.jadwal ?? []).some((item) => item.kelas_id === target)) return String(target);
+    return "";
+  });
   const [mulai, setMulai] = useState(jadwalAwal ? keInputTanggal(jadwalAwal.mulai) : "");
   const [selesai, setSelesai] = useState(jadwalAwal ? keInputTanggal(jadwalAwal.selesai) : "");
   const [token, setToken] = useState("");
@@ -165,8 +170,8 @@ export default function ModalJadwal({ ujian, jadwalAwal, opsi, memuatOpsi, error
   };
 
   return (
-    <dialog ref={dialogRef} aria-labelledby={headingId} onCancel={(event) => { if (sibuk) event.preventDefault(); }}
-      onClose={onTutup} onClick={klikLatar}
+    <dialog ref={dialogRef} aria-labelledby={headingId} onCancel={(event) => { event.preventDefault(); if (!sibuk) onTutup(); }}
+      onClick={klikLatar}
       className="m-auto max-h-[92vh] w-[calc(100%_-_1.5rem)] max-w-3xl overflow-y-auto rounded-2xl border border-orange-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm">
       <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-orange-100 bg-white px-5 py-4">
         <div>

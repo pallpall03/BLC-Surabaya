@@ -32,6 +32,7 @@ export type MateriModulInput = {
   deskripsi: string | null;
   urutan: number;
   is_aktif: boolean;
+  repository_ids?: number[];
 };
 
 export type MasterMateri = {
@@ -64,6 +65,7 @@ export type RepositoryMateri = {
   original_name: string;
   mime: string | null;
   ukuran: number;
+  bisa_pdf: boolean;
   url: string;
   created_at: string;
   materi: { id: string; nama_materi: string };
@@ -168,7 +170,8 @@ export const getRepositoryMateri = (materiId?: string) =>
   apiGet<{ data: RepositoryMateri[] }>(`${PREFIX}/repository${materiId ? `?materi_id=${encodeURIComponent(materiId)}` : ""}`);
 export const uploadRepositoryMateri = (form: FormData) => kirimForm<{ data: RepositoryMateri }>(`${PREFIX}/repository`, form);
 export const deleteRepositoryMateri = (id: number) => apiDelete<{ message: string }>(`${PREFIX}/repository/${id}`);
-export const repositoryDownloadUrl = (id: number) => `${API_URL}${PREFIX}/repository/${id}/unduh`;
+export const fetchRepositoryFile = (id: number) => apiFetch(`${PREFIX}/repository/${id}/unduh`);
+export const repositoryViewUrl = (id: number) => `${API_URL}${PREFIX}/repository/${id}/lihat`;
 
 export const getLaporanPelatihan = () => apiGet<{ data: LaporanPelatihan }>(`${PREFIX}/laporan`);
 export const getLaporanUjian = (id: number) => apiGet<{ data: LaporanUjianDetail }>(`${PREFIX}/laporan/ujian/${id}`);
