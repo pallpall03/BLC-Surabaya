@@ -13,7 +13,7 @@ const tautanInformasi = [
   { label: "Profil BLC", href: "/informasi/profil-blc" },
   { label: "Standar Layanan", href: "/informasi/standar-layanan" },
   { label: "Belajar", href: "/informasi/belajar" },
-  { label: "Daftar", href: "/informasi/daftar" },
+  { label: "Pendaftaran", href: "/informasi/daftar" },
 ];
 
 export default function Footer() {

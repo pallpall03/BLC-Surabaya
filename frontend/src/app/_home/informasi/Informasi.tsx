@@ -14,7 +14,11 @@ export default function Informasi() {
     ambilInformasi()
       .then((data) => {
         if (Array.isArray(data)) {
-          setDaftar(data.filter((i) => i.aktif).sort((a, b) => a.urutan - b.urutan));
+          setDaftar(
+            data
+              .filter((i) => i.aktif && !["pilih-tempat", "pendaftaran"].includes(i.slug))
+              .sort((a, b) => a.urutan - b.urutan)
+          );
         } else {
           setDaftar([]);
         }
@@ -76,7 +80,9 @@ export default function Informasi() {
                     }`}
                   >
                     <Ikon size={17} className={unggulan ? "shrink-0" : "shrink-0 text-slate-700"} />
-                    <span className="flex-1">{item.judul}</span>
+                    <span className="flex-1">
+                      {item.slug === "daftar" ? "Pendaftaran" : item.judul}
+                    </span>
                     <ChevronRight
                       size={16}
                       className={unggulan ? "shrink-0" : "shrink-0 text-slate-400"}

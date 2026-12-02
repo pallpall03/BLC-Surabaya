@@ -155,9 +155,7 @@ export function BannerTentangBlc({
               Beranda
             </Link>
             <span aria-hidden="true">&gt;</span>
-            <Link href="/informasi" className="transition hover:text-amber-300">
-              Informasi
-            </Link>
+            <span>Informasi</span>
             <span aria-hidden="true">&gt;</span>
             <span className="font-semibold text-amber-400">
               {breadcrumbAkhir}

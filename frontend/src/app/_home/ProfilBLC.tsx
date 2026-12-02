@@ -87,7 +87,7 @@ export default function ProfilBLC() {
         "Meningkatkan kemampuan masyarakat dalam pemanfaatan Teknologi Informasi tanpa dipungut biaya bagi pelajar, pekerja, maupun masyarakat umum.",
       gambar: gambarUtama,
       alt: "Pelatihan terbuka untuk warga Surabaya",
-      tautan: "/informasi/pilih-tempat",
+      tautan: "/informasi/daftar",
       teksTombol: "Pilih Jadwal Belajar",
     },
     {

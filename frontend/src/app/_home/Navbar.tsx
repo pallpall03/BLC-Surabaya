@@ -4,14 +4,22 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, HelpCircle, MapPin, Menu, X } from "lucide-react";
-import { idSection, menuNavbar } from "./data";
+import { menuNavbar } from "./data";
 import { ambilInformasi, type Informasi } from "../administrator/konten/data";
 import { ambilIkon } from "@/app/administrator/konten/ikon";
+
+const ruteMenu: Record<string, string> = {
+  beranda: "/",
+  artikel: "/artikel",
+  lokasi: "/lokasi",
+  tim: "/tim",
+  "buku-tamu": "/buku-tamu",
+  kontak: "/kontak",
+};
 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
-  const [aktif, setAktif] = useState<string>("beranda");
   const [mobile, setMobile] = useState<boolean>(false);
   const [infoBuka, setInfoBuka] = useState<boolean>(false);
   const [daftarInfo, setDaftarInfo] = useState<Informasi[]>([]);
@@ -23,6 +31,8 @@ export default function Navbar() {
     ? "lokasi"
     : pathname?.startsWith("/artikel")
       ? "artikel"
+      : pathname?.startsWith("/tim")
+        ? "tim"
       : pathname?.startsWith("/buku-tamu")
         ? "buku-tamu"
         : pathname?.startsWith("/kontak")
@@ -30,26 +40,24 @@ export default function Navbar() {
           : pathname?.startsWith("/informasi") || pathname?.startsWith("/belajar")
             ? "informasi"
             : null;
-  const aktifMenu = aktifRute ?? aktif;
+  const aktifMenu = aktifRute ?? "beranda";
 
   function ke(id: string) {
     setMobile(false);
     setInfoBuka(false);
     setNavTerbuka(false);
-    if (id === "buku-tamu") {
-      router.push("/buku-tamu");
+    const rute = ruteMenu[id];
+    if (!rute) {
+      console.error(`Rute navbar tidak ditemukan untuk menu "${id}".`);
       return;
     }
-    if (id === "kontak") {
-      router.push("/kontak");
+
+    if (rute === "/" && pathname === "/") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView();
-    } else {
-      router.push(`/#${id}`);
-    }
+
+    router.push(rute);
   }
 
   useEffect(() => {
@@ -87,24 +95,6 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    if (aktifRute !== null) return;
-
-    const pengamat = new IntersectionObserver(
-      (entri) => {
-        entri.forEach((e) => {
-          if (e.isIntersecting) setAktif(e.target.id);
-        });
-      },
-      { rootMargin: "-40% 0px -55% 0px" }
-    );
-    idSection.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) pengamat.observe(el);
-    });
-    return () => pengamat.disconnect();
-  }, [aktifRute]);
-
-  useEffect(() => {
     function klikLuar(e: MouseEvent) {
       if (infoRef.current && !infoRef.current.contains(e.target as Node)) setInfoBuka(false);
     }
@@ -118,7 +108,9 @@ export default function Navbar() {
         ? "bg-amber-100/90 text-orange-600 shadow-sm"
         : "text-slate-700 hover:bg-amber-50 hover:text-orange-600"
     }`;
-  const daftarInfoLain = daftarInfo.filter((item) => item.slug !== "pilih-tempat");
+  const daftarInfoLain = daftarInfo.filter(
+    (item) => !["daftar", "pilih-tempat", "pendaftaran"].includes(item.slug)
+  );
 
   return (
     <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
@@ -158,11 +150,18 @@ export default function Navbar() {
               m.anak ? (
                 <div key={m.label} className="relative" ref={infoRef}>
                   <button
+                    type="button"
                     onClick={() => setInfoBuka((b) => !b)}
+                    aria-expanded={infoBuka}
                     className={`flex items-center gap-1 ${kelasMenu(m.id)}`}
                   >
                     {m.label}
-                    <ChevronDown size={14} />
+                    <ChevronDown
+                      size={14}
+                      className={`transition-transform ${
+                        infoBuka ? "rotate-180" : ""
+                      }`}
+                    />
                   </button>
                   {infoBuka && (
                     <div className="absolute left-0 mt-3 w-56 overflow-hidden rounded-2xl border border-amber-200/80 bg-white/95 p-2 shadow-xl shadow-amber-200/40 backdrop-blur-xl">
@@ -196,11 +195,11 @@ export default function Navbar() {
                         onClick={() => {
                           setInfoBuka(false);
                           setNavTerbuka(false);
-                          router.push("/informasi/pilih-tempat");
+                          router.push("/informasi/daftar");
                         }}
                         className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50 hover:text-orange-600"
                       >
-                        <MapPin size={16} /> Pilih Tempat
+                        <MapPin size={16} /> Pendaftaran
                       </button>
                     </div>
                   )}
@@ -272,11 +271,11 @@ export default function Navbar() {
                       onClick={() => {
                         setMobile(false);
                         setNavTerbuka(false);
-                        router.push("/informasi/pilih-tempat");
+                        router.push("/informasi/daftar");
                       }}
                       className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-amber-50"
                     >
-                      Pilih Tempat
+                      Pendaftaran
                     </button>
                   </div>
                 </div>
