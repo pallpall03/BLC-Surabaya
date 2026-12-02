@@ -30,6 +30,8 @@ final class SimpanMateriModulRequest extends FormRequest
             'deskripsi' => ['nullable', 'string', 'max:65535'],
             'urutan' => ['sometimes', 'integer', 'min:0', 'max:4294967295'],
             'is_aktif' => ['sometimes', 'boolean'],
+            'repository_ids' => ['sometimes', 'array'],
+            'repository_ids.*' => ['integer', 'min:1'],
         ];
     }
 
@@ -39,6 +41,8 @@ final class SimpanMateriModulRequest extends FormRequest
             'nama.required' => 'Nama modul wajib diisi.',
             'urutan.min' => 'Urutan tidak boleh negatif.',
             'is_aktif.boolean' => 'Status modul harus berupa boolean.',
+            'repository_ids.array' => 'Daftar file repository tidak valid.',
+            'repository_ids.*.integer' => 'File repository tidak valid.',
         ];
     }
 }

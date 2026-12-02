@@ -10,8 +10,8 @@ import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import HeaderHalaman from "../../master_ujian/components/headerhalaman";
 import {
   deleteMasterMateri, deleteMateriModul, getKategoriMateri, getMasterMateri,
-  saveMasterMateri, saveMateriModul,
-  type KategoriMateri, type MasterMateri, type MasterMateriInput, type MateriModul, type MateriModulInput,
+  getRepositoryMateri, saveMasterMateri, saveMateriModul,
+  type KategoriMateri, type MasterMateri, type MasterMateriInput, type MateriModul, type MateriModulInput, type RepositoryMateri,
 } from "../api";
 
 const inputCls = "w-full rounded-xl border border-orange-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-200/60 disabled:bg-slate-100";
@@ -37,6 +37,9 @@ export default function MateriPage() {
   const [formMateri, setFormMateri] = useState<MasterMateriInput>(materiKosong);
   const [panelModul, setPanelModul] = useState<{ materi: MasterMateri; item: MateriModul | null } | null>(null);
   const [formModul, setFormModul] = useState<MateriModulInput>(modulKosong(1));
+  const [fileRepo, setFileRepo] = useState<RepositoryMateri[]>([]);
+  const [fileRepoLoading, setFileRepoLoading] = useState(false);
+  const [fileTerpilih, setFileTerpilih] = useState<number[]>([]);
   const [menghapus, setMenghapus] = useState<string | null>(null);
 
   const muat = useCallback(async () => {
@@ -139,14 +142,34 @@ export default function MateriPage() {
     }
   };
 
+  const muatFileRepo = async (materiId: string, modulId: number | null) => {
+    setFileRepoLoading(true);
+    setFileRepo([]);
+    setFileTerpilih([]);
+    try {
+      const res = await getRepositoryMateri();
+      const files = (res.data ?? []).filter((f) => f.materi_id === materiId);
+      setFileRepo(files);
+      if (modulId !== null) {
+        setFileTerpilih(files.filter((f) => f.materi_modul_id === modulId).map((f) => f.id));
+      }
+    } catch {
+      showNotification({ type: "error", title: "File repository gagal dimuat", message: "Pilihan file tidak tersedia, coba buka ulang formulir." });
+    } finally {
+      setFileRepoLoading(false);
+    }
+  };
+
   const bukaTambahModul = (item: MasterMateri) => {
     setFormModul(modulKosong(Math.max(0, ...item.modul.map((m) => m.urutan)) + 1));
     setPanelModul({ materi: item, item: null });
+    void muatFileRepo(item.id, null);
   };
 
   const bukaUbahModul = (materiItem: MasterMateri, item: MateriModul) => {
     setFormModul({ nama: item.nama, deskripsi: item.deskripsi, urutan: item.urutan, is_aktif: item.is_aktif });
     setPanelModul({ materi: materiItem, item });
+    void muatFileRepo(materiItem.id, item.id);
   };
 
   const simpanModul = async (e: React.FormEvent) => {
@@ -158,7 +181,11 @@ export default function MateriPage() {
     }
     setSaving(true);
     try {
-      await saveMateriModul(panelModul.materi.id, panelModul.item?.id ?? null, { ...formModul, nama: formModul.nama.trim() });
+      await saveMateriModul(panelModul.materi.id, panelModul.item?.id ?? null, {
+        ...formModul,
+        nama: formModul.nama.trim(),
+        repository_ids: fileTerpilih,
+      });
       showNotification({ type: "success", title: "Modul disimpan", message: formModul.nama.trim() });
       setPanelModul(null);
       await muat();
@@ -233,9 +260,38 @@ export default function MateriPage() {
 
       {panelModul && (
         <div className="fixed inset-0 z-[1090] flex items-center justify-center bg-slate-900/45 p-4" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) setPanelModul(null); }}>
-          <form onSubmit={simpanModul} role="dialog" aria-modal="true" aria-labelledby="form-modul-judul" className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+          <form onSubmit={simpanModul} role="dialog" aria-modal="true" aria-labelledby="form-modul-judul" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-5 flex items-start justify-between gap-4"><div><h2 id="form-modul-judul" className="text-lg font-semibold text-slate-900">{panelModul.item ? "Ubah modul" : "Tambah modul"}</h2><p className="mt-1 text-sm text-slate-500">{panelModul.materi.nama_materi}</p></div><button type="button" onClick={() => setPanelModul(null)} aria-label="Tutup formulir" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"><X size={18} /></button></div>
-            <div className="space-y-4"><div><label htmlFor="modul-nama" className={labelCls}>Nama modul</label><input id="modul-nama" autoFocus value={formModul.nama} onChange={(e) => setFormModul({ ...formModul, nama: e.target.value })} className={inputCls} placeholder="Contoh: Pengenalan aplikasi" /></div><div><label htmlFor="modul-deskripsi" className={labelCls}>Deskripsi</label><textarea id="modul-deskripsi" rows={4} value={formModul.deskripsi ?? ""} onChange={(e) => setFormModul({ ...formModul, deskripsi: e.target.value || null })} className={inputCls} /></div><div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="modul-urutan" className={labelCls}>Urutan</label><input id="modul-urutan" type="number" min={0} value={formModul.urutan} onChange={(e) => setFormModul({ ...formModul, urutan: Number(e.target.value) })} className={inputCls} /></div><label className="flex items-end gap-2 pb-3 text-sm text-slate-700"><input type="checkbox" checked={formModul.is_aktif} onChange={(e) => setFormModul({ ...formModul, is_aktif: e.target.checked })} className="h-4 w-4 accent-orange-500" /> Modul aktif</label></div></div>
+            <div className="space-y-4"><div><label htmlFor="modul-nama" className={labelCls}>Nama modul</label><input id="modul-nama" autoFocus value={formModul.nama} onChange={(e) => setFormModul({ ...formModul, nama: e.target.value })} className={inputCls} placeholder="Contoh: Pengenalan aplikasi" /></div><div><label htmlFor="modul-deskripsi" className={labelCls}>Deskripsi</label><textarea id="modul-deskripsi" rows={4} value={formModul.deskripsi ?? ""} onChange={(e) => setFormModul({ ...formModul, deskripsi: e.target.value || null })} className={inputCls} /></div><div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="modul-urutan" className={labelCls}>Urutan</label><input id="modul-urutan" type="number" min={0} value={formModul.urutan} onChange={(e) => setFormModul({ ...formModul, urutan: Number(e.target.value) })} className={inputCls} /></div><label className="flex items-end gap-2 pb-3 text-sm text-slate-700"><input type="checkbox" checked={formModul.is_aktif} onChange={(e) => setFormModul({ ...formModul, is_aktif: e.target.checked })} className="h-4 w-4 accent-orange-500" /> Modul aktif</label></div>
+              <div>
+                <span className={labelCls}>File repository (opsional)</span>
+                <p className="mb-2 text-xs text-slate-400">Pilih file yang sudah diunggah di Repository Materi untuk ditautkan ke modul ini. File yang tidak dicentang kembali menjadi materi umum.</p>
+                {fileRepoLoading ? (
+                  <p className="flex items-center gap-2 rounded-xl bg-slate-50 px-4 py-4 text-sm text-slate-500" role="status"><LoaderCircle size={16} className="animate-spin text-orange-500" /> Memuat file repository…</p>
+                ) : fileRepo.length === 0 ? (
+                  <p className="rounded-xl bg-slate-50 px-4 py-4 text-sm text-slate-500">Belum ada file repository untuk materi ini. Unggah dulu lewat menu Repository Materi.</p>
+                ) : (
+                  <div className="max-h-52 space-y-1 overflow-y-auto rounded-xl border border-orange-100 p-2">
+                    {fileRepo.map((file) => (
+                      <label key={file.id} className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-orange-50">
+                        <input
+                          type="checkbox"
+                          checked={fileTerpilih.includes(file.id)}
+                          onChange={() => setFileTerpilih((prev) => prev.includes(file.id) ? prev.filter((x) => x !== file.id) : [...prev, file.id])}
+                          className="mt-0.5 h-4 w-4 accent-orange-500"
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-slate-800">{file.nama_file}</span>
+                          <span className="block text-xs text-slate-500">
+                            {file.modul && file.modul.id !== panelModul.item?.id ? `Saat ini tertaut ke modul: ${file.modul.nama}` : "Materi umum"}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
             <div className="mt-6 flex justify-end gap-3 border-t border-orange-100 pt-5"><button type="button" onClick={() => setPanelModul(null)} className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button><button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-60">{saving ? <LoaderCircle size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}{saving ? "Menyimpan…" : "Simpan"}</button></div>
           </form>
         </div>

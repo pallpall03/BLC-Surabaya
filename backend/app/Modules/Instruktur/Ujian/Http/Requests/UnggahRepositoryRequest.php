@@ -16,9 +16,11 @@ final class UnggahRepositoryRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('nama_file'))) {
-            $value = trim($this->input('nama_file'));
-            $this->merge(['nama_file' => $value === '' ? null : $value]);
+        foreach (['nama_file', 'judul_modul'] as $field) {
+            if (is_string($this->input($field))) {
+                $value = trim($this->input($field));
+                $this->merge([$field => $value === '' ? null : $value]);
+            }
         }
     }
 
@@ -41,6 +43,7 @@ final class UnggahRepositoryRequest extends FormRequest
                     ->where('is_aktif', true),
             ],
             'nama_file' => ['nullable', 'string', 'max:255'],
+            'judul_modul' => ['nullable', 'string', 'max:255'],
             'file' => [
                 'required',
                 'file',

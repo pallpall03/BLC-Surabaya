@@ -203,44 +203,105 @@ final class EloquentMasterPelatihanRepository implements MasterPelatihanReposito
 
     public function tambahModul(string $materiId, array $data): ?array
     {
-        $materi = $this->materiQuery()->lockForUpdate()->find($materiId);
-        if ($materi === null) {
-            return null;
-        }
+        return DB::transaction(function () use ($materiId, $data): ?array {
+            $materi = $this->materiQuery()->lockForUpdate()->find($materiId);
+            if ($materi === null) {
+                return null;
+            }
 
-        $modul = MateriModulModel::create(array_merge([
-            'materi_id' => $materiId,
-            'deskripsi' => null,
-            'urutan' => 0,
-            'is_aktif' => true,
-            'is_delete' => false,
-        ], $data));
+            $fileIds = $this->validasiFileModul($materiId, $data['repository_ids'] ?? []);
+            unset($data['repository_ids']);
 
-        return $this->modulToArray($modul);
+            $modul = MateriModulModel::create(array_merge([
+                'materi_id' => $materiId,
+                'deskripsi' => null,
+                'urutan' => 0,
+                'is_aktif' => true,
+                'is_delete' => false,
+            ], $data));
+
+            $this->tautkanFileModul($modul->id, $materiId, $fileIds);
+
+            return $this->modulToArray($modul);
+        });
     }
 
     public function ubahModul(int $id, array $data): ?array
     {
-        $modul = $this->modulQuery()->lockForUpdate()->find($id);
-        if ($modul === null) {
-            return null;
-        }
+        return DB::transaction(function () use ($id, $data): ?array {
+            $modul = $this->modulQuery()->lockForUpdate()->find($id);
+            if ($modul === null) {
+                return null;
+            }
 
-        $modul->update($data);
+            $fileIds = array_key_exists('repository_ids', $data)
+                ? $this->validasiFileModul($modul->materi_id, $data['repository_ids'])
+                : null;
+            unset($data['repository_ids']);
 
-        return $this->modulToArray($modul);
+            $modul->update($data);
+            if ($fileIds !== null) {
+                $this->tautkanFileModul($modul->id, $modul->materi_id, $fileIds);
+            }
+
+            return $this->modulToArray($modul);
+        });
     }
 
     public function hapusModul(int $id): bool
     {
-        $modul = $this->modulQuery()->lockForUpdate()->find($id);
-        if ($modul === null) {
-            return false;
+        return DB::transaction(function () use ($id): bool {
+            $modul = $this->modulQuery()->lockForUpdate()->find($id);
+            if ($modul === null) {
+                return false;
+            }
+
+            $modul->update(['is_delete' => true]);
+            MateriFileModel::query()
+                ->where('materi_modul_id', $modul->id)
+                ->where('is_delete', false)
+                ->update(['materi_modul_id' => null]);
+
+            return true;
+        });
+    }
+
+    private function validasiFileModul(string $materiId, array $fileIds): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $fileIds)));
+        if ($ids === []) {
+            return [];
         }
 
-        $modul->update(['is_delete' => true]);
+        $jumlah = MateriFileModel::query()
+            ->where('materi_id', $materiId)
+            ->where('is_delete', false)
+            ->whereIn('id', $ids)
+            ->count();
 
-        return true;
+        if ($jumlah !== count($ids)) {
+            throw ValidationException::withMessages([
+                'repository_ids' => 'File repository harus milik materi yang sama dan belum dihapus.',
+            ]);
+        }
+
+        return $ids;
+    }
+
+    private function tautkanFileModul(int $modulId, string $materiId, array $fileIds): void
+    {
+        MateriFileModel::query()
+            ->where('materi_id', $materiId)
+            ->where('materi_modul_id', $modulId)
+            ->whereNotIn('id', $fileIds)
+            ->update(['materi_modul_id' => null]);
+
+        if ($fileIds !== []) {
+            MateriFileModel::query()
+                ->where('materi_id', $materiId)
+                ->whereIn('id', $fileIds)
+                ->update(['materi_modul_id' => $modulId]);
+        }
     }
 
     public function repository(): array
@@ -255,25 +316,7 @@ final class EloquentMasterPelatihanRepository implements MasterPelatihanReposito
             ->orderBy('materi_repository.created_at', 'desc')
             ->orderBy('materi_repository.id', 'desc')
             ->get()
-            ->map(fn (MateriFileModel $file): array => [
-                'id' => (int) $file->id,
-                'materi_id' => $file->materi_id,
-                'materi_modul_id' => $file->materi_modul_id === null ? null : (int) $file->materi_modul_id,
-                'nama_file' => $file->nama_file,
-                'original_name' => $file->original_name,
-                'mime' => $file->mime,
-                'ukuran' => (int) $file->ukuran,
-                'url' => '/api/v1/instruktur/master-pelatihan/repository/'.$file->id.'/unduh',
-                'created_at' => $file->created_at?->toIso8601String(),
-                'materi' => [
-                    'id' => $file->materi->id,
-                    'nama_materi' => $file->materi->nama_materi,
-                ],
-                'modul' => $file->modul === null ? null : [
-                    'id' => (int) $file->modul->id,
-                    'nama' => $file->modul->nama,
-                ],
-            ])
+            ->map(fn (MateriFileModel $file): array => $this->fileToArray($file))
             ->all();
     }
 
@@ -292,8 +335,11 @@ final class EloquentMasterPelatihanRepository implements MasterPelatihanReposito
             ]);
         }
 
+        $judulModul = $data['judul_modul'] ?? null;
+        unset($data['judul_modul']);
+
         $modulId = $data['materi_modul_id'] ?? null;
-        if ($modulId !== null) {
+        if ($judulModul === null && $modulId !== null) {
             $modul = MateriModulModel::query()
                 ->where('id', $modulId)
                 ->where('materi_id', $materi->id)
@@ -329,17 +375,35 @@ final class EloquentMasterPelatihanRepository implements MasterPelatihanReposito
         }
 
         try {
-            $item = MateriFileModel::create([
-                'materi_id' => $materi->id,
-                'materi_modul_id' => $modulId,
-                'nama_file' => $data['nama_file'] ?? $originalName,
-                'original_name' => $originalName,
-                'path' => $path,
-                'mime' => $file->getMimeType(),
-                'ukuran' => $file->getSize(),
-                'uploaded_by' => $uploadedBy,
-                'is_delete' => false,
-            ]);
+            $item = DB::transaction(function () use ($materi, $judulModul, $modulId, $data, $originalName, $path, $file, $uploadedBy): MateriFileModel {
+                if ($judulModul !== null) {
+                    $urutan = (int) MateriModulModel::query()
+                        ->where('materi_id', $materi->id)
+                        ->where('is_delete', false)
+                        ->max('urutan') + 1;
+                    $modul = MateriModulModel::create([
+                        'materi_id' => $materi->id,
+                        'nama' => $judulModul,
+                        'deskripsi' => null,
+                        'urutan' => $urutan,
+                        'is_aktif' => true,
+                        'is_delete' => false,
+                    ]);
+                    $modulId = $modul->id;
+                }
+
+                return MateriFileModel::create([
+                    'materi_id' => $materi->id,
+                    'materi_modul_id' => $modulId,
+                    'nama_file' => $data['nama_file'] ?? $judulModul ?? $originalName,
+                    'original_name' => $originalName,
+                    'path' => $path,
+                    'mime' => $file->getMimeType(),
+                    'ukuran' => $file->getSize(),
+                    'uploaded_by' => $uploadedBy,
+                    'is_delete' => false,
+                ]);
+            });
         } catch (Throwable $exception) {
             Storage::disk('public')->delete($path);
             throw $exception;
@@ -360,9 +424,46 @@ final class EloquentMasterPelatihanRepository implements MasterPelatihanReposito
         return $file !== null && $this->pathAman($file->path) ? $file : null;
     }
 
+    public function pathPdf(MateriFileModel $file): ?string
+    {
+        $disk = Storage::disk('public');
+        $ext = strtolower(pathinfo($file->path, PATHINFO_EXTENSION));
+        if ($ext === 'pdf') {
+            return $file->path;
+        }
+        if ($file->pdf_path !== null && $this->pathAman($file->pdf_path) && $disk->exists($file->pdf_path)) {
+            return $file->pdf_path;
+        }
+        if ($ext === 'zip') {
+            return null;
+        }
+
+        $tmp = (new KonversiPdf())->konversi($disk->path($file->path), $ext);
+        if ($tmp === null) {
+            return null;
+        }
+
+        try {
+            $stream = fopen($tmp, 'rb');
+            if ($stream === false) {
+                return null;
+            }
+            $target = self::FOLDER.'/'.pathinfo($file->path, PATHINFO_FILENAME).'.pdf';
+            $disk->put($target, $stream);
+            fclose($stream);
+            $file->forceFill(['pdf_path' => $target])->save();
+
+            return $target;
+        } catch (Throwable) {
+            return null;
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
     public function hapusFile(int $id): bool
     {
-        $path = DB::transaction(function () use ($id): ?string {
+        $paths = DB::transaction(function () use ($id): ?array {
             $file = MateriFileModel::query()
                 ->where('is_delete', false)
                 ->lockForUpdate()
@@ -374,14 +475,14 @@ final class EloquentMasterPelatihanRepository implements MasterPelatihanReposito
 
             $file->update(['is_delete' => true]);
 
-            return $file->path;
+            return array_values(array_filter([$file->path, $file->pdf_path]));
         });
 
-        if ($path === null) {
+        if ($paths === null) {
             return false;
         }
 
-        $this->hapusFileTersimpan([$path]);
+        $this->hapusFileTersimpan($paths);
 
         return true;
     }
@@ -466,6 +567,7 @@ final class EloquentMasterPelatihanRepository implements MasterPelatihanReposito
             'original_name' => $file->original_name,
             'mime' => $file->mime,
             'ukuran' => (int) $file->ukuran,
+            'bisa_pdf' => strtolower(pathinfo($file->path, PATHINFO_EXTENSION)) !== 'zip',
             'url' => '/api/v1/instruktur/master-pelatihan/repository/'.$file->id.'/unduh',
             'created_at' => $file->created_at?->toIso8601String(),
             'materi' => [
