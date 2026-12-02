@@ -33,9 +33,10 @@ final class EloquentTimBlcRepository implements TimBlcRepository
 
                 if ($role === 'instruktur' && isset($data['email']) && !empty($data['email'])) {
                     // Cek apakah sudah ada user dengan email ini
-                    $existingUser = User::where('email', $data['email'])->first();
+                    $existingUser = User::with('role')->where('email', $data['email'])->first();
 
-                    if ($existingUser) {
+                    // Tautkan hanya ke akun berperan instruktur
+                    if ($existingUser && ($existingUser->role?->slug ?? null) === 'instruktur') {
                         // Link ke user existing
                         $userId = $existingUser->id;
                         $canLogin = !is_null($existingUser->password) && $existingUser->is_aktif;

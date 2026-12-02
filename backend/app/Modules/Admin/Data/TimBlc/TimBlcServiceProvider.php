@@ -18,6 +18,12 @@ final class TimBlcServiceProvider extends ServiceProvider
     {
         Route::prefix('tim-blc')->group(function (): void {
             Route::get('/aktif', [Http\TimBlcController::class, 'aktif']);
+
+            // Daftar lengkap (email, username, phone, is_delete) hanya untuk superadmin.
+            // Harus didaftarkan SEBELUM '/{id}' supaya 'admin' tidak dianggap sebagai id.
+            Route::middleware(['auth:api', 'role:superadmin'])
+                ->get('/admin', [Http\TimBlcController::class, 'daftarAdmin']);
+
             Route::get('/{id}', [Http\TimBlcController::class, 'show']);
             Route::get('/', [Http\TimBlcController::class, 'index']); // public for ?status=aktif
 
