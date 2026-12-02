@@ -16,7 +16,8 @@ use Tymon\JWTAuth\Facades\JWTAuth;
  * Aturan salah password:
  *   - salah ke-1: tanpa captcha
  *   - salah ke-2: captcha muncul dan wajib diisi di percobaan berikutnya
- *   - salah ke-3 (lebih dari dua kali): akun terkunci, hanya admin yang bisa membuka
+ *   - salah ke-3 (lebih dari dua kali): akun PESERTA terkunci, hanya admin yang bisa membuka.
+ *     Role lain tidak pernah dikunci (captcha tetap berlaku setelah salah ke-2)
  *
  * Pesan gagal sama untuk "login tidak ada" dan "password salah". Login yang tidak terdaftar
  * dihitung dan dikunci lewat cache dengan aturan yang sama, jadi perilakunya tidak
@@ -51,12 +52,15 @@ final class LoginUser
         $user = $this->users->findByLogin($login);
         $jumlahSalah = $user !== null ? (int) $user->failed_login_attempts : $this->salahLoginTakDikenal($login);
 
+        // Hanya peserta (dan login yang tidak terdaftar, supaya tidak bisa ditebak) yang bisa dikunci.
+        $dapatTerkunci = $user === null || $user->dapatTerkunci();
+
         // Data lama bisa saja sudah mencapai batas tanpa kolom locked_at terisi.
-        if ($user !== null && $jumlahSalah >= self::BATAS_KUNCI && ! $user->terkunci()) {
+        if ($user !== null && $dapatTerkunci && $jumlahSalah >= self::BATAS_KUNCI && ! $user->terkunci()) {
             $user->forceFill(['locked_at' => now()])->save();
         }
 
-        if (($user !== null && $user->terkunci()) || $jumlahSalah >= self::BATAS_KUNCI) {
+        if ($dapatTerkunci && (($user !== null && $user->terkunci()) || $jumlahSalah >= self::BATAS_KUNCI)) {
             throw LoginDitolak::terkunci();
         }
 
@@ -71,11 +75,15 @@ final class LoginUser
         if (! $this->passwordBenar($user, $password)) {
             $jumlahSalah = $this->catatSalah($user, $login);
 
-            if ($jumlahSalah >= self::BATAS_KUNCI) {
+            if ($dapatTerkunci && $jumlahSalah >= self::BATAS_KUNCI) {
                 throw LoginDitolak::terkunci();
             }
 
-            throw LoginDitolak::kredensialSalah($jumlahSalah, self::BATAS_CAPTCHA, self::BATAS_KUNCI);
+            throw LoginDitolak::kredensialSalah(
+                $jumlahSalah,
+                self::BATAS_CAPTCHA,
+                $dapatTerkunci ? self::BATAS_KUNCI : null,
+            );
         }
 
         if ($user->role === null) {
@@ -134,7 +142,7 @@ final class LoginUser
         $user->increment('failed_login_attempts');
         $jumlah = (int) $user->failed_login_attempts;
 
-        if ($jumlah >= self::BATAS_KUNCI) {
+        if ($jumlah >= self::BATAS_KUNCI && $user->dapatTerkunci()) {
             $user->forceFill(['locked_at' => now()])->save();
         }
 
