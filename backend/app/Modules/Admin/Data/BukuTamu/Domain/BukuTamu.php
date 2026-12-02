@@ -25,6 +25,9 @@ final class BukuTamu
     public bool $isDelete;
     public ?string $blc;
     public ?int $sesi;
+    public ?string $nik;
+    public ?string $kecamatan;
+    public ?string $kelurahan;
 
     public function __construct(
         int $id,
@@ -47,7 +50,10 @@ final class BukuTamu
         ?string $kategori = null,
         bool $isDelete = false,
         ?string $blc = null,
-        ?int $sesi = null
+        ?int $sesi = null,
+        ?string $nik = null,
+        ?string $kecamatan = null,
+        ?string $kelurahan = null
     ) {
         $this->id = $id;
         $this->nama = $nama;
@@ -70,6 +76,9 @@ final class BukuTamu
         $this->isDelete = $isDelete;
         $this->blc = $blc;
         $this->sesi = $sesi;
+        $this->nik = $nik;
+        $this->kecamatan = $kecamatan;
+        $this->kelurahan = $kelurahan;
     }
 
     /** Public serializer; contact fields are deliberately excluded. */
@@ -93,6 +102,7 @@ final class BukuTamu
         return [
             'id' => $this->id,
             'nama' => $this->nama,
+            'nik' => $this->nik,
             'instansi' => $this->instansi,
             'email' => $this->email,
             'telepon' => $this->telepon,
@@ -106,6 +116,8 @@ final class BukuTamu
             'jenis_kelamin' => $this->jenisKelamin,
             'tanggal_lahir' => $this->tanggalLahir,
             'alamat' => $this->alamat,
+            'kecamatan' => $this->kecamatan,
+            'kelurahan' => $this->kelurahan,
             'kategori' => $this->kategori,
             'is_aktif' => $this->isAktif,
             'is_delete' => $this->isDelete,

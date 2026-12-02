@@ -61,6 +61,7 @@ export default function BukuTamuPage() {
   // BAGIAN STATE FORM
   const [form, setForm] = useState<FormTamu>({
     nama: "",
+    nik: "",
     instansi: "",
     email: "",
     telepon: "",
@@ -70,6 +71,8 @@ export default function BukuTamuPage() {
     jenis_kelamin: "",
     tanggal_lahir: "",
     alamat: "",
+    kecamatan: "",
+    kelurahan: "",
     kategori: "",
   });
 
@@ -121,6 +124,21 @@ export default function BukuTamuPage() {
       return;
     }
 
+    if (!/^\d{16}$/.test(form.nik.trim())) {
+      setError("NIK wajib diisi 16 digit angka.");
+      return;
+    }
+
+    if (!form.kecamatan.trim()) {
+      setError("Kecamatan wajib diisi.");
+      return;
+    }
+
+    if (!form.kelurahan.trim()) {
+      setError("Kelurahan wajib diisi.");
+      return;
+    }
+
     if (!form.pesan.trim()) {
       setError("Keperluan kunjungan wajib diisi.");
       return;
@@ -147,17 +165,21 @@ export default function BukuTamuPage() {
       await kirimBukuTamu({
         ...form,
         nama: form.nama.trim(),
+        nik: form.nik.trim(),
         instansi: form.instansi.trim(),
         email: form.email.trim(),
         telepon: form.telepon.trim(),
         pesan: form.pesan.trim(),
         alamat: form.alamat?.trim(),
+        kecamatan: form.kecamatan.trim(),
+        kelurahan: form.kelurahan.trim(),
       });
 
       setBerhasil(true);
 
       setForm({
         nama: "",
+        nik: "",
         instansi: "",
         email: "",
         telepon: "",
@@ -167,6 +189,8 @@ export default function BukuTamuPage() {
         jenis_kelamin: "",
         tanggal_lahir: "",
         alamat: "",
+        kecamatan: "",
+        kelurahan: "",
         kategori: "",
       });
     } catch (err) {
@@ -252,6 +276,29 @@ export default function BukuTamuPage() {
                   onChange={handleChange}
                   required
                   placeholder="Masukkan nama lengkap"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  NIK <span className="text-red-500">*</span>
+                </label>
+
+                <input
+                  type="text"
+                  name="nik"
+                  inputMode="numeric"
+                  maxLength={16}
+                  minLength={16}
+                  pattern="\d{16}"
+                  value={form.nik}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "").slice(0, 16);
+                    setForm((sebelumnya) => ({ ...sebelumnya, nik: digits }));
+                  }}
+                  required
+                  placeholder="Masukkan 16 digit NIK"
                   className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
                 />
               </div>
@@ -347,6 +394,40 @@ export default function BukuTamuPage() {
                   placeholder="Masukkan alamat"
                   className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
                 />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Kecamatan <span className="text-red-500">*</span>
+                  </label>
+
+                  <input
+                    type="text"
+                    name="kecamatan"
+                    value={form.kecamatan}
+                    onChange={handleChange}
+                    required
+                    placeholder="Masukkan kecamatan"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                    Kelurahan <span className="text-red-500">*</span>
+                  </label>
+
+                  <input
+                    type="text"
+                    name="kelurahan"
+                    value={form.kelurahan}
+                    onChange={handleChange}
+                    required
+                    placeholder="Masukkan kelurahan"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
+                  />
+                </div>
               </div>
             </div>
           </div>
