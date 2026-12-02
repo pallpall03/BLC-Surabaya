@@ -39,6 +39,8 @@ final class EloquentUjianRepository implements UjianRepository
         return DB::transaction(function () use ($data): array {
             $soal = $data['soal'];
             unset($data['soal']);
+            $kelasId = $data['kelas_id'] ?? null;
+            unset($data['kelas_id']);
 
             $data = array_merge([
                 'materi_id' => null,
@@ -49,6 +51,8 @@ final class EloquentUjianRepository implements UjianRepository
             ], $data);
 
             $ujian = MasterUjianModel::create($data);
+            $ujian->kelas_id = $kelasId;
+            $ujian->save();
             $this->simpanSoal($ujian, $soal);
 
             return $this->ujianToArray($this->ujianQuery()->findOrFail($ujian->id));
@@ -65,7 +69,15 @@ final class EloquentUjianRepository implements UjianRepository
 
             $soal = $data['soal'] ?? null;
             unset($data['soal']);
+            $adaKelas = array_key_exists('kelas_id', $data);
+            $kelasId = $data['kelas_id'] ?? null;
+            unset($data['kelas_id']);
             $ujian->update($data);
+
+            if ($adaKelas) {
+                $ujian->kelas_id = $kelasId;
+                $ujian->save();
+            }
 
             if ($soal !== null) {
                 $this->simpanSoal($ujian, $soal);
@@ -99,10 +111,24 @@ final class EloquentUjianRepository implements UjianRepository
             })
             ->orderBy('materi.id_index')
             ->orderBy('materi.id')
-            ->get(['materi.id', 'materi.nama_materi'])
+            ->get(['materi.id', 'materi.nama_materi', 'materi.kategori_materi_id'])
             ->map(fn (MateriModel $item): array => [
                 'id' => $item->id,
                 'nama' => $item->nama_materi,
+                'kategori_materi_id' => $item->kategori_materi_id === null ? null : (int) $item->kategori_materi_id,
+            ])
+            ->all();
+
+        $kategori = KategoriMateriModel::query()
+            ->where('is_delete', false)
+            ->where('is_aktif', true)
+            ->orderBy('urutan')
+            ->orderBy('nama')
+            ->orderBy('id')
+            ->get(['id', 'nama'])
+            ->map(fn (KategoriMateriModel $item): array => [
+                'id' => (int) $item->id,
+                'nama' => $item->nama,
             ])
             ->all();
 
@@ -125,7 +151,7 @@ final class EloquentUjianRepository implements UjianRepository
             ])
             ->all();
 
-        return compact('materi', 'kelas');
+        return compact('materi', 'kategori', 'kelas');
     }
 
     public function createJadwal(int $instrukturId, array $data): array
@@ -315,6 +341,10 @@ final class EloquentUjianRepository implements UjianRepository
     {
         return MasterUjianModel::query()
             ->where('is_delete', false)
+            ->addSelect(['kelas_nama' => KelasModel::query()
+                ->select('nama_kelas')
+                ->whereColumn('kelas.id', 'master_ujian.kelas_id')
+                ->limit(1)])
             ->with([
                 'materi',
                 'soal',
@@ -406,6 +436,8 @@ final class EloquentUjianRepository implements UjianRepository
             'judul' => $ujian->judul,
             'materi_id' => $ujian->materi_id,
             'materi' => $ujian->materi?->nama_materi,
+            'kelas_id' => $ujian->kelas_id === null ? null : (int) $ujian->kelas_id,
+            'kelas' => $ujian->kelas_nama,
             'tipe' => $ujian->tipe,
             'durasi_menit' => (int) $ujian->durasi_menit,
             'nilai_minimum' => (int) $ujian->nilai_minimum,

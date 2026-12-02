@@ -38,7 +38,7 @@ function MasterUjianContent() {
     jadwal: searchParams.get("jadwal"),
   });
   const [ujian, setUjian] = useState<Ujian[]>([]);
-  const [opsi, setOpsi] = useState<UjianOpsi>({ materi: [], kelas: [] });
+  const [opsi, setOpsi] = useState<UjianOpsi>({ materi: [], kategori: [], kelas: [] });
   const [loading, setLoading] = useState(true);
   const [memuatOpsi, setMemuatOpsi] = useState(true);
   const [error, setError] = useState("");
@@ -53,6 +53,7 @@ function MasterUjianContent() {
   const terapkanTautan = useCallback((data: Ujian[]) => {
     const { ujian: ujianTautan, jadwal: jadwalTautan } = tautanAwal.current;
     if (!ujianTautan || !jadwalTautan) return;
+    tautanAwal.current = { ujian: 0, jadwal: null };
     const ujianTujuan = data.find((item) => item.id === ujianTautan);
     if (!ujianTujuan) {
       setPesan({ jenis: "error", teks: "Ujian pada tautan tidak ditemukan." });
@@ -79,7 +80,7 @@ function MasterUjianContent() {
     setErrorOpsi("");
     try {
       const res = await getUjianOpsi();
-      setOpsi(res.data ?? { materi: [], kelas: [] });
+      setOpsi(res.data ?? { materi: [], kategori: [], kelas: [] });
     } catch (e) {
       setErrorOpsi(e instanceof Error ? e.message : "Pilihan kelas gagal dimuat.");
     } finally {
@@ -253,8 +254,9 @@ function MasterUjianContent() {
                             <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.tipe === "pretest" ? "bg-sky-50 text-sky-700" : "bg-violet-50 text-violet-700"}`}>{item.tipe === "pretest" ? "Pretest" : "Posttest"}</span>
                             <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.is_aktif ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{item.is_aktif ? "Aktif" : "Nonaktif"}</span>
                           </div>
-                          <p className="font-medium text-slate-900">{item.judul}</p>
+                          <button type="button" onClick={() => bukaJadwal(item)} title="Buka jadwal ujian" className="text-left font-medium text-slate-900 underline-offset-2 hover:text-orange-700 hover:underline">{item.judul}</button>
                           <p className="mt-1 flex items-start gap-1 text-xs text-slate-500"><BookOpen size={12} className="mt-0.5 shrink-0 text-orange-400" /> {item.materi ?? "Materi belum dipilih"}</p>
+                          {item.kelas && <p className="mt-1 flex items-start gap-1 text-xs text-slate-500"><Users size={12} className="mt-0.5 shrink-0 text-orange-400" /> {item.kelas}</p>}
                         </td>
                         <td className="px-4 py-4 text-slate-600">
                           <p className="flex items-center gap-1.5"><FileQuestion size={14} className="text-orange-400" /> {item.jumlah_soal} soal</p>
@@ -281,8 +283,9 @@ function MasterUjianContent() {
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.tipe === "pretest" ? "bg-sky-50 text-sky-700" : "bg-violet-50 text-violet-700"}`}>{item.tipe === "pretest" ? "Pretest" : "Posttest"}</span>
                       <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.is_aktif ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{item.is_aktif ? "Aktif" : "Nonaktif"}</span>
                     </div>
-                    <h2 className="font-medium text-slate-900">{item.judul}</h2>
+                    <h2><button type="button" onClick={() => bukaJadwal(item)} title="Buka jadwal ujian" className="text-left font-medium text-slate-900 underline-offset-2 hover:text-orange-700 hover:underline">{item.judul}</button></h2>
                     <p className="mt-1 text-xs text-slate-500">{item.materi ?? "Materi belum dipilih"}</p>
+                    {item.kelas && <p className="mt-1 text-xs text-slate-500">Kelas: {item.kelas}</p>}
                     <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
                       <span className="flex items-center gap-1.5"><FileQuestion size={13} className="text-orange-400" /> {item.jumlah_soal} soal</span>
                       <span className="flex items-center gap-1.5"><Clock size={13} className="text-orange-400" /> {item.durasi_menit} menit</span>
