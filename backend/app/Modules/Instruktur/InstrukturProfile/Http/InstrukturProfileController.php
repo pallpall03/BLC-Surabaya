@@ -4,7 +4,7 @@ namespace App\Modules\Instruktur\InstrukturProfile\Http;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Admin\Data\LokasiBlc\Infrastructure\LokasiBlcModel;
-use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
+use App\Modules\Instruktur\InstrukturProfile\Application\ResolveTimBlcInstruktur;
 use App\Modules\Instruktur\InstrukturProfile\Contracts\InstrukturProfileRepository;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -100,12 +100,7 @@ final class InstrukturProfileController extends Controller
         }
 
         $penggunaId = (string) $pengguna->getAuthIdentifier();
-        $tim = TimBlcModel::query()
-            ->where('user_id', $penggunaId)
-            ->where('role', 'instruktur')
-            ->where('is_delete', false)
-            ->orderBy('id')
-            ->first();
+        $tim = app(ResolveTimBlcInstruktur::class)->handle($penggunaId);
 
         if ($tim === null) {
             throw new HttpResponseException(response()->json([

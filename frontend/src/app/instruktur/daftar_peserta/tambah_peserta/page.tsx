@@ -68,10 +68,20 @@ export default function TambahPesertaPage() {
   const [sukses, setSukses] = useState<string | null>(null);
 
   useEffect(() => {
+    // Data dari menu "Registrasi online": ?nama=&nik=&email=
+    const q = new URLSearchParams(window.location.search);
+    const awal = {
+      nama: q.get("nama") ?? "",
+      nik: (q.get("nik") ?? "").replace(/\D/g, "").slice(0, 16),
+      email: q.get("email") ?? "",
+    };
     getPesertaOpsi().then((res) => {
       setOpsi(res.data);
       setForm((f) => ({
         ...f,
+        nama: f.nama || awal.nama,
+        nik: f.nik || awal.nik,
+        email: f.email || awal.email,
         lokasiBlcId: res.data.blc.length === 1 ? String(res.data.blc[0].id) : f.lokasiBlcId,
       }));
     }).catch((e) => setError(e instanceof Error ? e.message : "Gagal memuat pilihan data"))

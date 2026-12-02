@@ -35,4 +35,16 @@ final class SetValidasiPeserta
 
         return $this->repository->setValidasi($id, $valid, $oleh);
     }
+
+    /**
+     * Ubah status tiga arah: valid | menunggu | ditolak.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws ModelNotFoundException
+     */
+    public function handleStatus(int $id, string $status, ?int $oleh): array
+    {
+        return $this->repository->setStatus($id, $status, $oleh);
+    }
 }

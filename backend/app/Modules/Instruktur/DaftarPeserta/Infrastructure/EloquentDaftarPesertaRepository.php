@@ -50,8 +50,16 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
         $semua = (clone $dasar)->count();
         $valid = (clone $dasar)->where('is_validated', true)->count();
         $belum = (clone $dasar)->where('is_validated', false)->count();
+        $menunggu = (clone $dasar)->where('status_validasi', 'menunggu')->count();
+        $ditolak = (clone $dasar)->where('status_validasi', 'ditolak')->count();
 
-        return ['semua' => $semua, 'tervalidasi' => $valid, 'belum' => $belum];
+        return [
+            'semua' => $semua,
+            'tervalidasi' => $valid,
+            'belum' => $belum,
+            'menunggu' => $menunggu,
+            'ditolak' => $ditolak,
+        ];
     }
 
     public function find(int $id): mixed
@@ -67,6 +75,7 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
         $peserta->forceFill([
             'is_delete' => false,
             'is_validated' => false,
+            'status_validasi' => 'menunggu',
         ])->save();
 
         return $this->toArray($peserta->load(self::RELASI));
@@ -94,7 +103,22 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
         // Skema aktif tidak menyimpan waktu atau pelaku validasi; $oleh dipertahankan
         // agar signature kontrak dan pemanggil yang sudah ada tetap kompatibel.
         $peserta = PesertaModel::findOrFail($id);
-        $peserta->forceFill(['is_validated' => $valid])->save();
+        $peserta->forceFill([
+            'is_validated' => $valid,
+            'status_validasi' => $valid ? 'valid' : 'menunggu',
+        ])->save();
+
+        return $this->toArray($peserta->load(self::RELASI));
+    }
+
+    public function setStatus(int $id, string $status, ?int $oleh): mixed
+    {
+        // status: valid | menunggu | ditolak. is_validated hanya true untuk 'valid'.
+        $peserta = PesertaModel::findOrFail($id);
+        $peserta->forceFill([
+            'is_validated' => $status === 'valid',
+            'status_validasi' => $status,
+        ])->save();
 
         return $this->toArray($peserta->load(self::RELASI));
     }
@@ -142,6 +166,9 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
         if ($denganStatus && in_array($status, ['valid', 'non'], true)) {
             $query->where('is_validated', $status === 'valid');
         }
+        if ($denganStatus && in_array($status, ['menunggu', 'ditolak'], true)) {
+            $query->where('status_validasi', $status);
+        }
 
         return $query;
     }
@@ -162,6 +189,8 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
             'kategori_peserta_id' => $p->kategori_id,
             'kategori' => $p->kategoriPeserta?->nama_kelompok ?? '-',
             'tervalidasi' => (bool) $p->is_validated,
+            'status' => $p->status_validasi ?? ($p->is_validated ? 'valid' : 'menunggu'),
+            'daftar_mandiri' => $p->user_id !== null,
             'email' => $p->email,
             'kecamatan' => $p->kecamatan,
             'kelurahan' => $p->kelurahan,

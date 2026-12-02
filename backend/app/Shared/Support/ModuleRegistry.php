@@ -41,6 +41,7 @@ final class ModuleRegistry
             \App\Modules\Instruktur\FotoKegiatan\FotoKegiatanServiceProvider::class,
             \App\Modules\Instruktur\Ujian\UjianServiceProvider::class,
             \App\Modules\Instruktur\InstrukturProfile\InstrukturProfileServiceProvider::class,
+            \App\Modules\Instruktur\DataRegistrasi\DataRegistrasiServiceProvider::class,
             // Koordinator
             \App\Modules\Koordinator\KoordinatorProfile\Infrastructure\KoordinatorProfileServiceProvider::class,
             \App\Modules\Koordinator\Monitoring\MonitoringServiceProvider::class,

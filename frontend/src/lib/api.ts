@@ -132,6 +132,9 @@ export type Peserta = {
   blc: string;
   jk: 'L' | 'P';
   tervalidasi: boolean;
+  /** valid | menunggu | ditolak. Peserta yang registrasi sendiri awalnya 'menunggu'. */
+  status?: 'valid' | 'menunggu' | 'ditolak';
+  daftar_mandiri?: boolean;
   telepon?: string | null;
   /** Alias dari `telepon` supaya kode lama yang memakai `phone` tetap jalan. */
   phone?: string | null;
@@ -162,7 +165,7 @@ export type PesertaOpsi = {
 };
 
 export type PesertaMeta = { page: number; per_page: number; total: number; last_page: number };
-export type PesertaStatistik = { semua: number; tervalidasi: number; belum: number };
+export type PesertaStatistik = { semua: number; tervalidasi: number; belum: number; menunggu?: number; ditolak?: number };
 
 export type Kelas = {
   id: number;
@@ -363,6 +366,13 @@ export async function updatePeserta(
 // Backend memakai PATCH untuk validasi (bukan PUT).
 export async function validasiPeserta(id: number, tervalidasi: boolean): Promise<{ data: Peserta }> {
   return apiPatch(`/instruktur/daftar-peserta/${id}/validasi`, { tervalidasi });
+}
+
+export async function setStatusPeserta(
+  id: number,
+  status: 'valid' | 'menunggu' | 'ditolak'
+): Promise<{ data: Peserta }> {
+  return apiPatch(`/instruktur/daftar-peserta/${id}/validasi`, { status });
 }
 
 export async function deletePeserta(id: number): Promise<{ message: string }> {

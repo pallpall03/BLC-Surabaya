@@ -7,6 +7,7 @@ export type RegistrasiPeserta = {
   email: string | null;
   username: string | null;
   is_aktif: boolean;
+  sudah_peserta: boolean;
   created_at: string | null;
 };
 
