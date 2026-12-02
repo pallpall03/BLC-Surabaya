@@ -1,4 +1,4 @@
-import { Database, type LucideIcon } from "lucide-react";
+import { BarChart3, Database, type LucideIcon } from "lucide-react";
 
 export type MenuLeaf = { title: string; href: string };
 export type MenuItem = {
@@ -18,6 +18,15 @@ export const menuKoordinator: MenuItem[] = [
       { title: "Manajemen Instruktur", href: "/koordinator/master_data/instruktur" },
       { title: "Manajemen Materi", href: "/koordinator/master_data/materi" },
       { title: "Manajemen Kategori Materi", href: "/koordinator/master_data/kategori_materi" },
+    ],
+  },
+  {
+    title: "Rekap Laporan",
+    icon: BarChart3,
+    children: [
+      { title: "Pelatihan", href: "/koordinator/rekap_laporan/pelatihan" },
+      { title: "Pengunjung", href: "/koordinator/rekap_laporan/pengunjung" },
+      { title: "Aktivitas", href: "/koordinator/rekap_laporan/aktivitas" },
     ],
   },
 ];

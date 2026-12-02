@@ -8,7 +8,6 @@ import {
   Home,
   ImagePlus,
   Mail,
-  MapPin,
   Pencil,
   Phone,
   Plus,
@@ -21,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
+import KoordinatorStatCard from "@/components/koordinator/KoordinatorStatCard";
 
 const JABATAN_TIM = ["Koordinator", "Admin", "Operator"] as const;
 
@@ -45,20 +45,19 @@ type TimItem = {
   area: string;
   email: string;
   telepon: string;
-  alamat: string;
   foto: string | null;
   aktif: boolean;
 };
 
 const DATA_TIM: TimItem[] = [
-  { id: 1, nik: "3517010101900001", username: "koordinator1", nama: "Rina Wulandari", gender: "P", jabatan: "Koordinator", area: "Kantor Pusat", email: "rina@blc.surabaya.go.id", telepon: "081234567801", alamat: "Jl. Sedati No. 1, Surabaya", foto: null, aktif: true },
-  { id: 2, nik: "3517010203850002", username: "adminpusat", nama: "Bambang Setiawan", gender: "L", jabatan: "Admin", area: "Kantor Pusat", email: "bambang@blc.surabaya.go.id", telepon: "081234567802", alamat: "Jl. Gayungan No. 10, Surabaya", foto: null, aktif: true },
-  { id: 3, nik: "3517011507920003", username: "op.menanggal", nama: "Sari Kusuma", gender: "P", jabatan: "Operator", area: "Dukuh Menanggal", email: "sari@blc.surabaya.go.id", telepon: "081234567803", alamat: "Jl. Menanggal No. 5, Surabaya", foto: null, aktif: true },
-  { id: 4, nik: "3517012301800004", username: "koord.simomulyo", nama: "Agus Prabowo", gender: "L", jabatan: "Koordinator", area: "Simomulyo", email: "agus@blc.surabaya.go.id", telepon: "081234567804", alamat: "Jl. Simomulyo No. 20, Surabaya", foto: null, aktif: false },
-  { id: 5, nik: "3517010608880005", username: "op.dinkominfo", nama: "Maya Anjani", gender: "P", jabatan: "Operator", area: "DINKOMINFO", email: "maya@blc.surabaya.go.id", telepon: "081234567805", alamat: "Jl. Jagir No. 3, Surabaya", foto: null, aktif: true },
-  { id: 6, nik: "3517011204940006", username: "admin.gayungan", nama: "Dedi Kurniawan", gender: "L", jabatan: "Admin", area: "Gayungan", email: "dedi@blc.surabaya.go.id", telepon: "081234567806", alamat: "Jl. Gayungsari No. 8, Surabaya", foto: null, aktif: true },
-  { id: 7, nik: "3517010808960007", username: "op.mulyorejo", nama: "Fitria Rahma", gender: "P", jabatan: "Operator", area: "Mulyorejo", email: "fitria@blc.surabaya.go.id", telepon: "081234567807", alamat: "Jl. Rungkut No. 12, Surabaya", foto: null, aktif: false },
-  { id: 8, nik: "3517010101780008", username: "koord.pusat2", nama: "Hendra Gunawan", gender: "L", jabatan: "Koordinator", area: "Kantor Pusat", email: "hendra@blc.surabaya.go.id", telepon: "081234567808", alamat: "Jl. Kupang No. 30, Surabaya", foto: null, aktif: true },
+  { id: 1, nik: "3517010101900001", username: "koordinator1", nama: "Rina Wulandari", gender: "P", jabatan: "Koordinator", area: "Kantor Pusat", email: "rina@blc.surabaya.go.id", telepon: "081234567801", foto: null, aktif: true },
+  { id: 2, nik: "3517010203850002", username: "adminpusat", nama: "Bambang Setiawan", gender: "L", jabatan: "Admin", area: "Kantor Pusat", email: "bambang@blc.surabaya.go.id", telepon: "081234567802", foto: null, aktif: true },
+  { id: 3, nik: "3517011507920003", username: "op.menanggal", nama: "Sari Kusuma", gender: "P", jabatan: "Operator", area: "Dukuh Menanggal", email: "sari@blc.surabaya.go.id", telepon: "081234567803", foto: null, aktif: true },
+  { id: 4, nik: "3517012301800004", username: "koord.simomulyo", nama: "Agus Prabowo", gender: "L", jabatan: "Koordinator", area: "Simomulyo", email: "agus@blc.surabaya.go.id", telepon: "081234567804", foto: null, aktif: false },
+  { id: 5, nik: "3517010608880005", username: "op.dinkominfo", nama: "Maya Anjani", gender: "P", jabatan: "Operator", area: "DINKOMINFO", email: "maya@blc.surabaya.go.id", telepon: "081234567805", foto: null, aktif: true },
+  { id: 6, nik: "3517011204940006", username: "admin.gayungan", nama: "Dedi Kurniawan", gender: "L", jabatan: "Admin", area: "Gayungan", email: "dedi@blc.surabaya.go.id", telepon: "081234567806", foto: null, aktif: true },
+  { id: 7, nik: "3517010808960007", username: "op.mulyorejo", nama: "Fitria Rahma", gender: "P", jabatan: "Operator", area: "Mulyorejo", email: "fitria@blc.surabaya.go.id", telepon: "081234567807", foto: null, aktif: false },
+  { id: 8, nik: "3517010101780008", username: "koord.pusat2", nama: "Hendra Gunawan", gender: "L", jabatan: "Koordinator", area: "Kantor Pusat", email: "hendra@blc.surabaya.go.id", telepon: "081234567808", foto: null, aktif: true },
 ];
 
 const inisial = (nama: string) => nama.split(" ").filter(Boolean).slice(0, 2).map((kata) => kata[0].toUpperCase()).join("");
@@ -92,7 +91,6 @@ export default function TimBlcPage() {
   const [area, setArea] = useState("");
   const [email, setEmail] = useState("");
   const [telepon, setTelepon] = useState("");
-  const [alamat, setAlamat] = useState("");
   const [foto, setFoto] = useState<string | null>(null);
   const [aktif, setAktif] = useState(true);
   const [formError, setFormError] = useState("");
@@ -115,7 +113,7 @@ export default function TimBlcPage() {
     const keyword = query.trim().toLocaleLowerCase("id");
     if (!keyword) return timList;
     return timList.filter((item) => (
-      `${item.nik} ${item.username} ${item.nama} ${item.jabatan} ${item.area} ${item.alamat}`.toLocaleLowerCase("id").includes(keyword)
+      `${item.nik} ${item.username} ${item.nama} ${item.jabatan} ${item.area}`.toLocaleLowerCase("id").includes(keyword)
     ));
   }, [timList, query]);
 
@@ -139,7 +137,6 @@ export default function TimBlcPage() {
     setArea("");
     setEmail("");
     setTelepon("");
-    setAlamat("");
     setFoto(null);
     setAktif(true);
     setFormError("");
@@ -161,7 +158,6 @@ export default function TimBlcPage() {
     setArea(item.area);
     setEmail(item.email);
     setTelepon(item.telepon);
-    setAlamat(item.alamat);
     setFoto(item.foto);
     setAktif(item.aktif);
     setFormError("");
@@ -233,7 +229,7 @@ export default function TimBlcPage() {
     if (editingId) {
       setTimList((items) => items.map((item) => (
         item.id === editingId
-          ? { ...item, nik: nikBersih, username: usernameBersih, nama: namaBersih, gender: (gender || item.gender) as Gender, jabatan, area, email: email.trim(), telepon: telepon.trim(), alamat: alamat.trim(), foto, aktif }
+          ? { ...item, nik: nikBersih, username: usernameBersih, nama: namaBersih, gender: (gender || item.gender) as Gender, jabatan, area, email: email.trim(), telepon: telepon.trim(), foto, aktif }
           : item
       )));
       showNotification({ type: "success", title: "Tim diperbarui", message: `Data ${namaBersih} berhasil diperbarui.` });
@@ -249,7 +245,6 @@ export default function TimBlcPage() {
           area,
           email: email.trim(),
           telepon: telepon.trim(),
-          alamat: alamat.trim(),
           foto,
           aktif,
         },
@@ -286,28 +281,33 @@ export default function TimBlcPage() {
 
       <section className="row g-4 mt-1" aria-label="Ringkasan tim BLC">
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><UsersRound size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Total anggota tim</span><strong className="text-gray-900 fs-2 fw-bolder">{timList.length}</strong></div>
-            </div>
-          </div>
+          <KoordinatorStatCard
+            label="Total Anggota Tim"
+            value={timList.length}
+            icon={<UsersRound size={22} />}
+            tone="blue"
+            badge={`${new Set(timList.map((t) => t.area)).size} area BLC`}
+          />
         </div>
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-green-100 text-green-600"><ShieldCheck size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Aktif</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahAktif}</strong></div>
-            </div>
-          </div>
+          <KoordinatorStatCard
+            label="Tim Aktif"
+            value={jumlahAktif}
+            icon={<ShieldCheck size={22} />}
+            tone="green"
+            badge={`${timList.length ? Math.round((jumlahAktif / timList.length) * 100) : 0}% aktif`}
+            trend="up"
+          />
         </div>
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-red-100 text-red-600"><UserX size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Non-aktif</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahNonAktif}</strong></div>
-            </div>
-          </div>
+          <KoordinatorStatCard
+            label="Tim Non-aktif"
+            value={jumlahNonAktif}
+            icon={<UserX size={22} />}
+            tone="orange"
+            badge={`${timList.length ? Math.round((jumlahNonAktif / timList.length) * 100) : 0}% non-aktif`}
+            trend="down"
+          />
         </div>
       </section>
 
@@ -372,19 +372,18 @@ export default function TimBlcPage() {
               <caption className="visually-hidden">Daftar anggota tim BLC</caption>
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: 64 }}>No.</th>
-                  <th scope="col">NIK</th>
-                  <th scope="col">Nama</th>
-                  <th scope="col" style={{ width: 70 }}>L/P</th>
-                  <th scope="col">BLC Area</th>
-                  <th scope="col">Alamat</th>
-                  <th scope="col" style={{ width: 170 }} className="text-end">Aksi</th>
+                  <th scope="col" style={{ width: 72 }} className="text-center">No.</th>
+                  <th scope="col" style={{ width: "22%" }}>NIK</th>
+                  <th scope="col" style={{ width: "32%" }}>Nama</th>
+                  <th scope="col" style={{ width: 90 }} className="text-center">L/P</th>
+                  <th scope="col" style={{ width: "26%" }}>BLC Area</th>
+                  <th scope="col" style={{ width: 130 }} className="text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleItems.map((item, index) => (
                   <tr key={item.id}>
-                    <td><span className="materi-number">{startIndex + index + 1}</span></td>
+                    <td className="text-center"><span className="materi-number">{startIndex + index + 1}</span></td>
                     <td><span className="timblc-nik">{item.nik}</span></td>
                     <td>
                       <div className="d-flex align-items-center gap-2">
@@ -397,16 +396,15 @@ export default function TimBlcPage() {
                         <span className="timblc-name">{item.nama}</span>
                       </div>
                     </td>
-                    <td><span className="badge bg-blue-100 text-blue-700 fs-8 fw-bold">{item.gender}</span></td>
-                    <td><span className="d-inline-flex align-items-center gap-1 text-gray-700 fs-7 fw-semibold text-nowrap"><MapPin size={13} className="text-blue-500" />{item.area}</span></td>
-                    <td><span className="timblc-address">{item.alamat || "-"}</span></td>
-                    <td className="text-end">
-                      <div className="d-flex justify-content-end gap-2">
-                        <button type="button" className="kategori-action-btn edit" onClick={() => openEdit(item)} aria-label={`Ubah ${item.nama}`}>
-                          <Pencil size={13} /> Ubah
+                    <td className="text-center"><span className="badge bg-blue-100 text-blue-700 fs-8 fw-bold">{item.gender}</span></td>
+                    <td><span className="koordinator-dot-badge tone-blue">{item.area}</span></td>
+                    <td>
+                      <div className="d-flex justify-content-center gap-2">
+                        <button type="button" className="koordinator-icon-btn edit" title={`Ubah ${item.nama}`} onClick={() => openEdit(item)} aria-label={`Ubah ${item.nama}`}>
+                          <Pencil size={15} />
                         </button>
-                        <button type="button" className="kategori-action-btn delete" onClick={() => setDeleteTarget(item)} aria-label={`Hapus ${item.nama}`}>
-                          <Trash2 size={13} /> Hapus
+                        <button type="button" className="koordinator-icon-btn delete" title={`Hapus ${item.nama}`} onClick={() => setDeleteTarget(item)} aria-label={`Hapus ${item.nama}`}>
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </td>
@@ -414,7 +412,7 @@ export default function TimBlcPage() {
                 ))}
                 {!visibleItems.length && (
                   <tr>
-                    <td colSpan={7}>
+                    <td colSpan={6}>
                       <div className="text-center py-8">
                         <Search size={28} className="text-gray-400 mb-3" />
                         <h3 className="fs-6 fw-bold text-gray-900">Data tidak ditemukan</h3>
@@ -554,18 +552,6 @@ export default function TimBlcPage() {
                     <label htmlFor="timblc-telepon" className="form-label fw-semibold text-gray-800"><Phone size={13} className="me-1 text-blue-500" />No. Telpon</label>
                     <input id="timblc-telepon" type="tel" className="form-control" value={telepon} onChange={(event) => setTelepon(event.target.value)} placeholder="08xxxxxxxxxx" />
                   </div>
-                </div>
-
-                <div className="mt-3">
-                  <label htmlFor="timblc-alamat" className="form-label fw-semibold text-gray-800">Alamat</label>
-                  <textarea
-                    id="timblc-alamat"
-                    className="form-control"
-                    value={alamat}
-                    onChange={(event) => setAlamat(event.target.value)}
-                    placeholder="Alamat tempat tinggal"
-                    rows={2}
-                  />
                 </div>
 
                 <div className="mt-3">

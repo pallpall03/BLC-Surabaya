@@ -1,15 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  FolderOpen,
+  Eye,
   Home,
   Info,
-  Layers3,
   Pencil,
   Plus,
   RotateCcw,
@@ -19,8 +19,8 @@ import {
   X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
-import type { KategoriMateri } from "../materi/data";
-import { useMateriData } from "../materi/materi-provider";
+import KoordinatorStatCard from "@/components/koordinator/KoordinatorStatCard";
+import { INITIAL_MATERI, KATEGORI_MATERI, type KategoriMateri } from "../materi/data";
 
 function newId() {
   return `kategori-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`;
@@ -28,7 +28,8 @@ function newId() {
 
 export default function KategoriMateriPage() {
   const { showNotification } = useCrudNotification();
-  const { kategoriList, setKategoriList, materiList } = useMateriData();
+  const [kategoriList, setKategoriList] = useState<KategoriMateri[]>(KATEGORI_MATERI);
+  const materiList = INITIAL_MATERI;
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
@@ -37,20 +38,25 @@ export default function KategoriMateriPage() {
   const [nama, setNama] = useState("");
   const [formError, setFormError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<KategoriMateri | null>(null);
+  const [detailTarget, setDetailTarget] = useState<KategoriMateri | null>(null);
 
   useEffect(() => {
-    if (!formOpen && !deleteTarget) return;
+    if (!formOpen && !deleteTarget && !detailTarget) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setFormOpen(false);
         setDeleteTarget(null);
+        setDetailTarget(null);
       }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [formOpen, deleteTarget]);
+  }, [formOpen, deleteTarget, detailTarget]);
 
-  const jumlahMateri = (kategoriId: string) => materiList.filter((item) => item.kategoriId === kategoriId).length;
+  const materiByKategori = (kategoriId: string) =>
+    materiList.filter((item) => item.kategoriId === kategoriId);
+
+  const jumlahMateri = (kategoriId: string) => materiByKategori(kategoriId).length;
 
   const filteredKategori = useMemo(() => {
     const keyword = query.trim().toLocaleLowerCase("id");
@@ -66,8 +72,6 @@ export default function KategoriMateriPage() {
   const visibleKategori = filteredKategori.slice(startIndex, startIndex + pageSize);
   const showingStart = filteredKategori.length ? startIndex + 1 : 0;
   const showingEnd = Math.min(startIndex + pageSize, filteredKategori.length);
-  const jumlahTerpakai = kategoriList.filter((item) => jumlahMateri(item.id) > 0).length;
-  const jumlahKosong = kategoriList.length - jumlahTerpakai;
 
   const openCreate = () => {
     setEditingId(null);
@@ -149,29 +153,24 @@ export default function KategoriMateriPage() {
       </section>
 
       <section className="row g-4 mt-1" aria-label="Ringkasan kategori materi">
-        <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><Tags size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Total kategori</span><strong className="text-gray-900 fs-2 fw-bolder">{kategoriList.length}</strong></div>
-            </div>
-          </div>
+        <div className="col-12 col-sm-6">
+          <KoordinatorStatCard
+            label="Total Kategori"
+            value={kategoriList.length}
+            icon={<Tags size={22} />}
+            tone="blue"
+            badge="Kelompok materi"
+          />
         </div>
-        <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-orange-100 text-orange-600"><BookOpen size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Kategori terpakai</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahTerpakai}</strong></div>
-            </div>
-          </div>
-        </div>
-        <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><FolderOpen size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Kategori belum terpakai</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahKosong}</strong></div>
-            </div>
-          </div>
+        <div className="col-12 col-sm-6">
+          <KoordinatorStatCard
+            label="Total Materi Terkait"
+            value={materiList.length}
+            icon={<BookOpen size={22} />}
+            tone="green"
+            badge="Semua kategori"
+            trend="up"
+          />
         </div>
       </section>
 
@@ -230,10 +229,10 @@ export default function KategoriMateriPage() {
               <caption className="visually-hidden">Daftar kategori materi pelatihan BLC</caption>
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: 64 }}>No.</th>
-                  <th scope="col">Nama Kategori</th>
-                  <th scope="col" style={{ width: 120 }}>Jumlah Materi</th>
-                  <th scope="col" style={{ width: 150 }} className="text-end">Aksi</th>
+                  <th scope="col" style={{ width: 72 }} className="text-center">No.</th>
+                  <th scope="col" style={{ width: "42%" }}>Nama Kategori</th>
+                  <th scope="col" style={{ width: "33%" }}>Jumlah Materi</th>
+                  <th scope="col" style={{ width: 150 }} className="text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -241,30 +240,34 @@ export default function KategoriMateriPage() {
                   const jumlah = jumlahMateri(item.id);
                   return (
                     <tr key={item.id}>
-                      <td><span className="materi-number">{startIndex + index + 1}</span></td>
+                      <td className="text-center"><span className="materi-number">{startIndex + index + 1}</span></td>
                       <td>
-                        <div className="d-flex align-items-center gap-3">
-                          <span className="materi-file-icon" aria-hidden="true"><Layers3 size={18} /></span>
-                          <span className="kategorimateri-name">{item.nama}</span>
-                        </div>
+                        <span className="kategorimateri-name">{item.nama}</span>
                       </td>
                       <td>
-                        <span className={`kategorimateri-count${jumlah ? "" : " empty"}`}>
-                          <BookOpen size={14} /> {jumlah} materi
-                        </span>
+                        <button
+                          type="button"
+                          className={`koordinator-dot-badge koordinator-dot-badge-btn ${jumlah ? "tone-blue" : "tone-orange"}`}
+                          onClick={() => setDetailTarget(item)}
+                          title={`Lihat daftar materi ${item.nama}`}
+                          aria-label={`Lihat daftar materi ${item.nama} (${jumlah} materi)`}
+                        >
+                          <span>{jumlah} materi</span>
+                          <Eye size={13} className="ms-1 opacity-75" />
+                        </button>
                       </td>
                       <td>
-                        <div className="d-flex justify-content-end gap-2">
-                          <button type="button" className="kategori-action-btn edit" aria-label={`Ubah ${item.nama}`} onClick={() => openEdit(item)}><Pencil size={13} /> Ubah</button>
+                        <div className="d-flex justify-content-center gap-2">
+                          <button type="button" className="koordinator-icon-btn edit" title={`Ubah ${item.nama}`} aria-label={`Ubah ${item.nama}`} onClick={() => openEdit(item)}><Pencil size={15} /></button>
                           <button
                             type="button"
-                            className="kategori-action-btn delete"
+                            className="koordinator-icon-btn delete"
                             aria-label={`Hapus ${item.nama}`}
-                            title={jumlah ? "Pindahkan materi terlebih dahulu" : "Hapus kategori"}
+                            title={jumlah ? "Pindahkan materi terlebih dahulu" : `Hapus ${item.nama}`}
                             disabled={jumlah > 0}
                             onClick={() => setDeleteTarget(item)}
                           >
-                            <Trash2 size={13} /> Hapus
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </td>
@@ -349,6 +352,52 @@ export default function KategoriMateriPage() {
                 <button type="submit" className="btn btn-primary d-inline-flex align-items-center gap-2"><CheckCircle2 size={16} /> Simpan</button>
               </div>
             </form>
+          </section>
+        </div>
+      )}
+
+      {detailTarget && (
+        <div className="materi-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailTarget(null); }}>
+          <section className="materi-modal" style={{ maxWidth: 520 }} role="dialog" aria-modal="true" aria-labelledby="detail-kategori-title">
+            <div className="materi-modal-header d-flex align-items-start justify-content-between gap-3">
+              <div>
+                <p className="text-white text-opacity-75 fs-7 mb-1">Daftar Materi</p>
+                <h2 id="detail-kategori-title" className="fs-4 fw-bold mb-0">{detailTarget.nama}</h2>
+              </div>
+              <button type="button" className="materi-modal-close" aria-label="Tutup daftar materi" onClick={() => setDetailTarget(null)} autoFocus><X size={19} /></button>
+            </div>
+
+            <div className="materi-modal-body">
+              {materiByKategori(detailTarget.id).length > 0 ? (
+                <div className="d-flex flex-column gap-2">
+                  {materiByKategori(detailTarget.id).map((materi, idx) => (
+                    <div
+                      key={materi.id}
+                      className="d-flex align-items-center gap-3 p-3 rounded-3"
+                      style={{ background: "#f8fbff", border: "1px solid #e2e8f0" }}
+                    >
+                      <span className="materi-number flex-shrink-0">{idx + 1}</span>
+                      <span className="fw-semibold text-gray-900">{materi.nama}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-5">
+                  <span className="symbol symbol-50px mb-3">
+                    <span className="symbol-label bg-orange-100 text-orange-600"><BookOpen size={22} /></span>
+                  </span>
+                  <p className="fw-semibold text-gray-800 mb-1">Belum ada materi</p>
+                  <p className="text-muted fs-7 mb-0">Kategori ini belum digunakan oleh materi mana pun.</p>
+                </div>
+              )}
+            </div>
+
+            <div className="d-flex justify-content-between align-items-center gap-3 px-4 pb-4">
+              <Link href="/koordinator/master_data/materi" className="btn btn-sm btn-light-primary fw-semibold" onClick={() => setDetailTarget(null)}>
+                Kelola di Manajemen Materi
+              </Link>
+              <button type="button" className="btn btn-light" onClick={() => setDetailTarget(null)}>Tutup</button>
+            </div>
           </section>
         </div>
       )}

@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  FileText,
   FolderOpen,
   Home,
   Info,
@@ -20,8 +19,8 @@ import {
   X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
-import type { MateriItem } from "./data";
-import { useMateriData } from "./materi-provider";
+import KoordinatorStatCard from "@/components/koordinator/KoordinatorStatCard";
+import { INITIAL_MATERI, KATEGORI_MATERI, type MateriItem } from "./data";
 
 function newId() {
   return `materi-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`;
@@ -29,7 +28,8 @@ function newId() {
 
 export default function MateriPage() {
   const { showNotification } = useCrudNotification();
-  const { materiList, setMateriList, kategoriList } = useMateriData();
+  const [materiList, setMateriList] = useState<MateriItem[]>(INITIAL_MATERI);
+  const kategoriList = KATEGORI_MATERI;
   const [query, setQuery] = useState("");
   const [kategoriFilter, setKategoriFilter] = useState("semua");
   const [page, setPage] = useState(1);
@@ -78,7 +78,24 @@ export default function MateriPage() {
   const visibleMateri = filteredMateri.slice(startIndex, startIndex + pageSize);
   const showingStart = filteredMateri.length ? startIndex + 1 : 0;
   const showingEnd = Math.min(startIndex + pageSize, filteredMateri.length);
-  const jumlahKategoriTerpakai = new Set(materiList.map((item) => item.kategoriId)).size;
+  const topKategori = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of materiList) {
+      counts.set(item.kategoriId, (counts.get(item.kategoriId) ?? 0) + 1);
+    }
+    let bestId = "";
+    let bestCount = 0;
+    for (const [id, count] of counts.entries()) {
+      if (count > bestCount) {
+        bestId = id;
+        bestCount = count;
+      }
+    }
+    return {
+      nama: kategoriMap.get(bestId)?.nama ?? "-",
+      jumlah: bestCount,
+    };
+  }, [materiList, kategoriMap]);
 
   const openCreate = () => {
     setEditingId(null);
@@ -168,28 +185,31 @@ export default function MateriPage() {
 
       <section className="row g-4 mt-1" aria-label="Ringkasan materi">
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><BookOpen size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Total materi pelatihan</span><strong className="text-gray-900 fs-2 fw-bolder">{materiList.length}</strong></div>
-            </div>
-          </div>
+          <KoordinatorStatCard
+            label="Total Materi"
+            value={materiList.length}
+            icon={<BookOpen size={22} />}
+            tone="blue"
+            badge="Kurikulum BLC"
+          />
         </div>
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-orange-100 text-orange-600"><Tags size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Kategori terpakai</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahKategoriTerpakai}</strong></div>
-            </div>
-          </div>
+          <KoordinatorStatCard
+            label="Materi Terbaru"
+            value={materiList[0]?.nama ?? "-"}
+            icon={<FolderOpen size={22} />}
+            tone="green"
+            badge={kategoriMap.get(materiList[0]?.kategoriId ?? "")?.nama ?? "Terbaru"}
+          />
         </div>
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><FolderOpen size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Total kategori</span><strong className="text-gray-900 fs-2 fw-bolder">{kategoriList.length}</strong></div>
-            </div>
-          </div>
+          <KoordinatorStatCard
+            label="Kategori Terbanyak"
+            value={topKategori.nama}
+            icon={<Tags size={22} />}
+            tone="orange"
+            badge={`${topKategori.jumlah} materi`}
+          />
         </div>
       </section>
 
@@ -262,33 +282,35 @@ export default function MateriPage() {
               <caption className="visually-hidden">Daftar materi pelatihan BLC</caption>
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: 64 }}>No.</th>
-                  <th scope="col">Nama Materi</th>
-                  <th scope="col" style={{ width: 210 }}>Kategori Materi</th>
-                  <th scope="col" style={{ width: 150 }} className="text-end">Aksi</th>
+                  <th scope="col" style={{ width: 72 }} className="text-center">No.</th>
+                  <th scope="col" style={{ width: "42%" }}>Nama Materi</th>
+                  <th scope="col" style={{ width: "33%" }}>Kategori Materi</th>
+                  <th scope="col" style={{ width: 150 }} className="text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {visibleMateri.map((item, index) => (
-                  <tr key={item.id}>
-                    <td><span className="materi-number">{startIndex + index + 1}</span></td>
-                    <td>
-                      <div className="d-flex align-items-start gap-3">
-                        <span className="materi-file-icon" aria-hidden="true"><FileText size={18} /></span>
-                        <div className="min-w-0">
-                          <div className="materi-name materi-name-full">{item.nama}</div>
+                {visibleMateri.map((item, index) => {
+                  const kategoriNama = kategoriMap.get(item.kategoriId)?.nama ?? "Tanpa kategori";
+                  const toneList = ["tone-blue", "tone-purple", "tone-green", "tone-orange"] as const;
+                  const toneIdx = Math.abs(kategoriNama.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0)) % toneList.length;
+                  return (
+                    <tr key={item.id}>
+                      <td className="text-center"><span className="materi-number">{startIndex + index + 1}</span></td>
+                      <td>
+                        <div className="materi-name materi-name-full">{item.nama}</div>
+                      </td>
+                      <td>
+                        <span className={`koordinator-dot-badge ${toneList[toneIdx]}`}>{kategoriNama}</span>
+                      </td>
+                      <td>
+                        <div className="d-flex justify-content-center gap-2">
+                          <button type="button" className="koordinator-icon-btn edit" title={`Ubah ${item.nama}`} aria-label={`Ubah ${item.nama}`} onClick={() => openEdit(item)}><Pencil size={15} /></button>
+                          <button type="button" className="koordinator-icon-btn delete" title={`Hapus ${item.nama}`} aria-label={`Hapus ${item.nama}`} onClick={() => setDeleteTarget(item)}><Trash2 size={15} /></button>
                         </div>
-                      </div>
-                    </td>
-                    <td><span className="materi-category-badge">{kategoriMap.get(item.kategoriId)?.nama ?? "Tanpa kategori"}</span></td>
-                    <td>
-                      <div className="d-flex justify-content-end gap-2">
-                        <button type="button" className="kategori-action-btn edit" aria-label={`Ubah ${item.nama}`} onClick={() => openEdit(item)}><Pencil size={13} /> Ubah</button>
-                        <button type="button" className="kategori-action-btn delete" aria-label={`Hapus ${item.nama}`} onClick={() => setDeleteTarget(item)}><Trash2 size={13} /> Hapus</button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
                 {!visibleMateri.length && (
                   <tr>
                     <td colSpan={4}>

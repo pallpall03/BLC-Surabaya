@@ -2,7 +2,6 @@
 
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import {
-  BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -20,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
+import KoordinatorStatCard from "@/components/koordinator/KoordinatorStatCard";
 import { DATA_LOKASI, INITIAL_INSTRUKTUR, type InstrukturItem } from "../data";
 
 function newId() {
@@ -46,15 +46,12 @@ export default function InstrukturPage() {
   const [email, setEmail] = useState("");
   const [telepon, setTelepon] = useState("");
   const [lokasiId, setLokasiId] = useState("");
-  const [keahlian, setKeahlian] = useState("");
   const [formError, setFormError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<InstrukturItem | null>(null);
 
   const lokasiMap = useMemo(() => (
     new Map(lokasiList.map((lokasi) => [lokasi.id, lokasi]))
   ), [lokasiList]);
-
-  const lokasiTerpilih = lokasiMap.get(Number(lokasiId));
 
   useEffect(() => {
     if (!formOpen && !deleteTarget) return;
@@ -74,7 +71,7 @@ export default function InstrukturPage() {
       const lokasi = lokasiMap.get(item.lokasiId);
       const cocokLokasi = lokasiFilter === "semua" || item.lokasiId === Number(lokasiFilter);
       const cocokPencarian = !keyword || (
-        `${item.nip} ${item.nama} ${item.email} ${item.telepon} ${item.keahlian} ${lokasi?.nama ?? ""}`
+        `${item.nip} ${item.nama} ${item.email} ${item.telepon} ${lokasi?.nama ?? ""}`
           .toLocaleLowerCase("id")
           .includes(keyword)
       );
@@ -89,7 +86,6 @@ export default function InstrukturPage() {
   const showingStart = filteredInstruktur.length ? startIndex + 1 : 0;
   const showingEnd = Math.min(startIndex + pageSize, filteredInstruktur.length);
   const jumlahBlcTerkait = new Set(instrukturList.map((item) => item.lokasiId)).size;
-  const jumlahKeahlian = instrukturList.filter((item) => item.keahlian.trim()).length;
 
   const resetForm = () => {
     setEditingId(null);
@@ -98,7 +94,6 @@ export default function InstrukturPage() {
     setEmail("");
     setTelepon("");
     setLokasiId("");
-    setKeahlian("");
     setFormError("");
   };
 
@@ -114,7 +109,6 @@ export default function InstrukturPage() {
     setEmail(item.email);
     setTelepon(item.telepon);
     setLokasiId(String(item.lokasiId));
-    setKeahlian(item.keahlian);
     setFormError("");
     setFormOpen(true);
   };
@@ -125,7 +119,6 @@ export default function InstrukturPage() {
     const namaBersih = nama.trim();
     const emailBersih = email.trim();
     const teleponBersih = telepon.trim();
-    const keahlianBersih = keahlian.trim();
 
     if (!nipBersih) {
       setFormError("NIP wajib diisi.");
@@ -166,7 +159,6 @@ export default function InstrukturPage() {
               email: emailBersih,
               telepon: teleponBersih,
               lokasiId: Number(lokasiId),
-              keahlian: keahlianBersih,
             }
           : item
       )));
@@ -180,7 +172,6 @@ export default function InstrukturPage() {
           email: emailBersih,
           telepon: teleponBersih,
           lokasiId: Number(lokasiId),
-          keahlian: keahlianBersih,
         },
         ...items,
       ]);
@@ -211,7 +202,7 @@ export default function InstrukturPage() {
               <Home size={14} /><span>Master Data</span><ChevronRight size={14} /><span>Manajemen Instruktur</span>
             </div>
             <h1 id="instruktur-title" className="fs-2 fw-bolder mb-2">Manajemen Instruktur</h1>
-            <p className="mb-0 text-white text-opacity-75">Kelola profil instruktur, keahlian, dan penempatan BLC.</p>
+            <p className="mb-0 text-white text-opacity-75">Kelola profil instruktur dan penempatan BLC.</p>
           </div>
           <span className="symbol symbol-55px flex-shrink-0" aria-hidden="true">
             <span className="symbol-label bg-white bg-opacity-15 text-white"><GraduationCap size={28} /></span>
@@ -220,29 +211,24 @@ export default function InstrukturPage() {
       </section>
 
       <section className="row g-4 mt-1" aria-label="Ringkasan instruktur">
-        <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card instruktur-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><GraduationCap size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Total instruktur</span><strong className="text-gray-900 fs-2 fw-bolder">{instrukturList.length}</strong></div>
-            </div>
-          </div>
+        <div className="col-12 col-sm-6">
+          <KoordinatorStatCard
+            label="Total Instruktur"
+            value={instrukturList.length}
+            icon={<GraduationCap size={22} />}
+            tone="blue"
+            badge="Pengajar aktif"
+            trend="up"
+          />
         </div>
-        <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card instruktur-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-orange-100 text-orange-600"><MapPin size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">BLC terkait</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahBlcTerkait}</strong></div>
-            </div>
-          </div>
-        </div>
-        <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card instruktur-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><BookOpen size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Keahlian terisi</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahKeahlian}</strong></div>
-            </div>
-          </div>
+        <div className="col-12 col-sm-6">
+          <KoordinatorStatCard
+            label="BLC Terkait"
+            value={jumlahBlcTerkait}
+            icon={<MapPin size={22} />}
+            tone="green"
+            badge={`dari ${lokasiList.length} lokasi`}
+          />
         </div>
       </section>
 
@@ -268,7 +254,7 @@ export default function InstrukturPage() {
                 <input
                   type="search"
                   className="form-control form-control-sm"
-                  placeholder="Cari NIP, nama, keahlian, atau BLC…"
+                  placeholder="Cari NIP, nama, atau BLC…"
                   aria-label="Cari instruktur"
                   value={query}
                   onChange={(event) => { setQuery(event.target.value); setPage(1); }}
@@ -315,18 +301,17 @@ export default function InstrukturPage() {
               <caption className="visually-hidden">Daftar instruktur BLC Surabaya</caption>
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: 64 }}>No.</th>
-                  <th scope="col" style={{ width: 190 }}>NIP</th>
-                  <th scope="col">Nama Instruktur</th>
-                  <th scope="col" style={{ width: 170 }}>BLC</th>
-                  <th scope="col">Bidang Keahlian</th>
-                  <th scope="col" style={{ width: 150 }} className="text-end">Aksi</th>
+                  <th scope="col" style={{ width: 72 }} className="text-center">No.</th>
+                  <th scope="col" style={{ width: "22%" }}>NIP</th>
+                  <th scope="col" style={{ width: "36%" }}>Nama Instruktur</th>
+                  <th scope="col" style={{ width: "24%" }}>BLC</th>
+                  <th scope="col" style={{ width: 130 }} className="text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleInstruktur.map((item, index) => (
                   <tr key={item.id}>
-                    <td><span className="materi-number">{startIndex + index + 1}</span></td>
+                    <td className="text-center"><span className="materi-number">{startIndex + index + 1}</span></td>
                     <td><span className="instruktur-nip">{item.nip}</span></td>
                     <td>
                       <div className="d-flex align-items-center gap-3">
@@ -339,22 +324,21 @@ export default function InstrukturPage() {
                       </div>
                     </td>
                     <td>
-                      <span className="instruktur-location">
-                        <MapPin size={13} />{lokasiMap.get(item.lokasiId)?.nama ?? "BLC tidak tersedia"}
+                      <span className="koordinator-dot-badge tone-blue">
+                        {lokasiMap.get(item.lokasiId)?.nama ?? "BLC tidak tersedia"}
                       </span>
                     </td>
-                    <td><span className="instruktur-expertise">{item.keahlian || "-"}</span></td>
                     <td>
-                      <div className="d-flex justify-content-end gap-2">
-                        <button type="button" className="kategori-action-btn edit" aria-label={`Ubah ${item.nama}`} onClick={() => openEdit(item)}><Pencil size={13} /> Ubah</button>
-                        <button type="button" className="kategori-action-btn delete" aria-label={`Hapus ${item.nama}`} onClick={() => setDeleteTarget(item)}><Trash2 size={13} /> Hapus</button>
+                      <div className="d-flex justify-content-center gap-2">
+                        <button type="button" className="koordinator-icon-btn edit" title={`Ubah ${item.nama}`} aria-label={`Ubah ${item.nama}`} onClick={() => openEdit(item)}><Pencil size={15} /></button>
+                        <button type="button" className="koordinator-icon-btn delete" title={`Hapus ${item.nama}`} aria-label={`Hapus ${item.nama}`} onClick={() => setDeleteTarget(item)}><Trash2 size={15} /></button>
                       </div>
                     </td>
                   </tr>
                 ))}
                 {!visibleInstruktur.length && (
                   <tr>
-                    <td colSpan={6}>
+                    <td colSpan={5}>
                       <div className="text-center py-8">
                         <span className="symbol symbol-55px mb-4"><span className="symbol-label bg-blue-100 text-blue-600"><Search size={24} /></span></span>
                         <h3 className="fs-6 fw-bold text-gray-900 mb-2">Instruktur tidak ditemukan</h3>
@@ -479,19 +463,6 @@ export default function InstrukturPage() {
                     <option value="" disabled>Pilih BLC</option>
                     {lokasiList.map((lokasi) => <option value={lokasi.id} key={lokasi.id}>{lokasi.nama}</option>)}
                   </select>
-                  {lokasiTerpilih && <p className="text-muted fs-8 mt-2 mb-0">{lokasiTerpilih.alamat}</p>}
-                </div>
-
-                <div className="mt-3">
-                  <label htmlFor="instruktur-keahlian" className="form-label fw-semibold text-gray-800">Bidang Keahlian</label>
-                  <input
-                    id="instruktur-keahlian"
-                    className="form-control"
-                    value={keahlian}
-                    onChange={(event) => setKeahlian(event.target.value)}
-                    placeholder="Contoh: Desain Grafis"
-                    maxLength={120}
-                  />
                 </div>
               </div>
               <div className="d-flex justify-content-end gap-3 px-4 pb-4">

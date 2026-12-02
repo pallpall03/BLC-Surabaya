@@ -5,8 +5,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Home,
   MapPin,
+  Monitor,
   Pencil,
   Plus,
   RotateCcw,
@@ -15,7 +17,16 @@ import {
   X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
+import KoordinatorStatCard from "@/components/koordinator/KoordinatorStatCard";
 import { DATA_LOKASI, INITIAL_INSTRUKTUR, type LokasiItem } from "../data";
+
+const AREA_OPTIONS = [
+  "Surabaya Pusat",
+  "Surabaya Utara",
+  "Surabaya Timur",
+  "Surabaya Selatan",
+  "Surabaya Barat",
+] as const;
 
 export default function LokasiBlcPage() {
   const { showNotification } = useCrudNotification();
@@ -29,6 +40,10 @@ export default function LokasiBlcPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [nama, setNama] = useState("");
   const [alamat, setAlamat] = useState("");
+  const [wilayah, setWilayah] = useState("");
+  const [area, setArea] = useState<string>(AREA_OPTIONS[0]);
+  const [slotPc, setSlotPc] = useState("20");
+  const [jadwal, setJadwal] = useState("Senin - Jumat, 08:00 - 16:00");
   const [aktif, setAktif] = useState(true);
   const [formError, setFormError] = useState("");
 
@@ -50,7 +65,9 @@ export default function LokasiBlcPage() {
     const keyword = query.trim().toLocaleLowerCase("id");
     if (!keyword) return lokasiList;
     return lokasiList.filter((item) => (
-      `${item.nama} ${item.alamat}`.toLocaleLowerCase("id").includes(keyword)
+      `${item.nama} ${item.alamat} ${item.wilayah} ${item.area} ${item.jadwal}`
+        .toLocaleLowerCase("id")
+        .includes(keyword)
     ));
   }, [lokasiList, query]);
 
@@ -70,6 +87,10 @@ export default function LokasiBlcPage() {
     setEditingId(null);
     setNama("");
     setAlamat("");
+    setWilayah("");
+    setArea(AREA_OPTIONS[0]);
+    setSlotPc("20");
+    setJadwal("Senin - Jumat, 08:00 - 16:00");
     setAktif(true);
     setFormError("");
   };
@@ -83,6 +104,10 @@ export default function LokasiBlcPage() {
     setEditingId(item.id);
     setNama(item.nama);
     setAlamat(item.alamat);
+    setWilayah(item.wilayah);
+    setArea(item.area);
+    setSlotPc(String(item.slotPc));
+    setJadwal(item.jadwal);
     setAktif(item.aktif);
     setFormError("");
     setFormOpen(true);
@@ -92,15 +117,28 @@ export default function LokasiBlcPage() {
     event.preventDefault();
     const namaBersih = nama.trim();
     const alamatBersih = alamat.trim();
+    const wilayahBersih = wilayah.trim();
+    const jadwalBersih = jadwal.trim();
+    const slotAngka = Number(slotPc);
 
     if (!namaBersih) {
       setFormError("Nama BLC wajib diisi.");
       showNotification({ type: "error", title: "Lokasi gagal disimpan", message: "Nama BLC wajib diisi." });
       return;
     }
-    if (!alamatBersih) {
-      setFormError("Alamat BLC wajib diisi.");
-      showNotification({ type: "error", title: "Lokasi gagal disimpan", message: "Alamat BLC wajib diisi." });
+    if (!alamatBersih || !wilayahBersih) {
+      setFormError("Alamat dan wilayah wajib diisi.");
+      showNotification({ type: "error", title: "Lokasi gagal disimpan", message: "Alamat dan wilayah wajib diisi." });
+      return;
+    }
+    if (!Number.isFinite(slotAngka) || slotAngka < 1) {
+      setFormError("Slot PC harus berupa angka minimal 1.");
+      showNotification({ type: "error", title: "Lokasi gagal disimpan", message: "Slot PC harus minimal 1." });
+      return;
+    }
+    if (!jadwalBersih) {
+      setFormError("Jadwal operasional wajib diisi.");
+      showNotification({ type: "error", title: "Lokasi gagal disimpan", message: "Jadwal operasional wajib diisi." });
       return;
     }
     const duplikat = lokasiList.some((item) => (
@@ -114,7 +152,18 @@ export default function LokasiBlcPage() {
 
     if (editingId) {
       setLokasiList((items) => items.map((item) => (
-        item.id === editingId ? { ...item, nama: namaBersih, alamat: alamatBersih, aktif } : item
+        item.id === editingId
+          ? {
+              ...item,
+              nama: namaBersih,
+              alamat: alamatBersih,
+              wilayah: wilayahBersih,
+              area,
+              slotPc: slotAngka,
+              jadwal: jadwalBersih,
+              aktif,
+            }
+          : item
       )));
       showNotification({ type: "success", title: "Lokasi diperbarui", message: `Data BLC ${namaBersih} berhasil diperbarui.` });
     } else {
@@ -123,6 +172,10 @@ export default function LokasiBlcPage() {
           id: Math.max(0, ...items.map((item) => item.id)) + 1,
           nama: namaBersih,
           alamat: alamatBersih,
+          wilayah: wilayahBersih,
+          area,
+          slotPc: slotAngka,
+          jadwal: jadwalBersih,
           aktif,
         },
         ...items,
@@ -158,7 +211,7 @@ export default function LokasiBlcPage() {
               <Home size={14} /><span>Master Data</span><ChevronRight size={14} /><span>Manajemen Lokasi BLC</span>
             </div>
             <h1 className="fs-2 fw-bolder mb-2">Manajemen Lokasi BLC</h1>
-            <p className="mb-0 text-white text-opacity-75">Kelola daftar BLC Area, alamat, dan status lokasi.</p>
+            <p className="mb-0 text-white text-opacity-75">Kelola lokasi BLC, alamat & wilayah, area, kapasitas PC, jadwal, dan statusnya.</p>
           </div>
           <span className="symbol symbol-55px flex-shrink-0" aria-hidden="true">
             <span className="symbol-label bg-white bg-opacity-15 text-white"><MapPin size={27} /></span>
@@ -168,28 +221,33 @@ export default function LokasiBlcPage() {
 
       <section className="row g-4 mt-1" aria-label="Ringkasan lokasi BLC">
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card lokasiblc-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><MapPin size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Total lokasi BLC</span><strong className="text-gray-900 fs-2 fw-bolder">{lokasiList.length}</strong></div>
-            </div>
-          </div>
+          <KoordinatorStatCard
+            label="Total Lokasi BLC"
+            value={lokasiList.length}
+            icon={<MapPin size={22} />}
+            tone="blue"
+            badge={`${lokasiList.reduce((acc, item) => acc + item.slotPc, 0)} slot PC`}
+          />
         </div>
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card lokasiblc-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-blue-100 text-blue-600"><CheckCircle2 size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Lokasi aktif</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahAktif}</strong></div>
-            </div>
-          </div>
+          <KoordinatorStatCard
+            label="Lokasi Aktif"
+            value={jumlahAktif}
+            icon={<CheckCircle2 size={22} />}
+            tone="green"
+            badge={`${lokasiList.length ? Math.round((jumlahAktif / lokasiList.length) * 100) : 0}% aktif`}
+            trend="up"
+          />
         </div>
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card materi-stat-card lokasiblc-stat-card h-100">
-            <div className="card-body d-flex align-items-center gap-3 p-4">
-              <span className="symbol symbol-45px flex-shrink-0"><span className="symbol-label bg-orange-100 text-orange-600"><MapPin size={22} /></span></span>
-              <div><span className="text-muted fs-7 fw-semibold d-block mb-1">Lokasi non-aktif</span><strong className="text-gray-900 fs-2 fw-bolder">{jumlahNonAktif}</strong></div>
-            </div>
-          </div>
+          <KoordinatorStatCard
+            label="Lokasi Non-aktif"
+            value={jumlahNonAktif}
+            icon={<MapPin size={22} />}
+            tone="orange"
+            badge={`${lokasiList.length ? Math.round((jumlahNonAktif / lokasiList.length) * 100) : 0}% non-aktif`}
+            trend="down"
+          />
         </div>
       </section>
 
@@ -201,7 +259,7 @@ export default function LokasiBlcPage() {
             </span>
             <div>
               <h2 id="lokasiblc-table-title" className="fs-5 fw-bold text-gray-900 mb-1">Daftar BLC Area</h2>
-              <p className="text-muted fs-7 mb-0">Daftar lokasi pelatihan BLC beserta status aktifnya.</p>
+              <p className="text-muted fs-7 mb-0">Daftar lokasi pelatihan BLC beserta wilayah, kapasitas PC, dan jadwal operasional.</p>
             </div>
           </div>
           <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-3 w-100 w-xl-auto">
@@ -211,7 +269,7 @@ export default function LokasiBlcPage() {
                 type="search"
                 className="form-control form-control-sm"
                 style={{ paddingLeft: 38 }}
-                placeholder="Cari nama BLC atau alamat…"
+                placeholder="Cari BLC, alamat, wilayah, atau area…"
                 aria-label="Cari lokasi BLC"
                 value={query}
                 onChange={(event) => {
@@ -250,47 +308,63 @@ export default function LokasiBlcPage() {
           </div>
 
           <div className="table-responsive">
-            <table className="table align-middle materi-table lokasiblc-table">
+            <table className="table align-middle materi-table lokasiblc-table" style={{ minWidth: 980 }}>
               <caption className="visually-hidden">Daftar lokasi BLC Area</caption>
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: 64 }}>No.</th>
-                  <th scope="col">Nama BLC</th>
-                  <th scope="col">Alamat</th>
-                  <th scope="col" style={{ width: 110 }}>Status</th>
-                  <th scope="col" style={{ width: 170 }} className="text-end">Aksi</th>
+                  <th scope="col" style={{ width: 64 }} className="text-center">No.</th>
+                  <th scope="col" style={{ width: "14%" }}>Nama BLC</th>
+                  <th scope="col" style={{ width: "25%" }}>Alamat &amp; Wilayah</th>
+                  <th scope="col" style={{ width: "14%" }}>Area</th>
+                  <th scope="col" style={{ width: 96 }} className="text-center">Slot PC</th>
+                  <th scope="col" style={{ width: "19%" }}>Jadwal</th>
+                  <th scope="col" style={{ width: 120 }} className="text-center">Status</th>
+                  <th scope="col" style={{ width: 112 }} className="text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleItems.map((item, index) => (
                   <tr key={item.id}>
-                    <td><span className="materi-number">{startIndex + index + 1}</span></td>
+                    <td className="text-center"><span className="materi-number">{startIndex + index + 1}</span></td>
                     <td>
-                      <div className="d-flex align-items-center gap-2">
-                        <span className="lokasiblc-pin"><MapPin size={17} /></span>
-                        <span className="lokasiblc-name">{item.nama}</span>
-                      </div>
+                      <span className="lokasiblc-name">{item.nama}</span>
                     </td>
-                    <td><span className="lokasiblc-address">{item.alamat}</span></td>
                     <td>
-                      <span className={`lokasiblc-status-badge ${item.aktif ? "aktif" : "non-aktif"}`}>
+                      <div className="fw-semibold text-gray-800 fs-7">{item.alamat}</div>
+                      <div className="text-muted fs-8 mt-1">{item.wilayah}</div>
+                    </td>
+                    <td>
+                      <span className="koordinator-dot-badge tone-blue">{item.area}</span>
+                    </td>
+                    <td className="text-center">
+                      <span className="d-inline-flex align-items-center gap-1 fw-bold text-gray-800">
+                        <Monitor size={14} className="text-primary" /> {item.slotPc}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="d-inline-flex align-items-center gap-1 text-gray-700 fs-7">
+                        <Clock size={13} className="text-orange-500 flex-shrink-0" /> {item.jadwal}
+                      </span>
+                    </td>
+                    <td className="text-center">
+                      <span className={`koordinator-dot-badge ${item.aktif ? "tone-green" : "tone-orange"}`}>
                         {item.aktif ? "AKTIF" : "NON-AKTIF"}
                       </span>
                     </td>
-                    <td className="text-end">
-                      <div className="d-flex justify-content-end gap-2 flex-wrap">
-                        <button type="button" className="kategori-action-btn edit" onClick={() => openEdit(item)} aria-label={`Ubah ${item.nama}`}>
-                          <Pencil size={13} /> Ubah
+                    <td>
+                      <div className="d-flex justify-content-center gap-2">
+                        <button type="button" className="koordinator-icon-btn edit" title={`Ubah ${item.nama}`} onClick={() => openEdit(item)} aria-label={`Ubah ${item.nama}`}>
+                          <Pencil size={15} />
                         </button>
                         <button
                           type="button"
-                          className="kategori-action-btn delete"
+                          className="koordinator-icon-btn delete"
                           onClick={() => setDeleteTarget(item)}
                           aria-label={`Hapus ${item.nama}`}
-                          title={jumlahInstruktur(item.id) ? "Masih digunakan instruktur" : "Hapus lokasi"}
+                          title={jumlahInstruktur(item.id) ? "Masih digunakan instruktur" : `Hapus ${item.nama}`}
                           disabled={jumlahInstruktur(item.id) > 0}
                         >
-                          <Trash2 size={13} /> Hapus
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </td>
@@ -298,7 +372,7 @@ export default function LokasiBlcPage() {
                 ))}
                 {!visibleItems.length && (
                   <tr>
-                    <td colSpan={5}>
+                    <td colSpan={8}>
                       <div className="text-center py-8">
                         <Search size={28} className="text-gray-400 mb-3" />
                         <h3 className="fs-6 fw-bold text-gray-900">Data tidak ditemukan</h3>
@@ -348,38 +422,95 @@ export default function LokasiBlcPage() {
               <div className="materi-modal-body">
                 {formError && <div className="alert alert-danger py-2 fs-7" role="alert">{formError}</div>}
 
-                <div className="mb-3">
-                  <label htmlFor="lokasiblc-nama" className="form-label fw-semibold text-gray-800">Nama BLC <span className="text-danger">*</span></label>
-                  <input
-                    id="lokasiblc-nama"
-                    className="form-control"
-                    value={nama}
-                    onChange={(event) => { setNama(event.target.value); setFormError(""); }}
-                    placeholder="Contoh: Wiyung"
-                    maxLength={100}
-                    required
-                  />
+                <div className="row g-3">
+                  <div className="col-12 col-md-7">
+                    <label htmlFor="lokasiblc-nama" className="form-label fw-semibold text-gray-800">Nama BLC <span className="text-danger">*</span></label>
+                    <input
+                      id="lokasiblc-nama"
+                      className="form-control"
+                      value={nama}
+                      onChange={(event) => { setNama(event.target.value); setFormError(""); }}
+                      placeholder="Contoh: Wiyung"
+                      maxLength={100}
+                      required
+                    />
+                  </div>
+                  <div className="col-12 col-md-5">
+                    <label htmlFor="lokasiblc-area" className="form-label fw-semibold text-gray-800">Area <span className="text-danger">*</span></label>
+                    <select
+                      id="lokasiblc-area"
+                      className="form-select"
+                      value={area}
+                      onChange={(event) => setArea(event.target.value)}
+                    >
+                      {AREA_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>{opt}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                <div className="mb-3">
+                <div className="mt-3">
                   <label htmlFor="lokasiblc-alamat" className="form-label fw-semibold text-gray-800">Alamat <span className="text-danger">*</span></label>
-                  <textarea
+                  <input
                     id="lokasiblc-alamat"
                     className="form-control"
                     value={alamat}
                     onChange={(event) => { setAlamat(event.target.value); setFormError(""); }}
-                    placeholder="Alamat lengkap BLC Area"
-                    rows={3}
+                    placeholder="Contoh: Jl. Raya Menganti - Wiyung"
+                    maxLength={200}
                     required
                   />
                 </div>
 
-                <div className="mb-1">
-                  <label htmlFor="lokasiblc-aktif" className="form-label fw-semibold text-gray-800">Aktif</label>
-                  <select id="lokasiblc-aktif" className="form-select" value={aktif ? "ya" : "tidak"} onChange={(event) => setAktif(event.target.value === "ya")}>
-                    <option value="ya">Ya</option>
-                    <option value="tidak">Tidak</option>
-                  </select>
+                <div className="row g-3 mt-0">
+                  <div className="col-12 col-md-7">
+                    <label htmlFor="lokasiblc-wilayah" className="form-label fw-semibold text-gray-800">Wilayah / Kecamatan <span className="text-danger">*</span></label>
+                    <input
+                      id="lokasiblc-wilayah"
+                      className="form-control"
+                      value={wilayah}
+                      onChange={(event) => { setWilayah(event.target.value); setFormError(""); }}
+                      placeholder="Contoh: Kec. Wiyung"
+                      maxLength={100}
+                      required
+                    />
+                  </div>
+                  <div className="col-12 col-md-5">
+                    <label htmlFor="lokasiblc-slot" className="form-label fw-semibold text-gray-800">Slot PC <span className="text-danger">*</span></label>
+                    <input
+                      id="lokasiblc-slot"
+                      type="number"
+                      min={1}
+                      max={200}
+                      className="form-control"
+                      value={slotPc}
+                      onChange={(event) => { setSlotPc(event.target.value); setFormError(""); }}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="row g-3 mt-0">
+                  <div className="col-12 col-md-8">
+                    <label htmlFor="lokasiblc-jadwal" className="form-label fw-semibold text-gray-800">Jadwal <span className="text-danger">*</span></label>
+                    <input
+                      id="lokasiblc-jadwal"
+                      className="form-control"
+                      value={jadwal}
+                      onChange={(event) => { setJadwal(event.target.value); setFormError(""); }}
+                      placeholder="Contoh: Senin - Jumat, 08:00 - 16:00"
+                      maxLength={120}
+                      required
+                    />
+                  </div>
+                  <div className="col-12 col-md-4">
+                    <label htmlFor="lokasiblc-aktif" className="form-label fw-semibold text-gray-800">Status</label>
+                    <select id="lokasiblc-aktif" className="form-select" value={aktif ? "ya" : "tidak"} onChange={(event) => setAktif(event.target.value === "ya")}>
+                      <option value="ya">Aktif</option>
+                      <option value="tidak">Non-Aktif</option>
+                    </select>
+                  </div>
                 </div>
               </div>
               <div className="d-flex justify-content-end gap-3 px-4 pb-4">
@@ -399,7 +530,7 @@ export default function LokasiBlcPage() {
                 <span className="symbol-label bg-red-100 text-red-600"><MapPin size={24} /></span>
               </span>
               <h2 id="lokasiblc-delete-title" className="fs-5 fw-bold text-gray-900 mb-2">Hapus lokasi BLC ini?</h2>
-              <p className="text-muted mb-0">Lokasi <strong className="text-gray-800">“{deleteTarget.nama}”</strong> beserta alamatnya akan dihapus dari daftar BLC Area.</p>
+              <p className="text-muted mb-0">Lokasi <strong className="text-gray-800">“{deleteTarget.nama}”</strong> akan dihapus dari daftar BLC Area.</p>
             </div>
             <div className="d-flex justify-content-center gap-3 px-4 pb-5">
               <button type="button" className="btn btn-light" onClick={() => setDeleteTarget(null)}>Batal</button>
