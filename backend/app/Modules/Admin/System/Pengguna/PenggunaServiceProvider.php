@@ -2,6 +2,7 @@
 
 namespace App\Modules\Admin\System\Pengguna;
 
+use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
 use App\Modules\Admin\System\Pengguna\Contracts\PenggunaRepository;
 use App\Modules\Admin\System\Pengguna\Infrastructure\EloquentPenggunaRepository;
 use Illuminate\Support\Facades\Route;
@@ -11,7 +12,11 @@ final class PenggunaServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(PenggunaRepository::class, EloquentPenggunaRepository::class);
+        $this->app->bind(PenggunaRepository::class, function ($app) {
+            return new EloquentPenggunaRepository(
+                $app->make(TimBlcRepository::class)
+            );
+        });
     }
 
     public static function routes(): void

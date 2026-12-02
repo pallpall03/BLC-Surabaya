@@ -35,6 +35,11 @@ final class TimBlcModel extends Model
         return $this->belongsTo(\App\Modules\Admin\Data\LokasiBlc\Infrastructure\LokasiBlcModel::class, 'lokasi_blc_id');
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'user_id');
+    }
+
     public function scopeAktif($query)
     {
         return $query->where('is_delete', false);

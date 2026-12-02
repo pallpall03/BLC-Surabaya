@@ -6,12 +6,44 @@ const nextConfig: NextConfig = {
 
     return [
       {
+        source: '/informasi',
+        destination: '/?__informasi=index',
+      },
+      {
         source: '/informasi/pilih-tempat',
         destination: '/?__informasi=pilih-tempat',
       },
       {
         source: '/informasi/daftar',
         destination: '/?__informasi=daftar',
+      },
+      {
+        source: '/informasi/:slug',
+        destination: '/?__informasi=:slug',
+      },
+      {
+        source: '/belajar',
+        destination: '/?__informasi=belajar',
+      },
+      {
+        source: '/lokasi',
+        destination: '/?__lokasi=index',
+      },
+      {
+        source: '/lokasi/detail/:id',
+        destination: '/?__lokasi=detail&__lokasi_id=:id',
+      },
+      {
+        source: '/artikel',
+        destination: '/?__artikel=index',
+      },
+      {
+        source: '/buku-tamu',
+        destination: '/?__buku_tamu=index',
+      },
+      {
+        source: '/kontak',
+        destination: '/?__kontak=index',
       },
       {
         source: '/api/v1/:path*',

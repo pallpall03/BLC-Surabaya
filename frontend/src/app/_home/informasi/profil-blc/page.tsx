@@ -1,350 +1,309 @@
-
 "use client";
 
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
-  BookOpen,
-  Monitor,
-  Lightbulb,
-  Target,
-  Eye,
-  Users,
-  GraduationCap,
-  Laptop,
-  Globe,
-  Sparkles,
-  ArrowRight,
-} from "lucide-react";
+  ambilProfilBlc,
+  profilBlcAwal,
+  type ProfilBlc,
+} from "@/app/administrator/konten/data";
+import Navbar from "../../Navbar";
+import Footer from "../../Footer";
+import SidebarInformasi from "../SidebarInformasi";
 
-// ======================================================
-// DATA PROFIL BLC
-// NANTI BAGIAN INI BISA DIHUBUNGKAN KE ADMIN
-// ======================================================
-
-const profilBLC = {
-  label: "Mengenal Kami",
-  judul: "Profil Broadband Learning Center",
-  pengantar:
-    "Mengenal lebih dekat Broadband Learning Center Surabaya, tempat masyarakat belajar dan mengembangkan kemampuan digital.",
-
-  // DESKRIPSI PENGERTIAN BLC
-  pengertian: {
-    judul: "Apa Itu Broadband Learning Center?",
-    deskripsi:
-      "Broadband Learning Center (BLC) merupakan fasilitas pembelajaran teknologi informasi dan komunikasi yang ditujukan untuk membantu masyarakat meningkatkan pengetahuan serta keterampilan digital. Melalui BLC, masyarakat dapat mengenal, mempelajari, dan memanfaatkan teknologi dalam kehidupan sehari-hari.",
-  },
-
-  // VISI BLC
-  visi: {
-    judul: "Visi Kami",
-    deskripsi:
-      "Menjadi ruang pembelajaran digital yang inklusif dan bermanfaat bagi masyarakat dalam menghadapi perkembangan teknologi.",
-  },
-
-  // MISI BLC
-  misi: [
-    "Menyediakan kesempatan belajar teknologi digital bagi masyarakat.",
-    "Meningkatkan pengetahuan dan keterampilan masyarakat dalam menggunakan teknologi.",
-    "Mendorong pemanfaatan teknologi informasi secara positif dan produktif.",
-    "Mendukung terwujudnya masyarakat yang lebih cakap digital.",
-  ],
-};
-
-// ======================================================
-// KOMPONEN ILUSTRASI
-// ======================================================
-
-function IlustrasiDigital() {
+function IlustrasiVisi() {
   return (
-    <div className="relative mx-auto flex min-h-[340px] w-full max-w-lg items-center justify-center">
+    <svg viewBox="0 0 160 120" className="h-28 w-36 shrink-0" aria-hidden="true">
+      {/* Lingkaran latar lembut */}
+      <circle cx="80" cy="60" r="48" fill="none" stroke="#e2e8f0" strokeWidth="1.5" strokeDasharray="4 4" />
+      <ellipse cx="80" cy="108" rx="58" ry="6" fill="#f1f5f9" />
+      {/* Papan checklist */}
+      <rect x="66" y="34" width="66" height="22" rx="4" fill="#f59e0b" />
+      <circle cx="77" cy="45" r="4" fill="#ffffff" />
+      <rect x="86" y="42" width="36" height="6" rx="3" fill="#fef3c7" />
+      <rect x="66" y="62" width="66" height="22" rx="4" fill="#fbbf24" />
+      <circle cx="77" cy="73" r="4" fill="#ffffff" />
+      <rect x="86" y="70" width="30" height="6" rx="3" fill="#fffbeb" />
+      {/* Figur pengamat */}
+      <circle cx="44" cy="40" r="7" fill="#1e293b" />
+      <path d="M37 49 L51 49 L53 74 L48 106 L44 106 L44 78 L42 106 L38 106 L37 74 Z" fill="#1e293b" />
+      <path d="M40 49 L49 49 L51 70 L39 70 Z" fill="#f97316" />
+    </svg>
+  );
+}
 
-      {/* BACKGROUND ILUSTRASI */}
+function IlustrasiMisi() {
+  return (
+    <svg viewBox="0 0 160 130" className="h-28 w-36 shrink-0" aria-hidden="true">
+      <ellipse cx="80" cy="116" rx="58" ry="6" fill="#f1f5f9" />
+      {/* Papan ikon */}
+      <rect x="74" y="24" width="60" height="72" rx="6" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
+      <rect x="82" y="32" width="18" height="16" rx="3" fill="#fbbf24" />
+      <rect x="106" y="32" width="20" height="16" rx="3" fill="#e2e8f0" />
+      <rect x="82" y="54" width="44" height="16" rx="3" fill="#fed7aa" />
+      <rect x="82" y="76" width="44" height="12" rx="3" fill="#e2e8f0" />
+      {/* Bohlam ide */}
+      <circle cx="52" cy="30" r="14" fill="#f59e0b" />
+      <path d="M48 44 L56 44 L55 49 L49 49 Z" fill="#475569" />
+      {/* Figur */}
+      <circle cx="46" cy="60" r="7" fill="#1e293b" />
+      <path d="M39 69 L54 69 L56 90 L51 114 L47 114 L46 92 L43 114 L39 114 L38 90 Z" fill="#1e293b" />
+      <path d="M41 69 L53 69 L54 88 L40 88 Z" fill="#334155" />
+    </svg>
+  );
+}
 
-      <div className="absolute h-64 w-64 rounded-full bg-amber-200/60 blur-2xl" />
+function IlustrasiTujuan({ indeks }: { indeks: number }) {
+  if (indeks % 2 === 0) {
+    return (
+      <svg viewBox="0 0 150 110" className="h-24 w-32 shrink-0" aria-hidden="true">
+        <ellipse cx="78" cy="100" rx="52" ry="5" fill="#f1f5f9" />
+        <circle cx="94" cy="48" r="28" fill="#334155" />
+        <circle cx="88" cy="44" r="6" fill="#fbbf24" />
+        <path d="M98 56 L112 42" stroke="#f59e0b" strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="42" cy="44" r="6.5" fill="#1e293b" />
+        <path d="M35 52 L49 52 L50 74 L46 98 L42 98 L42 76 L39 98 L35 98 L35 74 Z" fill="#1e293b" />
+        <path d="M36 52 L48 52 L49 70 L36 70 Z" fill="#475569" />
+      </svg>
+    );
+  }
 
-      <div className="absolute h-64 w-64 rounded-full border border-orange-200 bg-orange-100/60" />
+  return (
+    <svg viewBox="0 0 150 110" className="h-24 w-32 shrink-0" aria-hidden="true">
+      <ellipse cx="75" cy="100" rx="58" ry="5" fill="#f1f5f9" />
+      {/* Meja dan komputer */}
+      <rect x="44" y="68" width="64" height="5" rx="2" fill="#94a3b8" />
+      <rect x="64" y="48" width="24" height="17" rx="2" fill="#334155" />
+      <rect x="67" y="51" width="18" height="11" rx="1" fill="#fde68a" />
+      {/* Figur kiri */}
+      <circle cx="34" cy="46" r="6" fill="#1e293b" />
+      <path d="M28 54 L41 54 L46 78 L34 98 L28 98 L30 74 Z" fill="#f97316" />
+      {/* Figur kanan */}
+      <circle cx="114" cy="46" r="6" fill="#1e293b" />
+      <path d="M107 54 L120 54 L120 98 L113 98 L113 78 L103 78 Z" fill="#1e293b" />
+    </svg>
+  );
+}
 
-      {/* KARTU KOMPUTER */}
+function GambarDenganCadangan({
+  src,
+  alt,
+  fallback,
+}: {
+  src?: string;
+  alt: string;
+  fallback: React.ReactNode;
+}) {
+  const [gagal, setGagal] = useState(false);
 
-      <div className="relative z-10 w-64 rounded-3xl border border-white bg-white p-5 shadow-2xl shadow-orange-200/70">
+  if (!src || gagal) {
+    return <>{fallback}</>;
+  }
 
-        <div className="mb-4 flex items-center justify-between">
-          <div className="flex gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-red-300" />
-            <span className="h-2.5 w-2.5 rounded-full bg-yellow-300" />
-            <span className="h-2.5 w-2.5 rounded-full bg-green-300" />
-          </div>
-          <span className="text-xs font-bold text-slate-400">
-            BLC DIGITAL
-          </span>
-        </div>
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setGagal(true)}
+      className="h-28 w-36 shrink-0 object-contain"
+    />
+  );
+}
 
-        <div className="rounded-2xl bg-gradient-to-br from-orange-500 to-amber-400 p-5 text-white">
-          <Monitor size={42} strokeWidth={1.5} />
-          <p className="mt-4 text-lg font-black">
-            Digital Learning
-          </p>
-          <p className="mt-1 text-xs text-white/80">
-            Belajar dan berkembang bersama teknologi
-          </p>
-        </div>
+export function BannerTentangBlc({
+  judul = "Tentang BLC Surabaya",
+  breadcrumbAkhir = "Tentang BLC",
+}: {
+  judul?: string;
+  breadcrumbAkhir?: string;
+}) {
+  return (
+    <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-r from-[#4b473e] via-[#6b6251] to-[#464139]">
+      {/* Efek bokeh lampu hangat */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-8 top-4 h-36 w-36 rounded-full bg-amber-100/20 blur-xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/4 -top-6 h-24 w-24 rounded-full bg-amber-200/35 blur-md"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-1/4 bottom-2 h-28 w-28 rounded-full bg-amber-100/25 blur-lg"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 -top-6 h-44 w-44 rounded-full bg-amber-200/35 blur-xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-12 top-6 h-16 w-16 rounded-full border border-amber-100/40 bg-amber-100/25 shadow-[0_0_32px_rgba(253,230,138,0.5)]"
+      />
 
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <div className="rounded-xl bg-orange-50 p-3 text-center">
-            <BookOpen className="mx-auto text-orange-500" size={21} />
-          </div>
-          <div className="rounded-xl bg-amber-50 p-3 text-center">
-            <Laptop className="mx-auto text-amber-600" size={21} />
-          </div>
-          <div className="rounded-xl bg-orange-50 p-3 text-center">
-            <Globe className="mx-auto text-orange-500" size={21} />
-          </div>
+      <div className="relative mx-auto flex min-h-[168px] max-w-5xl items-center px-6 py-10 sm:min-h-[190px]">
+        <div className="rounded bg-slate-900/55 px-6 py-4 text-white shadow-lg backdrop-blur-sm">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {judul}
+          </h1>
+          <nav
+            aria-label="Breadcrumb"
+            className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-200"
+          >
+            <Link href="/" className="transition hover:text-amber-300">
+              Beranda
+            </Link>
+            <span aria-hidden="true">&gt;</span>
+            <Link href="/informasi" className="transition hover:text-amber-300">
+              Informasi
+            </Link>
+            <span aria-hidden="true">&gt;</span>
+            <span className="font-semibold text-amber-400">
+              {breadcrumbAkhir}
+            </span>
+          </nav>
         </div>
       </div>
+    </section>
+  );
+}
 
-      {/* KARTU DEKORASI */}
+export function KontenTentangBlc({
+  slugAktif = "profil-blc",
+}: {
+  slugAktif?: string;
+}) {
+  const [profil, setProfil] = useState<ProfilBlc>(profilBlcAwal);
 
-      <div className="absolute left-0 top-12 z-20 rounded-2xl border border-orange-100 bg-white p-4 shadow-xl">
-        <GraduationCap size={30} className="text-orange-500" />
-      </div>
+  useEffect(() => {
+    let aktif = true;
 
-      <div className="absolute bottom-10 right-0 z-20 rounded-2xl border border-amber-100 bg-white p-4 shadow-xl">
-        <Users size={30} className="text-amber-500" />
-      </div>
+    const muat = () => {
+      void ambilProfilBlc().then((dataProfil) => {
+        if (!aktif) return;
+        setProfil(dataProfil);
+      });
+    };
 
-      <div className="absolute right-5 top-5 z-20 rounded-xl bg-orange-500 p-3 text-white shadow-lg">
-        <Sparkles size={20} />
+    const perbaruiStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === "blc-konten-profil") {
+        muat();
+      }
+    };
+
+    muat();
+    window.addEventListener("konten-berubah", muat);
+    window.addEventListener("storage", perbaruiStorage);
+
+    return () => {
+      aktif = false;
+      window.removeEventListener("konten-berubah", muat);
+      window.removeEventListener("storage", perbaruiStorage);
+    };
+  }, []);
+
+  const daftarMisi = profil.misi
+    .split("\n")
+    .map((baris) => baris.trim())
+    .filter(Boolean);
+
+  const daftarTujuan = profil.tujuan
+    .split(/\n\s*\n/)
+    .map((paragraf) => paragraf.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="bg-white px-6 py-12 sm:px-8 sm:py-14">
+      <div className="mx-auto grid max-w-5xl items-start gap-10 lg:grid-cols-[1fr_230px]">
+        {/* KONTEN KIRI: VISI, MISI, TUJUAN */}
+        <div className="space-y-9">
+          {/* VISI */}
+          <section className="grid items-center gap-5 sm:grid-cols-[145px_1fr]">
+            <div className="flex justify-center sm:justify-start">
+              <IlustrasiVisi />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-800">Visi</h2>
+              <p className="mt-1.5 whitespace-pre-line text-xs leading-6 text-slate-600 sm:text-sm">
+                {profil.visi ||
+                  "Meningkatkan kemampuan masyarakat dalam pemanfaatan Teknologi Informasi"}
+              </p>
+            </div>
+          </section>
+
+          {/* MISI */}
+          <section className="grid items-start gap-5 sm:grid-cols-[145px_1fr]">
+            <div className="flex justify-center sm:justify-start">
+              <GambarDenganCadangan
+                src={profil.gambarMisi}
+                alt="Ilustrasi Misi BLC"
+                fallback={<IlustrasiMisi />}
+              />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-800">Misi</h2>
+              <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-6 text-slate-600 sm:text-sm">
+                {daftarMisi.length > 0 ? (
+                  daftarMisi.map((misi, idx) => <li key={idx}>{misi}</li>)
+                ) : (
+                  <li>Misi BLC belum diisi.</li>
+                )}
+              </ul>
+            </div>
+          </section>
+
+          {/* TUJUAN */}
+          <section className="space-y-5 pt-2">
+            <h2 className="text-xs font-medium text-slate-700 sm:text-sm">
+              Broadband Learning Center bertujuan sebagai :
+            </h2>
+
+            <div className="space-y-6">
+              {(daftarTujuan.length > 0
+                ? daftarTujuan
+                : ["Tujuan BLC belum diisi."]
+              ).map((paragraf, idx) => (
+                <div
+                  key={idx}
+                  className="grid items-center gap-6 sm:grid-cols-[1fr_140px]"
+                >
+                  <ul className="list-disc pl-4 text-xs leading-6 text-slate-600 sm:text-sm">
+                    <li className="whitespace-pre-line">{paragraf}</li>
+                  </ul>
+                  <div className="flex justify-center sm:justify-end">
+                    <GambarDenganCadangan
+                      src={profil.gambarTujuan?.[idx]}
+                      alt={`Ilustrasi Tujuan BLC ${idx + 1}`}
+                      fallback={<IlustrasiTujuan indeks={idx} />}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* SIDEBAR KANAN: MENU INFORMASI */}
+        <SidebarInformasi slugAktif={slugAktif} />
       </div>
     </div>
   );
 }
 
-// ======================================================
-// HALAMAN PROFIL BLC
-// ======================================================
-
-export default function ProfilBLCPage() {
+export default function ProfilBLCPage({
+  slug = "profil-blc",
+}: {
+  slug?: string;
+}) {
   return (
-    <main className="overflow-hidden bg-white">
-
-      {/* ==============================================
-          HERO / HEADER PROFIL
-      ============================================== */}
-
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#fffaf1] via-[#fff5e8] to-[#ffedd5]">
-
-        <div className="absolute -left-24 top-24 h-72 w-72 rounded-full bg-orange-200/30 blur-3xl" />
-
-        <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-amber-200/40 blur-3xl" />
-
-        <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 py-16 md:grid-cols-2 md:py-20">
-
-          {/* JUDUL DAN PENGANTAR */}
-
-          <div className="relative z-10">
-
-            <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/80 px-4 py-2 text-xs font-bold uppercase tracking-widest text-orange-600 shadow-sm">
-              <Sparkles size={13} />
-              {profilBLC.label}
-            </span>
-
-            <h1 className="mt-6 text-4xl font-black leading-tight text-slate-900 sm:text-5xl">
-              {profilBLC.judul.split(" ").slice(0, 2).join(" ")}
-              <span className="mt-2 block bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">
-                {profilBLC.judul.split(" ").slice(2).join(" ")}
-              </span>
-            </h1>
-
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-600">
-              {profilBLC.pengantar}
-            </p>
-
-            <a
-              href="#pengertian"
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-400 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-1 hover:shadow-xl"
-            >
-              Kenali BLC Lebih Dekat
-              <ArrowRight size={17} />
-            </a>
-          </div>
-
-          {/* ILUSTRASI */}
-
-          <IlustrasiDigital />
-
-        </div>
-      </section>
-
-      {/* ==============================================
-          PENGERTIAN BLC
-      ============================================== */}
-
-      <section
-        id="pengertian"
-        className="px-5 py-20"
-      >
-        <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[0.8fr_1.2fr]">
-
-          {/* ILUSTRASI SAMPING */}
-
-          <div className="relative flex min-h-[280px] items-center justify-center rounded-[2rem] bg-gradient-to-br from-orange-100 to-amber-50 p-8">
-
-            <div className="absolute left-8 top-8 h-20 w-20 rounded-full bg-amber-200/50" />
-
-            <div className="relative z-10 rounded-3xl border border-white bg-white p-8 shadow-xl">
-              <BookOpen
-                size={70}
-                strokeWidth={1.3}
-                className="text-orange-500"
-              />
-
-              <div className="mt-5 flex gap-2">
-                <span className="h-2 w-12 rounded-full bg-orange-400" />
-                <span className="h-2 w-8 rounded-full bg-amber-300" />
-              </div>
-
-              <p className="mt-3 font-bold text-slate-800">
-                Ruang Belajar Digital
-              </p>
-            </div>
-          </div>
-
-          {/* DESKRIPSI PENGERTIAN */}
-
-          <div>
-            <span className="text-xs font-bold uppercase tracking-[0.2em] text-orange-500">
-              Tentang BLC
-            </span>
-
-            <h2 className="mt-3 text-3xl font-black leading-tight text-slate-900 sm:text-4xl">
-              {profilBLC.pengertian.judul}
-            </h2>
-
-            <div className="mt-5 h-1 w-16 rounded-full bg-orange-500" />
-
-            <p className="mt-6 whitespace-pre-line text-base leading-8 text-slate-600">
-              {profilBLC.pengertian.deskripsi}
-            </p>
-          </div>
-
-        </div>
-      </section>
-
-      {/* ==============================================
-          VISI BLC
-      ============================================== */}
-
-      <section className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-amber-500 px-5 py-20">
-
-        <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full border-[40px] border-white/10" />
-
-        <div className="absolute -bottom-28 -left-20 h-80 w-80 rounded-full border-[40px] border-white/10" />
-
-        <div className="relative mx-auto max-w-4xl text-center">
-
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur">
-            <Eye size={34} />
-          </div>
-
-          <span className="mt-6 block text-sm font-bold uppercase tracking-[0.25em] text-orange-100">
-            Arah dan Tujuan
-          </span>
-
-          <h2 className="mt-3 text-4xl font-black text-white">
-            {profilBLC.visi.judul}
-          </h2>
-
-          <p className="mx-auto mt-6 max-w-3xl text-lg leading-9 text-white/95">
-            {profilBLC.visi.deskripsi}
-          </p>
-
-        </div>
-      </section>
-
-      {/* ==============================================
-          MISI BLC
-      ============================================== */}
-
-      <section className="bg-[#fffaf3] px-5 py-20">
-
-        <div className="mx-auto max-w-6xl">
-
-          {/* JUDUL MISI */}
-
-          <div className="mx-auto max-w-2xl text-center">
-
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-100 text-orange-600">
-              <Target size={29} />
-            </div>
-
-            <span className="mt-5 block text-xs font-bold uppercase tracking-[0.2em] text-orange-500">
-              Langkah Kami
-            </span>
-
-            <h2 className="mt-3 text-3xl font-black text-slate-900 sm:text-4xl">
-              Misi BLC
-            </h2>
-
-            <p className="mt-4 leading-relaxed text-slate-500">
-              Upaya dan langkah yang dilakukan untuk mewujudkan visi BLC.
-            </p>
-
-          </div>
-
-          {/* DAFTAR MISI */}
-
-          <div className="mt-12 grid gap-5 sm:grid-cols-2">
-
-            {profilBLC.misi.map((item, index) => (
-              <article
-                key={index}
-                className="group flex gap-5 rounded-3xl border border-orange-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl"
-              >
-
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-400 text-lg font-black text-white shadow-md shadow-orange-200">
-                  {String(index + 1).padStart(2, "0")}
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-slate-800">
-                    Misi {index + 1}
-                  </h3>
-
-                  <p className="mt-2 leading-relaxed text-slate-600">
-                    {item}
-                  </p>
-                </div>
-
-              </article>
-            ))}
-
-          </div>
-
-        </div>
-      </section>
-
-      {/* ==============================================
-          PENUTUP
-      ============================================== */}
-
-      <section className="px-5 py-16">
-
-        <div className="mx-auto flex max-w-5xl flex-col items-center rounded-[2rem] bg-gradient-to-r from-amber-100 to-orange-100 px-6 py-12 text-center">
-
-          <Lightbulb size={38} className="text-orange-500" />
-
-          <h2 className="mt-5 text-2xl font-black text-slate-900">
-            Bersama Membangun Masyarakat Digital
-          </h2>
-
-          <p className="mt-3 max-w-2xl leading-relaxed text-slate-600">
-            BLC menjadi bagian dari upaya memperluas kesempatan
-            masyarakat untuk mengenal dan memanfaatkan teknologi digital.
-          </p>
-
-        </div>
-
-      </section>
-
-    </main>
+    <div className="public-landing relative min-h-screen overflow-hidden bg-white text-slate-700">
+      <Navbar />
+      <main className="pt-20">
+        <BannerTentangBlc />
+        <KontenTentangBlc slugAktif={slug} />
+      </main>
+      <Footer />
+    </div>
   );
 }

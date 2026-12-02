@@ -23,5 +23,6 @@ final class TimBlc
         public readonly bool $isDelete = false,
         public readonly ?string $createdAt = null,
         public readonly ?string $updatedAt = null,
+        public readonly bool $canLogin = false,
     ) {}
 }
