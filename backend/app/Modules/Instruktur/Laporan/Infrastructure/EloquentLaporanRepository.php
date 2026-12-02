@@ -2,7 +2,7 @@
 
 namespace App\Modules\Instruktur\Laporan\Infrastructure;
 
-use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
+use App\Modules\Instruktur\InstrukturProfile\Application\ResolveTimBlcInstruktur;
 use App\Modules\Instruktur\DaftarHadir\Infrastructure\KelasModel;
 use App\Modules\Instruktur\DaftarHadir\Infrastructure\KelasPesertaModel;
 use App\Modules\Instruktur\Laporan\Contracts\LaporanRepository;
@@ -19,14 +19,9 @@ final class EloquentLaporanRepository implements LaporanRepository
 {
     public function resolveInstrukturId(string $userId): ?int
     {
-        $id = TimBlcModel::query()
-            ->where('user_id', $userId)
-            ->where('role', 'instruktur')
-            ->where('is_delete', false)
-            ->orderBy('id')
-            ->value('id');
+        $tim = app(ResolveTimBlcInstruktur::class)->handle($userId);
 
-        return $id === null ? null : (int) $id;
+        return $tim === null ? null : (int) $tim->id;
     }
 
     public function listForInstruktur(int $instrukturId, string $mulai, string $sampai): array

@@ -12,7 +12,7 @@ import HeaderHalaman from "../daftar_kelas/components/headerhalaman";
 import { useCrudNotification } from "@/components/CrudNotification";
 import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
 import {
-  deletePeserta, getDaftarPeserta, getPesertaOpsi, validasiPeserta,
+  deletePeserta, getDaftarPeserta, getPesertaOpsi, setStatusPeserta, validasiPeserta,
   type Peserta, type PesertaMeta, type PesertaOpsi,
 } from "@/lib/api";
 
@@ -33,7 +33,21 @@ function Avatar({ nama, besar }: { nama: string; besar?: boolean }) {
   );
 }
 
-function StatusBadge({ ok }: { ok: boolean }) {
+function StatusBadge({ ok, status }: { ok: boolean; status?: string }) {
+  if (status === "ditolak") {
+    return (
+      <span className="badge badge-light-danger d-inline-flex align-items-center gap-1 fs-8 py-2 px-3">
+        <X size={14} /> Ditolak
+      </span>
+    );
+  }
+  if (status === "menunggu" && !ok) {
+    return (
+      <span className="badge badge-light-warning d-inline-flex align-items-center gap-1 fs-8 py-2 px-3">
+        <CircleDashed size={14} /> Menunggu validasi
+      </span>
+    );
+  }
   return ok ? (
     <span className="badge badge-light-success d-inline-flex align-items-center gap-1 fs-8 py-2 px-3">
       <BadgeCheck size={14} /> Tervalidasi
@@ -57,13 +71,18 @@ function JenisKelamin({ jk, panjang }: { jk: "L" | "P"; panjang?: boolean }) {
   );
 }
 
-function Aksi({ p, onValidasi, onHapus }: { p: Peserta; onValidasi: () => void; onHapus: () => void }) {
+function Aksi({ p, onValidasi, onTolak, onHapus }: { p: Peserta; onValidasi: () => void; onTolak: () => void; onHapus: () => void }) {
   return (
     <div className="d-flex align-items-center justify-content-end gap-2">
       <button type="button" onClick={onValidasi}
         className={`btn btn-sm ${p.tervalidasi ? "btn-light" : "btn-success"}`}>
         {p.tervalidasi ? "Batalkan" : "Validasi"}
       </button>
+      {p.status !== "ditolak" && (
+        <button type="button" onClick={onTolak} className="btn btn-sm btn-light-danger">
+          Tolak
+        </button>
+      )}
       <Link href={`/instruktur/daftar_peserta/${p.id}/ubah`} aria-label={`Ubah ${p.nama}`} title="Ubah"
         className="btn btn-icon btn-sm btn-light btn-active-light-primary">
         <Pencil size={16} />
@@ -184,6 +203,21 @@ export default function DaftarPesertaPage() {
         type: "error",
         title: "Validasi gagal diubah",
         message: e instanceof Error ? e.message : "Gagal mengubah validasi",
+      });
+    }
+  };
+
+  const handleTolak = async (p: Peserta) => {
+    if (!await konfirmasi({ judul: "Tolak sebagai peserta BLC?", pesan: `${p.nama} tidak akan menjadi peserta BLC. Status bisa diubah lagi lewat tombol Validasi.`, jenis: "hapus" })) return;
+    try {
+      await setStatusPeserta(p.id, "ditolak");
+      await fetchData();
+      showNotification({ type: "success", title: "Peserta ditolak", message: `${p.nama} tidak menjadi peserta BLC.` });
+    } catch (e) {
+      showNotification({
+        type: "error",
+        title: "Gagal menolak peserta",
+        message: e instanceof Error ? e.message : "Gagal mengubah status peserta",
       });
     }
   };
@@ -401,8 +435,8 @@ export default function DaftarPesertaPage() {
                       <td>{p.nik}</td>
                       <td><span className="d-inline-flex align-items-center gap-2"><MapPin size={15} className="text-primary" />{p.blc}</span></td>
                       <td><JenisKelamin jk={p.jk} /></td>
-                      <td><StatusBadge ok={p.tervalidasi} /></td>
-                      <td><Aksi p={p} onValidasi={() => void handleToggleValidasi(p)} onHapus={() => handleHapus(p)} /></td>
+                      <td><StatusBadge ok={p.tervalidasi} status={p.status} /></td>
+                      <td><Aksi p={p} onValidasi={() => void handleToggleValidasi(p)} onTolak={() => void handleTolak(p)} onHapus={() => handleHapus(p)} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -426,11 +460,11 @@ export default function DaftarPesertaPage() {
                           <MapPin size={13} className="text-primary" />{p.blc}
                         </span>
                         <JenisKelamin jk={p.jk} panjang />
-                        <StatusBadge ok={p.tervalidasi} />
+                        <StatusBadge ok={p.tervalidasi} status={p.status} />
                       </div>
                     </div>
                     <div className="card-footer py-3">
-                      <Aksi p={p} onValidasi={() => void handleToggleValidasi(p)} onHapus={() => handleHapus(p)} />
+                      <Aksi p={p} onValidasi={() => void handleToggleValidasi(p)} onTolak={() => void handleTolak(p)} onHapus={() => handleHapus(p)} />
                     </div>
                   </article>
                 </div>
