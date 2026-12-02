@@ -21,13 +21,14 @@ final class LoginDitolak extends RuntimeException
     }
 
     /** NIK tidak ada dan password salah dibalas sama persis, supaya NIK tidak bisa ditebak. */
-    public static function kredensialSalah(int $jumlahSalah, int $batasCaptcha, int $batasKunci): self
+    public static function kredensialSalah(int $jumlahSalah, int $batasCaptcha, ?int $batasKunci): self
     {
         return new self(
             'NIK atau password salah.',
             401,
             captchaWajib: $jumlahSalah >= $batasCaptcha,
-            sisaPercobaan: max(0, $batasKunci - $jumlahSalah),
+            // null = akun ini tidak pernah dikunci (bukan peserta), jadi tidak ada sisa percobaan.
+            sisaPercobaan: $batasKunci === null ? null : max(0, $batasKunci - $jumlahSalah),
         );
     }
 
