@@ -16,7 +16,7 @@ final class TestimoniController extends Controller
         private readonly TestimoniRepository $repository
     ) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $this->normalisasiStatus($request);
         $filter = $request->validate([

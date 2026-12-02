@@ -10,6 +10,9 @@ export type AuthUser = {
   nik?: string | null;
   email?: string | null;
   role: Peran;
+  lokasiBlcId?: number | null;
+  namaLokasi?: string | null;
+  canLogin?: boolean;
 };
 
 export type LoginResult = {
@@ -104,7 +107,8 @@ export async function aksesDashboard(path: string): Promise<AksesDashboard> {
 export function simpanUserTampilan(user: AuthUser): void {
   try {
     localStorage.removeItem('auth_token');
-    localStorage.setItem('auth_user', JSON.stringify(user));
+    const { lokasiBlcId, namaLokasi, canLogin, ...userWithoutExtra } = user;
+    localStorage.setItem('auth_user', JSON.stringify(userWithoutExtra));
   } catch {
     // Penyimpanan browser tidak tersedia: tampilan memakai data dari API saja.
   }

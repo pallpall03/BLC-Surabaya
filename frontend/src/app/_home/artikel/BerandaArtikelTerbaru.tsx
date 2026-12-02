@@ -1,9 +1,8 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import {
   ambilArtikelLanding,
   ambilKategori,
@@ -15,17 +14,11 @@ import {
 const KUNCI_DATA_ARTIKEL = "blc-data-artikel";
 
 export default function BerandaArtikelTerbaru() {
-  // ==========================================
-  // STATE DATA ARTIKEL DAN KATEGORI
-  // ==========================================
-
   const [artikel, setArtikel] = useState<Artikel[]>([]);
   const [kategori, setKategori] = useState<Kategori[]>([]);
+  const [indeksAktif, setIndeksAktif] = useState(0);
+  const [jeda, setJeda] = useState(false);
   const [galat, setGalat] = useState("");
-
-  // ==========================================
-  // MEMUAT DATA ARTIKEL DARI ADMIN
-  // ==========================================
 
   useEffect(() => {
     let aktif = true;
@@ -35,30 +28,24 @@ export default function BerandaArtikelTerbaru() {
         .then(([daftarArtikel, daftarKategori]) => {
           if (!aktif) return;
 
+          const hasilArtikel = Array.isArray(daftarArtikel)
+            ? daftarArtikel.slice(0, 12)
+            : [];
+
           setGalat("");
-          setArtikel(
-            Array.isArray(daftarArtikel)
-              ? daftarArtikel.slice(0, 6)
-              : []
-          );
-          setKategori(
-            Array.isArray(daftarKategori)
-              ? daftarKategori
-              : []
-          );
+          setArtikel(hasilArtikel);
+          setKategori(Array.isArray(daftarKategori) ? daftarKategori : []);
+          setIndeksAktif(hasilArtikel.length >= 3 ? 1 : 0);
         })
         .catch((e: unknown) => {
           if (!aktif) return;
 
           setGalat(
-            e instanceof Error
-              ? e.message
-              : "Artikel belum dapat dimuat."
+            e instanceof Error ? e.message : "Artikel belum dapat dimuat."
           );
         });
     }
 
-    // MEMPERBARUI ARTIKEL JIKA DATA BERUBAH
     function perbaruiArtikel(e: StorageEvent) {
       if (e.key === KUNCI_DATA_ARTIKEL || e.key === null) {
         muatArtikel();
@@ -75,173 +62,237 @@ export default function BerandaArtikelTerbaru() {
     };
   }, []);
 
-  // ==========================================
-  // TAMPILAN BAGIAN ARTIKEL TERBARU DI BERANDA
-  // ==========================================
+  useEffect(() => {
+    if (artikel.length < 2 || jeda) return;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setIndeksAktif((sebelumnya) => (sebelumnya + 1) % artikel.length);
+    }, 4500);
+
+    return () => window.clearInterval(timer);
+  }, [artikel.length, jeda]);
+
+  const total = artikel.length;
+
+  function artikelSebelumnya() {
+    if (total === 0) return;
+    setIndeksAktif((sebelumnya) => (sebelumnya - 1 + total) % total);
+  }
+
+  function artikelBerikutnya() {
+    if (total === 0) return;
+    setIndeksAktif((sebelumnya) => (sebelumnya + 1) % total);
+  }
+  const posisiIndeks =
+    total === 0
+      ? []
+      : total === 1
+        ? [0]
+        : total === 2
+          ? [indeksAktif % 2, (indeksAktif + 1) % 2]
+          : [
+              (indeksAktif - 1 + total) % total,
+              indeksAktif % total,
+              (indeksAktif + 1) % total,
+            ];
 
   return (
     <section
       id="artikel"
-      className="relative scroll-mt-20 overflow-hidden px-4 py-20 sm:px-6"
+      className="relative scroll-mt-20 overflow-hidden bg-white px-4 py-20 sm:px-6"
     >
-      {/* DEKORASI BACKGROUND */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-6 top-12 h-40 w-40 bg-[radial-gradient(#f59e0b_1.5px,transparent_1.5px)] bg-[size:16px_16px] opacity-25"
-      />
-
-      <div className="relative mx-auto max-w-6xl">
-
-        {/* ======================================
-            BAGIAN JUDUL DAN TOMBOL LIHAT SEMUA
-        ====================================== */}
-
-        <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-100/80 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.2em] text-amber-800 backdrop-blur">
-              Artikel
+      <div className="relative mx-auto max-w-5xl">
+        {/* JUDUL & DESKRIPSI TENGAH */}
+        <div className="mb-12 text-center">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
+            Artikel{" "}
+            <span className="border-b-2 border-orange-400 pb-0.5 text-orange-500">
+              Terbaru
             </span>
+          </h2>
 
-            <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
-              Artikel <span className="text-orange-500">Terbaru</span>
-            </h2>
-
-            <p className="mt-3 max-w-2xl text-slate-600">
-              Ikuti artikel seputar Surabaya terkini, kegiatan BLC, dan tips
-              &amp; trik penggunaan teknologi informasi.
-            </p>
-          </div>
-
-          {/* TOMBOL MENUJU HALAMAN DAFTAR ARTIKEL */}
-          <Link
-            href="/artikel"
-            className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-[#f7931e] to-[#fbbf24] px-5 py-3 text-sm font-bold text-white shadow-md shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-lg"
-          >
-            Lihat Semua Artikel
-            <ArrowRight size={17} />
-          </Link>
+          <p className="mx-auto mt-4 max-w-lg text-xs leading-6 text-slate-500 sm:text-sm">
+            Ikuti artikel seputar Surabaya terkini, kegiatan BLC, dan tips &amp;
+            trik penggunaan teknologi informasi.
+          </p>
         </div>
 
-        {/* ======================================
-            BAGIAN PESAN ERROR
-        ====================================== */}
-
+        {/* PESAN ERROR / KOSONG / KARTU ARTIKEL */}
         {galat ? (
           <p role="alert" className="text-center text-sm text-red-600">
             {galat}
           </p>
-        ) : !Array.isArray(artikel) || artikel.length === 0 ? (
-          <div className="glass-amber rounded-3xl p-10 text-center text-sm text-amber-900/70">
+        ) : total === 0 ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-10 text-center text-sm text-amber-900/70">
             Belum ada artikel yang dipublikasikan.
           </div>
         ) : (
+          <div
+            onMouseEnter={() => setJeda(true)}
+            onMouseLeave={() => setJeda(false)}
+            onFocusCapture={() => setJeda(true)}
+            onBlurCapture={() => setJeda(false)}
+          >
+            {/* 3 KARTU BERJEJER DENGAN KARTU TENGAH LEBIH BESAR */}
+            <div className="relative">
+              {total > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={artikelSebelumnya}
+                    aria-label="Artikel sebelumnya"
+                    className="absolute -left-3 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-amber-200 bg-white/95 text-orange-600 shadow-md transition hover:bg-orange-500 hover:text-white md:flex"
+                  >
+                    <ArrowLeft size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={artikelBerikutnya}
+                    aria-label="Artikel berikutnya"
+                    className="absolute -right-3 top-1/2 z-20 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-amber-200 bg-white/95 text-orange-600 shadow-md transition hover:bg-orange-500 hover:text-white md:flex"
+                  >
+                    <ArrowRight size={16} />
+                  </button>
+                </>
+              )}
+              <div
+                className={`mx-auto grid items-center gap-5 ${
+                  posisiIndeks.length === 1
+                    ? "max-w-md grid-cols-1"
+                    : posisiIndeks.length === 2
+                      ? "max-w-3xl grid-cols-1 md:grid-cols-2"
+                      : "grid-cols-1 md:grid-cols-[0.9fr_1.15fr_0.9fr]"
+                }`}
+              >
+              {posisiIndeks.map((artikelIdx, slotIdx) => {
+                const item = artikel[artikelIdx];
+                if (!item) return null;
 
-          /* ======================================
-             BAGIAN KARTU ARTIKEL TERBARU
-          ====================================== */
+                const isCenter =
+                  posisiIndeks.length === 1 ||
+                  (posisiIndeks.length === 3 && slotIdx === 1) ||
+                  (posisiIndeks.length === 2 && slotIdx === 0);
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {artikel.map((item) => {
-              // MENGAMBIL NAMA KATEGORI ARTIKEL
-              const labelKategori =
-                item.kategoriIds
-                  .map(
-                    (id) =>
-                      kategori.find((k) => k.id === id)?.nama
-                  )
-                  .filter(Boolean)
-                  .join(", ") || "Artikel";
+                const labelKategori =
+                  item.kategoriIds
+                    .map((id) => kategori.find((k) => k.id === id)?.nama)
+                    .filter(Boolean)
+                    .join(", ") || "Artikel BLC";
 
-              return (
-                <Link
-                  key={item.id}
-                  // KLIK KARTU AKAN MENUJU DAFTAR ARTIKEL
-                  href="/artikel"
-                  className="glass-amber group relative flex flex-col overflow-hidden rounded-3xl"
-                >
-                  {/* GAMBAR ARTIKEL */}
-                  <div className="relative h-52 w-full overflow-hidden">
+                return (
+                  <Link
+                    key={`${item.id}-${slotIdx}`}
+                    href="/artikel"
+                    title={item.judul}
+                    className={`artikel-card group relative block overflow-hidden bg-slate-100 ${
+                      isCenter
+                        ? "h-56 shadow-xl shadow-slate-900/15 sm:h-64"
+                        : "h-44 shadow-md shadow-slate-900/10 sm:h-48"
+                    }`}
+                  >
                     {item.foto ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={item.foto}
                         alt={item.judul}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        className="artikel-img h-full w-full object-cover group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center bg-gradient-to-br from-amber-100/90 via-yellow-50 to-orange-100 text-orange-500">
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-100 via-orange-50 to-amber-200 text-orange-500">
                         <div className="flex flex-col items-center gap-1">
-                          <Sparkles
-                            size={28}
-                            className="text-amber-500"
-                          />
-
-                          <span className="text-3xl font-black tracking-tight">
+                          <Sparkles size={24} className="text-amber-500" />
+                          <span className="text-2xl font-black tracking-tight">
                             BLC
                           </span>
                         </div>
                       </div>
                     )}
 
-                    {/* EFEK HOVER GAMBAR */}
-                    <div className="absolute inset-0 flex items-center justify-center bg-slate-900/40 opacity-0 backdrop-blur-[2px] transition group-hover:opacity-100">
-                      <span className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f7931e] to-[#fbbf24] px-4 py-2 text-xs font-bold text-white shadow-lg">
-                        Lihat Semua Artikel
-                        <ArrowRight size={14} />
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* INFORMASI ARTIKEL */}
-                  <div className="flex flex-1 flex-col p-5">
-
-                    {/* KATEGORI DAN LABEL UNGGULAN */}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="rounded-full bg-amber-200/70 px-2.5 py-0.5 font-bold text-amber-900">
-                        {labelKategori}
-                      </span>
-
-                      {item.unggulan && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 font-semibold text-orange-700">
-                          <Star
-                            size={12}
-                            className="fill-amber-400 text-amber-500"
-                          />
-                          Unggulan
+                    {/* OVERLAY TINT ORANYE SAAT HOVER (DAN SELALU TERLIHAT JIKA TANPA FOTO) */}
+                    <div
+                      className={`artikel-overlay absolute inset-0 flex flex-col justify-between bg-orange-400/80 p-5 text-white ${
+                        item.foto
+                          ? "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                          : "opacity-100"
+                      }`}
+                    >
+                      <div>
+                        <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-amber-50">
+                          {labelKategori}
                         </span>
-                      )}
+                        <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug sm:text-base">
+                          {item.judul}
+                        </h3>
+                        {item.ringkasan && (
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-white/90">
+                            {item.ringkasan}
+                          </p>
+                        )}
+                      </div>
 
-                      {/* TANGGAL PUBLIKASI */}
-                      {item.dipublikasi && (
-                        <span className="ml-auto text-[11px] text-slate-500">
-                          {formatTanggal(item.dipublikasi)}
+                      <div className="flex items-center justify-between text-[11px] font-semibold">
+                        <span>
+                          {item.dipublikasi
+                            ? formatTanggal(item.dipublikasi)
+                            : ""}
                         </span>
-                      )}
+                        <span className="inline-flex items-center gap-1 font-bold">
+                          Baca <ArrowRight size={13} />
+                        </span>
+                      </div>
                     </div>
 
-                    {/* JUDUL ARTIKEL */}
-                    <h3 className="mt-3 line-clamp-2 font-bold text-slate-900 transition group-hover:text-orange-600">
-                      {item.judul}
-                    </h3>
+                    {/* LABEL RINGKAS DI MOBILE AGAR JUDUL TETAP TERBACA */}
+                    {item.foto && (
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-3 pb-2.5 pt-6 md:hidden">
+                        <p className="truncate text-xs font-bold text-white">
+                          {item.judul}
+                        </p>
+                      </div>
+                    )}
+                  </Link>
+                );
+              })}
+              </div>
+            </div>
 
-                    {/* RINGKASAN ARTIKEL */}
-                    <p className="mt-2 line-clamp-3 flex-1 text-sm leading-6 text-slate-600">
-                      {item.ringkasan}
-                    </p>
+            {/* INDIKATOR GARIS DI BAWAH KARTU TENGAH */}
+            {total > 1 && (
+              <div className="mt-6 flex items-center justify-center gap-1.5">
+                {artikel.map((item, idx) => {
+                  const aktif = idx === indeksAktif % total;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setIndeksAktif(idx)}
+                      aria-label={`Tampilkan artikel ${idx + 1}: ${item.judul}`}
+                      aria-current={aktif ? "true" : undefined}
+                      className={`h-1 rounded-full transition-all ${
+                        aktif
+                          ? "w-6 bg-orange-500"
+                          : "w-3 bg-orange-200 hover:bg-orange-400"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            )}
 
-                    {/* LINK LIHAT DETAIL */}
-                    <div className="mt-4 flex items-center gap-1.5 text-xs font-extrabold text-orange-600">
-                      <span>Lihat Artikel</span>
-
-                      <ArrowRight
-                        size={14}
-                        className="transition group-hover:translate-x-1"
-                      />
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
+            {/* TAUTAN LIHAT SEMUA ARTIKEL */}
+            <div className="mt-7 text-center">
+              <Link
+                href="/artikel"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 transition hover:text-orange-700 hover:underline sm:text-sm"
+              >
+                Lihat Semua Artikel
+                <ArrowRight size={15} />
+              </Link>
+            </div>
           </div>
         )}
       </div>
