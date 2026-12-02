@@ -134,8 +134,8 @@ export default function Sidebar() {
                   style={{ width: 42, height: 42, objectFit: "contain", flexShrink: 0 }}
                 />
                 <span className="d-flex flex-column lh-1">
-                  <span className="koordinator-sidebar-title text-blue-700 fw-bold fs-6">BLC Surabaya</span>
-                  <span className="koordinator-sidebar-subtitle text-blue-500 fs-8 mt-1">Panel koordinator</span>
+                  <span className="koordinator-sidebar-title text-blue-700 fw-bold">BLC Surabaya</span>
+                  <span className="koordinator-sidebar-subtitle text-blue-500 mt-1">Panel koordinator</span>
                 </span>
               </span>
             </span>
