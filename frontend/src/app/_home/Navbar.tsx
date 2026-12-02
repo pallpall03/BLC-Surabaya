@@ -113,7 +113,7 @@ export default function Navbar() {
   );
 
   return (
-    <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+    <header className={`pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4 ${pathname === "/" && !sudahScroll ? "lg:pr-36" : ""}`}>
       {sudahScroll && !navTerbuka ? (
         <button
           type="button"
@@ -121,7 +121,7 @@ export default function Navbar() {
           aria-label="Buka navigasi BLC"
           aria-expanded={false}
           aria-controls="blc-navigation"
-          className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-200/70 bg-amber-50/90 p-1.5 shadow-lg shadow-amber-900/10 backdrop-blur-xl"
+          className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full border border-amber-200/70 bg-amber-50/90 p-1.5 shadow-lg shadow-amber-900/10 backdrop-blur-xl"
         >
           <Image
             src="/blc/logo-blc-icon.png"
@@ -132,7 +132,7 @@ export default function Navbar() {
           />
         </button>
       ) : (
-      <nav id="blc-navigation" className="relative w-full max-w-6xl rounded-full border border-amber-200/70 bg-amber-50/80 px-3 py-2 shadow-lg shadow-amber-900/5 backdrop-blur-xl">
+      <nav id="blc-navigation" className="pointer-events-auto relative w-full max-w-6xl rounded-full border border-amber-200/70 bg-amber-50/80 px-3 py-2 shadow-lg shadow-amber-900/5 backdrop-blur-xl">
         <div className="flex items-center justify-between">
           <button onClick={() => ke("beranda")} className="flex items-center gap-2">
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-xl font-black text-white shadow-md shadow-orange-200">
