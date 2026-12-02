@@ -46,6 +46,10 @@ const nextConfig: NextConfig = {
         destination: '/?__kontak=index',
       },
       {
+        source: '/tim',
+        destination: '/?__tim=index',
+      },
+      {
         source: '/api/v1/:path*',
         destination: `${backendUrl}/api/v1/:path*`,
       },
