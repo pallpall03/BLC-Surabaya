@@ -2,6 +2,7 @@
 
 namespace App\Modules\Admin\Data\KategoriArtikel\Infrastructure;
 
+use App\Modules\Admin\Data\Artikel\Infrastructure\ArtikelModel;
 use App\Modules\Admin\Data\KategoriArtikel\Contracts\KategoriArtikelRepository;
 use App\Modules\Admin\Data\KategoriArtikel\Domain\KategoriArtikel;
 use App\Modules\Admin\Data\KategoriArtikel\Infrastructure\KategoriArtikelModel;
@@ -13,12 +14,12 @@ final class EloquentKategoriArtikelRepository implements KategoriArtikelReposito
 {
     public function all(): array
     {
-        return KategoriArtikelModel::ordered()->get()->map(fn ($m) => $this->toDomain($m))->all();
+        return KategoriArtikelModel::aktif()->ordered()->get()->map(fn ($m) => $this->toDomain($m))->all();
     }
 
     public function find(int $id): mixed
     {
-        $model = KategoriArtikelModel::find($id);
+        $model = KategoriArtikelModel::aktif()->find($id);
         return $model ? $this->toDomain($model) : null;
     }
 
@@ -30,14 +31,29 @@ final class EloquentKategoriArtikelRepository implements KategoriArtikelReposito
 
     public function update(int $id, array $data): mixed
     {
-        $model = KategoriArtikelModel::findOrFail($id);
+        $model = KategoriArtikelModel::aktif()->findOrFail($id);
         $model->update($data);
         return $this->toDomain($model->fresh());
     }
 
     public function delete(int $id): void
     {
-        KategoriArtikelModel::findOrFail($id)->delete();
+        $this->softDelete($id);
+    }
+
+    public function softDelete(int $id): void
+    {
+        KategoriArtikelModel::findOrFail($id)->update(['is_delete' => true]);
+    }
+
+    public function isUsedByArtikel(int $id): bool
+    {
+        return ArtikelModel::aktif()
+            ->where(function ($query) use ($id): void {
+                $query->where('kategori_artikel_id', $id)
+                    ->orWhereHas('kategoris', fn ($kq) => $kq->where('kategori_artikel.id', $id));
+            })
+            ->exists();
     }
 
     public function getAktif(): array
@@ -54,8 +70,8 @@ final class EloquentKategoriArtikelRepository implements KategoriArtikelReposito
             id: $model->id,
             jenisKategori: $model->jenis_kategori,
             namaKelompok: $model->nama_kelompok,
-            urutan: $model->urutan,
-            isDelete: $model->is_delete,
+            urutan: (int) ($model->urutan ?? 0),
+            isDelete: (bool) ($model->is_delete ?? false),
             createdAt: $model->created_at?->toIso8601String(),
             updatedAt: $model->updated_at?->toIso8601String(),
         );

@@ -2,9 +2,11 @@
 
 namespace App\Modules\Admin\Data\Artikel\Infrastructure;
 
+use App\Modules\Admin\Data\KategoriArtikel\Infrastructure\KategoriArtikelModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class ArtikelModel extends Model
@@ -41,6 +43,16 @@ final class ArtikelModel extends Model
         return $this->belongsTo(KategoriArtikelModel::class, 'kategori_artikel_id');
     }
 
+    public function kategoris(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            KategoriArtikelModel::class,
+            'artikel_kategori',
+            'artikel_id',
+            'kategori_artikel_id',
+        )->withTimestamps();
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(\App\Modules\Admin\System\Pengguna\Infrastructure\PenggunaModel::class, 'created_by');
@@ -56,8 +68,13 @@ final class ArtikelModel extends Model
         return $query->where('is_delete', false);
     }
 
+    public function scopePublished($query)
+    {
+        return $query->where('is_delete', false)->where('is_aktif', true);
+    }
+
     public function scopeLatest($query)
     {
-        return $query->orderByDesc('created_at');
+        return $query->orderByDesc('tanggal_publikasi')->orderByDesc('created_at');
     }
 }

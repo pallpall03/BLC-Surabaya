@@ -37,11 +37,17 @@ final class BukuTamuController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate(PengunjungSupport::rules());
+        $validated = $request->validate(PengunjungSupport::rules() + [
+            'nik' => ['required', 'digits:16'],
+            'kecamatan' => ['required', 'string', 'max:100'],
+            'kelurahan' => ['required', 'string', 'max:100'],
+            'tanggal_kunjungan' => ['nullable', 'date'],
+        ]);
 
-        $validated['is_aktif'] = true;
+        $validated['is_aktif'] = $request->has('is_aktif') ? $request->boolean('is_aktif') : true;
         $validated['is_delete'] = false;
-        $validated['tanggal_kunjungan'] = Carbon::now('Asia/Jakarta')->toDateString();
+        $validated['urutan'] = $request->integer('urutan', 0);
+        $validated['tanggal_kunjungan'] = $validated['tanggal_kunjungan'] ?? Carbon::now('Asia/Jakarta')->toDateString();
 
         $buku = $this->repository->create($validated);
 
@@ -70,6 +76,10 @@ final class BukuTamuController extends Controller
             lokasiId: $current->lokasiBlcId,
             sesiId: $current->sesiId,
         ) + [
+            'nik' => ['sometimes', 'required', 'digits:16'],
+            'kecamatan' => ['sometimes', 'required', 'string', 'max:100'],
+            'kelurahan' => ['sometimes', 'required', 'string', 'max:100'],
+            'tanggal_kunjungan' => ['sometimes', 'nullable', 'date'],
             'is_aktif' => ['sometimes', 'boolean'],
             'urutan' => ['sometimes', 'integer', 'min:0'],
         ]);
