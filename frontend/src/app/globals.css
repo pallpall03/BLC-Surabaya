@@ -300,3 +300,102 @@ html:has(.public-landing) {
   scroll-behavior: auto !important;
   transition: none !important;
 }
+
+.public-landing .stat-icon {
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.public-landing .stat-icon:hover:not(.is-rotated),
+.public-landing .stat-icon:focus-visible:not(.is-rotated) {
+  transform: rotate(360deg);
+}
+
+.public-landing .stat-icon.is-rotated {
+  transform: rotate(180deg);
+}
+
+.public-landing .artikel-card,
+.public-landing .artikel-overlay,
+.public-landing .artikel-img {
+  transition: opacity 0.25s ease, transform 0.35s ease !important;
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.public-landing .marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 30s linear infinite !important;
+  will-change: transform;
+}
+
+.public-landing .marquee-wrap:hover .marquee-track {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-landing .marquee-track {
+    animation: none !important;
+  }
+
+  .public-landing .stat-icon {
+    transition: none !important;
+  }
+
+  .public-landing #landing-content :is(.artikel-card, .artikel-overlay, .artikel-img) {
+    transition: none !important;
+  }
+}
+
+.public-landing #landing-content :is([data-landing-action], [data-landing-indicator]):focus-visible {
+  outline: 2px solid #c2410c;
+  outline-offset: 3px;
+}
+
+.public-landing #landing-content [data-landing-indicator]:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .public-landing #landing-content [data-landing-action] {
+    transition: translate 240ms ease, scale 150ms ease, box-shadow 240ms ease,
+      background-color 200ms ease, color 200ms ease, border-color 200ms ease !important;
+  }
+
+  .public-landing #landing-content [data-landing-card] {
+    transition: translate 260ms ease, box-shadow 260ms ease !important;
+  }
+
+  .public-landing #landing-content [data-landing-action]:focus-visible {
+    translate: 0 -2px;
+  }
+
+  .public-landing #landing-content [data-landing-action]:active {
+    scale: 0.97;
+  }
+
+  .public-landing #landing-content [data-landing-indicator] > span {
+    transition: scale 220ms ease, background-color 220ms ease, border-color 220ms ease !important;
+  }
+
+  .public-landing #landing-content [data-landing-indicator]:is([aria-pressed="true"], :focus-visible) > span {
+    scale: 1.24;
+  }
+
+  @media (any-hover: hover) {
+    .public-landing #landing-content [data-landing-action]:hover {
+      translate: 0 -2px;
+    }
+
+    .public-landing #landing-content [data-landing-indicator]:hover > span {
+      scale: 1.24;
+    }
+  }
+}

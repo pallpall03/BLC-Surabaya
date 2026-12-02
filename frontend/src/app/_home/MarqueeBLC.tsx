@@ -12,19 +12,41 @@ const kata = [
   "Terbuka untuk Semua Warga",
 ];
 
+function DaftarTeksBerjalan({ salinan = false }: { salinan?: boolean }) {
+  return (
+    <div
+      aria-hidden={salinan || undefined}
+      className="flex shrink-0 items-center gap-8 pr-8"
+    >
+      {kata.map((teks) => (
+        <span
+          key={`${salinan ? "b" : "a"}-${teks}`}
+          className="inline-flex shrink-0 items-center gap-3 whitespace-nowrap text-xs font-extrabold uppercase tracking-[0.18em] text-amber-900/90 sm:text-sm"
+        >
+          <Sparkles size={14} className="shrink-0 text-orange-500" />
+          {teks}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export default function MarqueeBLC() {
   return (
-    <div className="relative z-10 border-y border-amber-300/60 bg-gradient-to-r from-amber-100/75 via-yellow-50/85 to-orange-100/75 py-3.5">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4">
-        {kata.map((teks) => (
-          <span
-            key={teks}
-            className="inline-flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.18em] text-amber-900/85 sm:text-sm"
-          >
-            <Sparkles size={14} className="text-orange-500" />
-            {teks}
-          </span>
-        ))}
+    <div className="marquee-wrap relative z-10 overflow-hidden border-y border-amber-300/70 bg-gradient-to-r from-amber-100/85 via-yellow-50/95 to-orange-100/85 py-3.5">
+      {/* Efek pudar lembut di tepi kiri & kanan */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-amber-100/90 to-transparent sm:w-16"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-orange-100/90 to-transparent sm:w-16"
+      />
+
+      <div className="marquee-track">
+        <DaftarTeksBerjalan />
+        <DaftarTeksBerjalan salinan />
       </div>
     </div>
   );
