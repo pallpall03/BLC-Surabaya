@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FilePlus2 } from "lucide-react";
-import HeaderHalaman from "../components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import FormUjian, { type NilaiUjian } from "../components/formujian";
 import { saveUjian } from "@/lib/api";
 

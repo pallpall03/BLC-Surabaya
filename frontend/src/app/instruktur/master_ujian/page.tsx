@@ -12,8 +12,8 @@ import {
   type JadwalUjian, type Ujian, type UjianOpsi,
 } from "@/lib/api";
 import { useCrudNotification } from "@/components/CrudNotification";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
-import HeaderHalaman from "./components/headerhalaman";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import Paginasi from "./components/paginasi";
 import ModalJadwal from "./components/modaljadwal";
 

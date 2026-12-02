@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle, LoaderCircle, RefreshCw, Search, ShieldCheck, UserCheck, UserPlus,
 } from "lucide-react";
-import HeaderHalaman from "../master_ujian/components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import { getAkunTimBlc, getRegistrasiPeserta, type AkunTimBlc, type RegistrasiPeserta } from "./api";
 
 const inputCls = "w-full rounded-xl border border-orange-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-200/60";

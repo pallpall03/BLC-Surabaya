@@ -554,31 +554,37 @@ html:has(#kt_app_body[data-role="instruktur"]) body {
   border-collapse: separate;
   border-spacing: 0;
   background: #fff;
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 #kt_app_body[data-role="instruktur"] #kt_app_content_container thead {
-  background: linear-gradient(100deg, #fff7ed, #fffbeb);
+  background: linear-gradient(90deg, #ea580c 0%, #f97316 100%) !important;
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container thead tr {
+  background: transparent !important;
 }
 
 #kt_app_body[data-role="instruktur"] #kt_app_content_container th {
-  padding: 0.9rem 1rem !important;
-  color: #78716a;
-  border-right: 1px solid var(--instruktur-border) !important;
-  border-bottom: 2px solid #fdba74 !important;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.025em;
-  line-height: 1.45;
-  white-space: normal;
+  padding: 0.9rem 1.05rem !important;
+  background: transparent !important;
+  color: #ffffff !important;
+  border-right: 1px solid rgb(255 255 255 / 16%) !important;
+  border-bottom: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 #kt_app_body[data-role="instruktur"] #kt_app_content_container td {
-  padding: 0.9rem 1rem !important;
-  border-right: 1px solid var(--instruktur-border) !important;
-  border-bottom: 1px solid var(--instruktur-border) !important;
-  font-size: 14px;
-  line-height: 1.55;
+  padding: 0.9rem 1.05rem !important;
+  border-right: 1px solid #f1f5f9 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  font-size: 13.5px;
+  line-height: 1.5;
   vertical-align: middle;
 }
 
@@ -622,6 +628,10 @@ html:has(#kt_app_body[data-role="instruktur"]) body {
 #kt_app_body[data-role="instruktur"] #kt_app_content_container .table-responsive,
 #kt_app_body[data-role="instruktur"] #kt_app_content_container .overflow-x-auto {
   max-width: 100%;
+  border: 1px solid #fed7aa;
+  border-radius: 14px;
+  background: #ffffff;
+  overflow-x: auto;
   overscroll-behavior-inline: contain;
   scrollbar-color: #fdba74 transparent;
   scrollbar-width: thin;
@@ -812,4 +822,302 @@ html:has(#kt_app_body[data-role="instruktur"]) body {
   #kt_app_body[data-role="instruktur"] #kt_app_content_container .card {
     break-inside: avoid;
   }
+}
+
+/* Tabel Daftar Peserta & Kartu Statistik Instruktur */
+#kt_app_body[data-role="instruktur"] .instruktur-peserta-table {
+  width: 100%;
+  min-width: 820px;
+  table-layout: fixed;
+  margin-bottom: 0;
+  font-size: 13.5px;
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-peserta-table tbody td {
+  overflow-wrap: break-word;
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-peserta-nik {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  letter-spacing: 0.01em;
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row {
+  position: relative;
+  overflow: hidden !important;
+  border-radius: 16px !important;
+  border: 1px solid #f1f5f9 !important;
+  background: linear-gradient(135deg, #ffffff 35%, #fff7ed 100%);
+  box-shadow: 0 8px 22px rgb(15 23 42 / 5%) !important;
+  padding: 1.15rem 1.35rem !important;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgb(249 115 22 / 12%) !important;
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row::after {
+  content: "";
+  position: absolute;
+  right: -18px;
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: rgb(251 146 60 / 16%);
+  pointer-events: none;
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row:has(.bg-emerald-100, .bg-light-success) {
+  background: linear-gradient(135deg, #ffffff 35%, #ecfdf5 100%);
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row:has(.bg-emerald-100, .bg-light-success)::after {
+  background: rgb(16 185 129 / 15%);
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row:has(.bg-slate-100, .bg-light-warning, .bg-light) {
+  background: linear-gradient(135deg, #ffffff 35%, #fefce8 100%);
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row:has(.bg-slate-100, .bg-light-warning, .bg-light)::after {
+  background: rgb(245 158 11 / 15%);
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row .symbol-label {
+  border-radius: 13px !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px rgb(15 23 42 / 12%);
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row .symbol-label:is(.bg-orange-100, .bg-light-primary) {
+  background: linear-gradient(135deg, #fb923c, #ea580c) !important;
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row .symbol-label:is(.bg-emerald-100, .bg-light-success) {
+  background: linear-gradient(135deg, #34d399, #10b981) !important;
+}
+
+#kt_app_body[data-role="instruktur"] #kt_app_content_container button.card.card-body.flex-row .symbol-label:is(.bg-slate-100, .bg-light-warning, .bg-light) {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b) !important;
+}
+
+/* KPI Card Varian Warna (untuk Daftar Hadir & halaman ringkasan) */
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card {
+  position: relative;
+  overflow: hidden !important;
+  border-radius: 16px !important;
+  border: 1px solid #f1f5f9 !important;
+  box-shadow: 0 8px 22px rgb(15 23 42 / 5%) !important;
+  background: linear-gradient(135deg, #ffffff 35%, #fff7ed 100%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card::after {
+  content: "";
+  position: absolute;
+  right: -18px;
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: rgb(251 146 60 / 16%);
+  pointer-events: none;
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-blue {
+  background: linear-gradient(135deg, #ffffff 35%, #eff6ff 100%);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-blue::after {
+  background: rgb(59 130 246 / 15%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-amber {
+  background: linear-gradient(135deg, #ffffff 35%, #fefce8 100%);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-amber::after {
+  background: rgb(245 158 11 / 15%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-green {
+  background: linear-gradient(135deg, #ffffff 35%, #ecfdf5 100%);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-green::after {
+  background: rgb(16 185 129 / 15%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-rose {
+  background: linear-gradient(135deg, #ffffff 35%, #fdf2f8 100%);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-rose::after {
+  background: rgb(236 72 153 / 14%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-purple {
+  background: linear-gradient(135deg, #ffffff 35%, #f5f3ff 100%);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-card.tone-purple::after {
+  background: rgb(139 92 246 / 14%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgb(15 23 42 / 12%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-icon.tone-orange {
+  background: linear-gradient(135deg, #fb923c, #ea580c);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-icon.tone-blue {
+  background: linear-gradient(135deg, #60a5fa, #2563eb);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-icon.tone-amber {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-icon.tone-green {
+  background: linear-gradient(135deg, #34d399, #10b981);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-icon.tone-rose {
+  background: linear-gradient(135deg, #f472b6, #e11d48);
+}
+#kt_app_body[data-role="instruktur"] .instruktur-kpi-icon.tone-purple {
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+}
+
+/* Profil Instruktur */
+#kt_app_body[data-role="instruktur"] .instruktur-profil-hero {
+  overflow: hidden !important;
+  border: 1px solid #fed7aa;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgb(234 88 12 / 7%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-cover {
+  height: 112px;
+  background: linear-gradient(115deg, #ea580c 0%, #f97316 45%, #fb923c 78%, #fdba74 100%);
+  position: relative;
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 85% 20%, rgb(255 255 255 / 22%), transparent 45%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-breadcrumb,
+#kt_app_body[data-role="instruktur"] .instruktur-profil-breadcrumb svg {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff;
+  font-size: 15px !important;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgb(154 52 18 / 22%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-avatar {
+  width: 82px;
+  height: 82px;
+  margin-top: -44px;
+  border-radius: 22px;
+  border: 4px solid #ffffff;
+  background: linear-gradient(135deg, #ea580c, #f97316);
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 26px rgb(234 88 12 / 24%);
+  position: relative;
+  z-index: 2;
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-summary {
+  overflow: hidden !important;
+  border: 1px solid #fed7aa;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 100% 100%, rgb(251 146 60 / 16%), transparent 45%),
+    #ffffff;
+  box-shadow: 0 12px 30px rgb(234 88 12 / 6%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-summary-header {
+  padding: 20px 22px;
+  background: linear-gradient(115deg, #ea580c 0%, #f97316 55%, #fb923c 100%);
+  color: #ffffff;
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-summary-header h2,
+#kt_app_body[data-role="instruktur"] .instruktur-profil-summary-header p {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff;
+  text-shadow: 0 1px 2px rgb(154 52 18 / 20%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-card {
+  border: 1px solid #fed7aa;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 4%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-info-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fffaf5;
+  border: 1px solid #ffedd5;
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-form-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: #f97316;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 18px rgb(249 115 22 / 24%);
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-input-group .input-group-text {
+  background: #fffaf5;
+  border-color: #fed7aa;
+  color: #c2410c;
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-input-group .form-control {
+  border-color: #fed7aa;
+}
+
+#kt_app_body[data-role="instruktur"] .instruktur-profil-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 12.5px;
+  font-weight: 500;
 }

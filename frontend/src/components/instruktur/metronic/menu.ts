@@ -13,6 +13,8 @@ import {
   };
   
   export const menuInstruktur: MenuItem[] = [
+    { title: "Daftar Kelas", href: "/instruktur/daftar_kelas", icon: ClipboardList },
+    { title: "Sosialisasi", href: "/instruktur/sosialisasi", icon: Megaphone },
     {
       title: "Absensi Peserta",
       icon: ClipboardCheck,
@@ -22,7 +24,6 @@ import {
         { title: "Laporan", href: "/instruktur/pelatihan/laporan" },
       ],
     },
-    { title: "Daftar Kelas", href: "/instruktur/daftar_kelas", icon: ClipboardList },
     {
       title: "Pengunjung",
       icon: UsersRound,
@@ -31,7 +32,6 @@ import {
         { title: "Foto Kegiatan & Laporan", href: "/instruktur/laporan_instruktur" },
       ],
     },
-    { title: "Sosialisasi", href: "/instruktur/sosialisasi", icon: Megaphone },
     {
       title: "Master Pelatihan",
       icon: GraduationCap,

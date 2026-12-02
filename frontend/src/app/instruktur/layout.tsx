@@ -1,5 +1,5 @@
 import MetronicShell from "@/components/instruktur/metronic/MetronicShell";
-import { KonfirmasiProvider } from "./components/konfirmasi";
+import { KonfirmasiProvider } from "@/components/instruktur/konfirmasi";
 import "./instruktur.css";
 
 export default function InstrukturLayout({ children }: { children: React.ReactNode }) {

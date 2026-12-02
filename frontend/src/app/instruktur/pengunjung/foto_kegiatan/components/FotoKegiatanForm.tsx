@@ -10,7 +10,7 @@ import {
   deleteFotoKegiatan, getFotoKegiatan, getFotoKegiatanOpsi, saveFotoKegiatan,
   type FotoKegiatan, type FotoKegiatanOpsi, type SumberWaktu,
 } from "../api";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
 import FotoDokumentasi from "@/components/shared/FotoDokumentasi";
 
 type FotoTetap = { path: string; url: string; deskripsi: string };

@@ -2,18 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertCircle, Download, File, FolderDown, LoaderCircle, RefreshCw, Search, Trash2, UploadCloud,
+  AlertCircle, BookOpen, Download, File, FileText, FolderDown, FolderOpen,
+  LoaderCircle, Paperclip, RefreshCw, Search, Trash2, UploadCloud,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
-import HeaderHalaman from "../../master_ujian/components/headerhalaman";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import {
   deleteRepositoryMateri, fetchRepositoryFile, getMasterMateri, getRepositoryMateri, repositoryViewUrl,
   uploadRepositoryMateri, type MasterMateri, type RepositoryMateri,
 } from "../api";
 
 const inputCls = "w-full rounded-xl border border-orange-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-200/60";
-const labelCls = "mb-1.5 block text-sm font-medium text-slate-700";
 
 const ukuranFile = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
@@ -159,13 +159,142 @@ export default function RepositoryMateriPage() {
       <div className="mx-auto max-w-6xl space-y-6">
         <HeaderHalaman icon={FolderDown} judul="Repository Materi" deskripsi="Unggah bahan ajar dan unduh file berdasarkan materi atau modul pelatihan." kembali="/instruktur/master_pelatihan" />
 
-        <section className="rounded-2xl border border-orange-200 bg-white p-6 shadow-xl shadow-orange-300/30">
-          <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><UploadCloud size={20} className="text-orange-500" /> Unggah materi</h2>
-          <form onSubmit={unggah} className="mt-5 grid gap-4 md:grid-cols-2">
-            <div><label htmlFor="repo-materi" className={labelCls}>Materi</label><select id="repo-materi" value={materiUpload} onChange={(e) => setMateriUpload(e.target.value)} className={inputCls}><option value="">Pilih materi</option>{materi.map((item) => <option key={item.id} value={item.id}>{item.nama_materi}</option>)}</select></div>
-            <div><label htmlFor="repo-judul" className={labelCls}>Judul modul (opsional)</label><input id="repo-judul" value={judulModul} onChange={(e) => setJudulModul(e.target.value)} className={inputCls} placeholder="Contoh: Pengenalan CorelDraw" /><p className="mt-1 text-xs text-slate-400">Jika diisi, file otomatis menjadi modul baru dengan judul ini. Kosongkan untuk materi umum.</p></div>
-            <div className="md:col-span-2"><label htmlFor="repo-file" className={labelCls}>File</label><input id="repo-file" type="file" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full rounded-xl border border-dashed border-orange-300 bg-orange-50/50 px-3 py-2.5 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-500 file:px-3 file:py-2 file:text-white" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt,.zip" /><p className="mt-1 text-xs text-slate-400">PDF, Office, gambar, TXT, atau ZIP · maksimal 20 MB.</p></div>
-            <div className="md:col-span-2 flex justify-end"><button type="submit" disabled={uploading} className="inline-flex items-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-60">{uploading ? <LoaderCircle size={17} className="animate-spin" /> : <UploadCloud size={17} />}{uploading ? "Mengunggah…" : "Unggah file"}</button></div>
+        <section className="overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-xl shadow-orange-300/30">
+          <div
+            className="flex items-center gap-3.5 px-6 py-4"
+            style={{
+              background: "linear-gradient(120deg, #f97316 0%, #fb923c 55%, #fdba74 100%)",
+              color: "#ffffff",
+            }}
+          >
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/25"
+              style={{ color: "#ffffff" }}
+            >
+              <UploadCloud size={22} />
+            </span>
+            <div>
+              <h2
+                className="text-lg font-bold mb-0"
+                style={{ color: "#ffffff", textShadow: "0 1px 2px rgb(154 52 18 / 22%)" }}
+              >
+                Unggah Materi
+              </h2>
+              <p
+                className="text-xs mb-0"
+                style={{ color: "rgba(255, 255, 255, 0.92)" }}
+              >
+                Pilih materi, lalu unggah file pembelajaran.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={unggah}>
+            <div className="space-y-5 p-6">
+              <div className="grid gap-5 md:grid-cols-2">
+                <div>
+                  <label htmlFor="repo-materi" className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-orange-500 text-white shadow-sm">
+                      <BookOpen size={14} />
+                    </span>
+                    <span>Materi</span>
+                  </label>
+                  <select
+                    id="repo-materi"
+                    value={materiUpload}
+                    onChange={(e) => setMateriUpload(e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">Pilih materi</option>
+                    {materi.map((item) => (
+                      <option key={item.id} value={item.id}>{item.nama_materi}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="repo-judul" className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500 text-white shadow-sm">
+                      <FileText size={14} />
+                    </span>
+                    <span>Judul modul <span className="font-normal text-slate-400">(opsional)</span></span>
+                  </label>
+                  <input
+                    id="repo-judul"
+                    value={judulModul}
+                    onChange={(e) => setJudulModul(e.target.value)}
+                    className={inputCls}
+                    placeholder="Contoh: Pengenalan CorelDraw"
+                  />
+                  <p className="mt-1.5 text-xs text-slate-400">
+                    Jika diisi, file otomatis menjadi modul baru dengan judul ini. Kosongkan untuk materi umum.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <span className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-800">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500 text-white shadow-sm">
+                    <Paperclip size={14} />
+                  </span>
+                  <span>File</span>
+                </span>
+
+                <div className="flex flex-col gap-4 rounded-2xl border-2 border-dashed border-orange-200 bg-orange-50/40 p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 text-white shadow-md shadow-orange-300/50">
+                      <UploadCloud size={26} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {file ? file.name : "Tidak ada file yang dipilih"}
+                      </p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {file
+                          ? `Ukuran ${ukuranFile(file.size)} · Siap diunggah.`
+                          : "Klik tombol di samping untuk memilih file dari perangkat."}
+                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {["PDF", "Office", "Gambar", "TXT", "ZIP"].map((fmt) => (
+                          <span
+                            key={fmt}
+                            className="rounded-full border border-orange-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-orange-600"
+                          >
+                            {fmt}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <label
+                    htmlFor="repo-file"
+                    className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-orange-50"
+                  >
+                    <FolderOpen size={16} className="text-amber-500" /> Pilih File
+                  </label>
+                  <input
+                    id="repo-file"
+                    type="file"
+                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                    className="sr-only"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt,.zip"
+                  />
+                </div>
+                <p className="mt-2 text-xs text-slate-400">PDF, Office, gambar, TXT, atau ZIP · maksimal 20 MB.</p>
+              </div>
+            </div>
+
+            <div className="flex justify-end border-t border-orange-100 bg-orange-50/30 px-6 py-4">
+              <button
+                type="submit"
+                disabled={uploading}
+                className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-300/60 transition hover:bg-orange-600 disabled:opacity-60"
+              >
+                {uploading ? <LoaderCircle size={17} className="animate-spin" /> : <UploadCloud size={17} />}
+                {uploading ? "Mengunggah…" : "Unggah file"}
+              </button>
+            </div>
           </form>
         </section>
 
