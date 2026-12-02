@@ -102,7 +102,7 @@ export default function PilihTempatPage() {
   // ------------------------------------------------------
 
   const [lokasiDipilih, setLokasiDipilih] = useState("1");
-  const [tanggalDipilih, setTanggalDipilih] = useState("2026-12-02");
+  const [tanggalDipilih, setTanggalDipilih] = useState("");
   const [materiDipilih, setMateriDipilih] = useState("1");
 
   // ------------------------------------------------------
@@ -214,6 +214,7 @@ export default function PilihTempatPage() {
     if (!lokasi || !materi) return;
 
     const params = new URLSearchParams({
+      tahap: "form",
       lokasi_id: lokasiDipilih,
       lokasi: lokasi.nama,
       materi_id: materiDipilih,
@@ -247,7 +248,7 @@ export default function PilihTempatPage() {
           </button>
 
           <h1 className="text-2xl font-bold text-gray-900">
-            Pilih Jadwal Pelatihan
+            Pendaftaran Pelatihan
           </h1>
 
           <p className="mt-1 text-sm text-gray-500">

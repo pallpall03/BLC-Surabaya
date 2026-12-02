@@ -90,7 +90,7 @@ export default function DaftarPage() {
       !jadwalId ||
       !jam
     ) {
-      router.replace("/informasi/pilih-tempat");
+      router.replace("/informasi/daftar");
     }
   }, [
     lokasiId,
@@ -208,7 +208,7 @@ export default function DaftarPage() {
         {/* TOMBOL KEMBALI */}
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push("/informasi/daftar")}
           className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-gray-600 transition hover:text-blue-600"
         >
           <ArrowLeft size={18} />
@@ -610,7 +610,7 @@ export default function DaftarPage() {
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
             <button
               type="button"
-              onClick={() => router.push("/informasi/pilih-tempat")}
+              onClick={() => router.push("/informasi/daftar")}
               className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
             >
               Ubah Jadwal
