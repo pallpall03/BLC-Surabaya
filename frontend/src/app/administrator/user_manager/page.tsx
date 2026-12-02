@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { KeyRound, Pencil, Plus, Search, Trash2, X, Users } from "lucide-react";
 import { ambilUser, ambilInstruktur, simpanUser, hapusUser, type User, type InstrukturItem } from "./data";
 import { daftarRole, type RoleUser } from '@/app/_shared/role';
@@ -154,6 +155,10 @@ export default function HalamanUserManager() {
       jumlah: daftar.filter((u) => u.role === r.kode).length,
     })),
   ];
+  const modalRoot =
+    typeof document === "undefined"
+      ? null
+      : document.querySelector(".admin-metronic") ?? document.body;
 
   return (
     <div>
@@ -378,23 +383,30 @@ export default function HalamanUserManager() {
       </section>
 
       {/* MODAL TAMBAH / UBAH */}
-      {modal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <h4 className="font-semibold text-slate-800">
-                {modal.id ? "Ubah Akun" : "Tambah Akun"}
-              </h4>
-              <button
-                onClick={() => setModal(null)}
-                aria-label="Tutup"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+      {modal && modalRoot &&
+        createPortal(
+          <div className="admin-page-content contents">
+            <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="user-modal-title"
+                className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
               >
-                <X size={18} />
-              </button>
-            </div>
+                <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
+                  <h4 id="user-modal-title" className="font-semibold text-slate-800">
+                    {modal.id ? "Ubah Akun" : "Tambah Akun"}
+                  </h4>
+                  <button
+                    onClick={() => setModal(null)}
+                    aria-label="Tutup"
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
 
-            <div className="space-y-4 p-6">
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
                           <div>
                             <label className="mb-1 block text-sm font-medium text-slate-700">Username</label>
                             <input
@@ -485,22 +497,24 @@ export default function HalamanUserManager() {
               {galat && <p className="text-sm text-red-600">{galat}</p>}
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
-              <button
-                onClick={() => setModal(null)}
-                className="rounded-xl px-4 py-2 text-sm text-slate-600 transition hover:bg-slate-200"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleSimpan}
-                className="rounded-xl bg-violet-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-violet-700"
-              >
-                Simpan
-              </button>
+                <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
+                  <button
+                    onClick={() => setModal(null)}
+                    className="rounded-xl px-4 py-2 text-sm text-slate-600 transition hover:bg-slate-200"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    onClick={handleSimpan}
+                    className="rounded-xl bg-violet-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-violet-700"
+                  >
+                    Simpan
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </div>,
+          modalRoot
       )}
 
       {/* MODAL RESET PASSWORD */}

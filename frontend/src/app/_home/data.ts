@@ -159,9 +159,6 @@ export const menuNavbar = [
   { label: "Artikel", id: "artikel" },
   { label: "Lokasi", id: "lokasi" },
   { label: "Tim", id: "tim" },
-  { label: "Testimoni", id: "testimoni" },
   { label: "Buku Tamu", id: "buku-tamu" },
   { label: "Kontak", id: "kontak" },
 ];
-
-export const idSection = menuNavbar.map((item) => item.id);

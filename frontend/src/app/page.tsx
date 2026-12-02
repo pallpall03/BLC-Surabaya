@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import Navbar from "./_home/Navbar";
 import Beranda from "./_home/Beranda";
 import MarqueeBLC from "./_home/MarqueeBLC";
@@ -11,7 +12,6 @@ import ScrollReveal from "./_home/ScrollReveal";
 import Footer from "./_home/Footer";
 import PilihTempatPage from "./_home/informasi/pilih-tempat/page";
 import DaftarPage from "./_home/informasi/daftar/page";
-import DaftarInformasiPage from "./_home/informasi/page";
 import InformasiPage from "./_home/informasi/[slug]/page";
 import InformasiFaqPage from "./_home/informasi/faq/page";
 import LokasiPage from "./_home/lokasi/page";
@@ -32,6 +32,14 @@ export default async function HalamanHome({
     __buku_tamu?: string;
     __kontak?: string;
     __tim?: string;
+    tahap?: string;
+    lokasi_id?: string;
+    lokasi?: string;
+    materi_id?: string;
+    materi?: string;
+    tanggal?: string;
+    jadwal_id?: string;
+    jam?: string;
   }>;
 }) {
   const {
@@ -42,21 +50,24 @@ export default async function HalamanHome({
     __buku_tamu,
     __kontak,
     __tim,
+    tahap,
+    lokasi_id,
+    lokasi,
+    materi_id,
+    materi,
+    tanggal,
+    jadwal_id,
+    jam,
   } = await searchParams;
 
   if (__informasi === "index") {
-    return (
-      <div className="public-landing min-h-screen bg-[#fffaf0] text-slate-700">
-        <Navbar />
-        <main className="pt-20">
-          <DaftarInformasiPage />
-        </main>
-        <Footer />
-      </div>
-    );
+    redirect("/informasi/profil-blc");
   }
   if (__informasi === "pilih-tempat") return <PilihTempatPage />;
   if (__informasi === "daftar") {
+    if (tahap !== "form" && !(lokasi_id && lokasi && materi_id && materi && tanggal && jadwal_id && jam)) {
+      return <PilihTempatPage />;
+    }
     return (
       <Suspense fallback={<p>Memeriksa pilihan jadwal...</p>}>
         <DaftarPage />
