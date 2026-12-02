@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import Navbar from "./_home/Navbar";
 import Beranda from "./_home/Beranda";
 import MarqueeBLC from "./_home/MarqueeBLC";
@@ -7,10 +8,10 @@ import BerandaArtikelTerbaru from "./_home/artikel/BerandaArtikelTerbaru";
 import BerandaLokasi from "./_home/lokasi/BerandaLokasi";
 import Tim from "./_home/tim/Tim";
 import Testimoni from "./_home/Testimoni";
+import ScrollReveal from "./_home/ScrollReveal";
 import Footer from "./_home/Footer";
 import PilihTempatPage from "./_home/informasi/pilih-tempat/page";
 import DaftarPage from "./_home/informasi/daftar/page";
-import DaftarInformasiPage from "./_home/informasi/page";
 import InformasiPage from "./_home/informasi/[slug]/page";
 import InformasiFaqPage from "./_home/informasi/faq/page";
 import LokasiPage from "./_home/lokasi/page";
@@ -18,6 +19,7 @@ import DetailLokasi from "./_home/lokasi/DetailLokasi";
 import ArtikelPage from "./_home/artikel/page";
 import BukuTamuPage from "./_home/buku-tamu/page";
 import KontakPage from "./_home/kontak/page";
+import TimPage from "./_home/tim/page";
 
 export default async function HalamanHome({
   searchParams,
@@ -29,6 +31,15 @@ export default async function HalamanHome({
     __artikel?: string;
     __buku_tamu?: string;
     __kontak?: string;
+    __tim?: string;
+    tahap?: string;
+    lokasi_id?: string;
+    lokasi?: string;
+    materi_id?: string;
+    materi?: string;
+    tanggal?: string;
+    jadwal_id?: string;
+    jam?: string;
   }>;
 }) {
   const {
@@ -38,21 +49,25 @@ export default async function HalamanHome({
     __artikel,
     __buku_tamu,
     __kontak,
+    __tim,
+    tahap,
+    lokasi_id,
+    lokasi,
+    materi_id,
+    materi,
+    tanggal,
+    jadwal_id,
+    jam,
   } = await searchParams;
 
   if (__informasi === "index") {
-    return (
-      <div className="public-landing min-h-screen bg-[#fffaf0] text-slate-700">
-        <Navbar />
-        <main className="pt-20">
-          <DaftarInformasiPage />
-        </main>
-        <Footer />
-      </div>
-    );
+    redirect("/informasi/profil-blc");
   }
   if (__informasi === "pilih-tempat") return <PilihTempatPage />;
   if (__informasi === "daftar") {
+    if (tahap !== "form" && !(lokasi_id && lokasi && materi_id && materi && tanggal && jadwal_id && jam)) {
+      return <PilihTempatPage />;
+    }
     return (
       <Suspense fallback={<p>Memeriksa pilihan jadwal...</p>}>
         <DaftarPage />
@@ -78,6 +93,17 @@ export default async function HalamanHome({
     );
   }
   if (__kontak === "index") return <KontakPage />;
+  if (__tim === "index") {
+    return (
+      <div className="public-landing min-h-screen bg-white text-slate-700">
+        <Navbar />
+        <main className="pt-20">
+          <TimPage />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="public-landing bg-mesh-blc relative min-h-screen overflow-hidden text-slate-700">
@@ -88,7 +114,7 @@ export default async function HalamanHome({
       />
 
       <Navbar />
-      <main className="relative z-10">
+      <main id="landing-content" className="relative z-10">
         <Beranda />
         <MarqueeBLC />
         <ProfilBLC />
@@ -96,6 +122,7 @@ export default async function HalamanHome({
         <BerandaLokasi />
         <Tim />
         <Testimoni />
+        <ScrollReveal containerId="landing-content" />
       </main>
       <Footer />
     </div>

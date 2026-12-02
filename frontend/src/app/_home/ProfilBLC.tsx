@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Laptop, MapPin, Sparkles, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import {
   ambilProfilBlc,
   profilBlcAwal,
@@ -12,14 +12,21 @@ import {
 
 const ilustrasiDefault = "/images/profil-blc-ilustrasi.svg";
 
-const manfaat = [
-  { ikon: Laptop, judul: "Pembelajaran Digital", teks: "Kelas komputer dan teknologi yang mudah diikuti." },
-  { ikon: Users, judul: "Terbuka untuk Semua", teks: "Kesempatan belajar bagi seluruh masyarakat Surabaya." },
-  { ikon: MapPin, judul: "Dekat dengan Warga", teks: "Layanan BLC tersebar di berbagai lokasi kota." },
-];
+type TabProfil = {
+  id: string;
+  label: string;
+  eyebrow: string;
+  judul: string;
+  deskripsi: string;
+  gambar: string;
+  alt: string;
+  tautan: string;
+  teksTombol: string;
+};
 
 export default function ProfilBLC() {
   const [profil, setProfil] = useState<ProfilBlc>(profilBlcAwal);
+  const [tabAktif, setTabAktif] = useState("profil");
 
   useEffect(() => {
     let aktif = true;
@@ -42,84 +49,193 @@ export default function ProfilBLC() {
     };
   }, []);
 
-  const gambar = profil.gambar.trim() || ilustrasiDefault;
+  const gambarUtama = profil.gambar.trim() || ilustrasiDefault;
+
+  const daftarTab: TabProfil[] = [
+    {
+      id: "profil",
+      label: "Profil BLC",
+      eyebrow: "Mengenal Kami",
+      judul: profil.judul || "Profil BLC Surabaya",
+      deskripsi:
+        profil.deskripsi ||
+        "Broadband Learning Center Surabaya adalah pusat pembelajaran digital yang membuka akses pengetahuan, keterampilan, dan teknologi bagi seluruh masyarakat Surabaya.",
+      gambar: gambarUtama,
+      alt: "Ilustrasi kegiatan belajar di BLC Surabaya",
+      tautan: "/informasi/profil-blc",
+      teksTombol: "Lihat Profil Lengkap",
+    },
+    {
+      id: "pembelajaran",
+      label: "Pembelajaran Digital",
+      eyebrow: "Program Pelatihan",
+      judul: "Kelas Komputer Mudah Diikuti",
+      deskripsi:
+        "Materi belajar disusun untuk tingkat dasar, menengah, hingga lanjut: mulai dari Aplikasi Perkantoran, Internet For Education, Internet For Business, Desain Grafis & Video Edit, hingga Fun Programming.",
+      gambar: "/images/slide-2.png",
+      alt: "Pembelajaran digital di BLC Surabaya",
+      tautan: "/informasi/belajar",
+      teksTombol: "Lihat Materi Belajar",
+    },
+    {
+      id: "terbuka",
+      label: "Terbuka untuk Semua",
+      eyebrow: "Gratis Untuk Warga",
+      judul: "Kesempatan Belajar Bagi Masyarakat",
+      deskripsi:
+        profil.visi ||
+        "Meningkatkan kemampuan masyarakat dalam pemanfaatan Teknologi Informasi tanpa dipungut biaya bagi pelajar, pekerja, maupun masyarakat umum.",
+      gambar: gambarUtama,
+      alt: "Pelatihan terbuka untuk warga Surabaya",
+      tautan: "/informasi/daftar",
+      teksTombol: "Pilih Jadwal Belajar",
+    },
+    {
+      id: "lokasi",
+      label: "Dekat dengan Warga",
+      eyebrow: "Jangkauan Kota",
+      judul: "Tersebar di Berbagai Wilayah",
+      deskripsi:
+        "Layanan Broadband Learning Center hadir di Surabaya Pusat, Utara, Timur, Selatan, dan Barat agar warga mudah menjangkau ruang belajar digital terdekat.",
+      gambar: "https://blc.surabaya.go.id/asset/new2/images/wilayahsby.png",
+      alt: "Peta jangkauan lokasi BLC Surabaya",
+      tautan: "/lokasi",
+      teksTombol: "Lihat Lokasi BLC",
+    },
+  ];
+
+  const konten =
+    daftarTab.find((tab) => tab.id === tabAktif) ?? daftarTab[0];
 
   return (
-    <section id="profil-blc" className="relative scroll-mt-24 overflow-hidden bg-white px-4 py-20 sm:px-6">
-      <div aria-hidden="true" className="absolute -left-24 top-20 h-72 w-72 rounded-full bg-orange-100/60 blur-3xl" />
-      <div aria-hidden="true" className="absolute -right-24 bottom-10 h-80 w-80 rounded-full bg-amber-100/70 blur-3xl" />
-      <div
+    <section
+      id="profil-blc"
+      className="relative scroll-mt-24 overflow-hidden bg-gradient-to-br from-orange-200 via-orange-1000 to-amber-500 text-white"
+    >
+      {/* LENGKUNGAN LEMBUT ATAS */}
+      <svg
+        viewBox="0 0 1440 72"
+        preserveAspectRatio="none"
         aria-hidden="true"
-        className="absolute right-10 top-10 h-40 w-40 opacity-30 [background-image:radial-gradient(#f59e0b_1.5px,transparent_1.5px)] [background-size:16px_16px]"
-      />
+        className="pointer-events-none block h-10 w-full sm:h-16"
+      >
+        <path d="M0,0 Q720,72 1440,0 L1440,0 L0,0 Z" fill="#fffaf0" />
+      </svg>
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
-        <div className="relative order-2 lg:order-1">
-          <div className="absolute -inset-5 rounded-[2.8rem] bg-gradient-to-br from-orange-200/60 via-amber-100/50 to-teal-100/40 blur-2xl" />
-          <div className="relative overflow-hidden rounded-[2rem] border border-white bg-gradient-to-br from-orange-50 via-white to-amber-50 p-3 shadow-2xl shadow-orange-900/10">
-            <div className="overflow-hidden rounded-[1.45rem] bg-white">
-              <Image
-                src={gambar}
-                alt="Ilustrasi kegiatan belajar di BLC Surabaya"
-                width={800}
-                height={600}
-                unoptimized
-                sizes="(max-width: 1024px) 92vw, 520px"
-                className="h-auto w-full"
-              />
+      <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
+        {/* TAB PILIHAN DI TENGAH ATAS */}
+        <div
+          data-landing-reveal
+          role="tablist"
+          aria-label="Penjelasan Profil BLC"
+          onKeyDown={(event) => {
+            const current = daftarTab.findIndex((tab) => tab.id === konten.id);
+            const total = daftarTab.length;
+            let next: number;
+            switch (event.key) {
+              case "ArrowLeft": next = (current - 1 + total) % total; break;
+              case "ArrowRight": next = (current + 1) % total; break;
+              case "Home": next = 0; break;
+              case "End": next = total - 1; break;
+              default: return;
+            }
+
+            event.preventDefault();
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next].focus();
+            setTabAktif(daftarTab[next].id);
+          }}
+          className="mb-12 flex flex-wrap items-center justify-center gap-2 sm:gap-5"
+        >
+          {daftarTab.map((tab) => {
+            const aktif = tab.id === konten.id;
+            return (
+              <button
+                key={tab.id}
+                id={`profil-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={aktif}
+                aria-controls="profil-tabpanel"
+                tabIndex={aktif ? 0 : -1}
+                onClick={() => setTabAktif(tab.id)}
+                data-landing-action
+                className={`rounded-full px-4 py-1.5 text-xs transition sm:text-sm ${
+                  aktif
+                    ? "bg-white font-bold text-orange-600 shadow-md"
+                    : "font-medium text-orange-100 hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* KONTEN TENGAH: GAMBAR KOTAK KIRI + TEKS & TOMBOL KANAN */}
+        <div
+          id="profil-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`profil-tab-${konten.id}`}
+          className="mx-auto grid max-w-4xl items-center gap-8 md:grid-cols-[290px_1fr] md:gap-12"
+        >
+          {/* Gambar kotak */}
+          <div className="mx-auto w-full max-w-[290px]">
+            <div className="relative aspect-square overflow-hidden rounded-2xl bg-white p-2 shadow-2xl shadow-orange-950/25">
+              <div className="relative h-full w-full overflow-hidden rounded-xl bg-amber-50/50">
+                <Image
+                  src={konten.gambar}
+                  alt={konten.alt}
+                  fill
+                  unoptimized
+                  sizes="(max-width: 768px) 290px, 290px"
+                  className={
+                    konten.gambar.endsWith(".svg") ||
+                    konten.gambar.includes("wilayahsby")
+                      ? "object-contain p-4"
+                      : "object-cover"
+                  }
+                />
+              </div>
             </div>
           </div>
 
-          <div className="absolute -left-3 top-8 hidden items-center gap-3 rounded-2xl border border-white bg-white/95 px-4 py-3 shadow-xl backdrop-blur sm:flex">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500 text-sm font-black text-white">blc</span>
-            <span>
-              <span className="block text-xs font-extrabold text-slate-800">BLC Surabaya</span>
-              <span className="block text-[10px] text-slate-400">Digital Learning Center</span>
-            </span>
+          {/* Teks & Tombol */}
+          <div data-landing-reveal="late" className="text-center md:text-left">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-100">
+              {konten.eyebrow}
+            </p>
+
+            <h2 className="mt-1.5 text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
+              {konten.judul}
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-lg text-xs leading-6 text-orange-50/95 sm:text-sm sm:leading-7 md:mx-0">
+              {konten.deskripsi}
+            </p>
+
+            <div className="mt-7">
+              <Link
+                href={konten.tautan}
+                data-landing-action
+                className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-extrabold text-orange-600 shadow-lg shadow-orange-950/20 transition hover:bg-amber-50"
+              >
+                {konten.teksTombol}
+                <ArrowRight size={15} />
+              </Link>
+            </div>
           </div>
-
-          <div className="absolute -bottom-5 right-4 flex items-center gap-2 rounded-2xl border border-white bg-white/95 px-4 py-3 text-xs font-bold text-teal-700 shadow-xl backdrop-blur">
-            <Sparkles size={16} className="text-orange-500" />
-            Belajar, berkarya, berinovasi
-          </div>
-        </div>
-
-        <div className="order-1 lg:order-2">
-          <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-orange-600">
-            <span className="h-2 w-2 rounded-full bg-orange-500" />
-            Profil BLC
-          </span>
-          <h2 className="mt-5 text-3xl font-black leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
-            {profil.judul || "Profil BLC Surabaya"}
-          </h2>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base sm:leading-8">
-            {profil.deskripsi ||
-              "Broadband Learning Center Surabaya adalah pusat pembelajaran digital yang membuka akses pengetahuan, keterampilan, dan teknologi bagi seluruh masyarakat Surabaya."}
-          </p>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
-            {manfaat.map((item) => {
-              const Ikon = item.ikon;
-              return (
-                <div key={item.judul} className="rounded-2xl border border-orange-100 bg-orange-50/60 p-4">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-orange-500 shadow-sm">
-                    <Ikon size={20} />
-                  </span>
-                  <h3 className="mt-3 text-sm font-extrabold text-slate-800">{item.judul}</h3>
-                  <p className="mt-1.5 text-xs leading-5 text-slate-500">{item.teks}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <Link
-            href="/informasi/profil-blc"
-            className="mt-8 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-xl"
-          >
-            Lihat Profil Lengkap <ArrowRight size={17} />
-          </Link>
         </div>
       </div>
+
+      {/* LENGKUNGAN LEMBUT BAWAH */}
+      <svg
+        viewBox="0 0 1440 72"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none block h-10 w-full sm:h-16"
+      >
+        <path d="M0,0 Q720,72 1440,0 L1440,72 L0,72 Z" fill="#ffffff" />
+      </svg>
     </section>
   );
 }

@@ -46,7 +46,10 @@ export default function ResetPasswordModal({
   const [tersalin, setTersalin] = useState<boolean>(false);
 
   const isInstruktur = 'timBlcId' in user && user.timBlcId !== undefined;
-    const userId = isInstruktur ? (user.timBlcId ?? 0) : (user.id ?? 0);
+  // Baris Tim BLC yang belum punya akun diberi id = tim_blc.id + 100000 oleh backend.
+  // Hanya baris seperti itu yang perlu dibuatkan akun (POST); sisanya cukup reset (PUT).
+  const butuhBuatAkun = isInstruktur && user.id >= 100000;
+    const userId = butuhBuatAkun ? (user.timBlcId ?? 0) : (user.id ?? 0);
   const namaRole = isInstruktur ? "Instruktur" : (daftarRole.find((r) => r.kode === user.role)?.label ?? user.role);
 
   const skor = [
@@ -83,7 +86,7 @@ export default function ResetPasswordModal({
       setGalat("");
       setProses(true);
       try {
-        if (isInstruktur) {
+        if (butuhBuatAkun) {
           await setPasswordInstruktur(userId, baru, wajibGanti);
         } else {
           await resetPasswordUser(userId, baru, wajibGanti);

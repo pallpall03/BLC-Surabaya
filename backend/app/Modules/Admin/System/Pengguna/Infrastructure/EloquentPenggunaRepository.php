@@ -72,14 +72,27 @@ final class EloquentPenggunaRepository implements PenggunaRepository
         $model = PenggunaModel::create($data);
 
         // Auto-create TimBlc minimal jika role = instruktur
-        if ($isInstruktur && isset($data['email']) && !empty($data['email'])) {
-            $this->timBlcRepository->create([
-                'nama_lengkap' => $data['name'] ?? $data['nama_lengkap'] ?? '',
-                'email' => $data['email'],
-                'role' => 'instruktur',
-                'username' => $data['username'] ?? null,
-                'is_delete' => false,
-            ]);
+        if ($isInstruktur && !empty($data['email'])) {
+            // Tautkan ke Tim BLC yang sudah ada (berdasarkan email) agar tidak terjadi duplikat
+            $existing = TimBlcModel::whereNull('user_id')
+                ->where('email', $data['email'])
+                ->first();
+
+            if ($existing) {
+                $existing->update([
+                    'user_id' => $model->id,
+                    'is_delete' => false,
+                    'username' => $existing->username ?: ($data['username'] ?? null),
+                ]);
+            } elseif (!TimBlcModel::where('user_id', $model->id)->exists()) {
+                $this->timBlcRepository->create([
+                    'nama_lengkap' => $data['name'] ?? $data['nama_lengkap'] ?? '',
+                    'email' => $data['email'],
+                    'role' => 'instruktur',
+                    'username' => $data['username'] ?? null,
+                    'is_delete' => false,
+                ]);
+            }
         }
 
         return $this->toDomain($model->fresh()->load('role'));
@@ -91,6 +104,7 @@ final class EloquentPenggunaRepository implements PenggunaRepository
         
         // Ambil role lama sebelum update
         $oldRoleSlug = $model->role?->slug;
+        $oldEmail = $model->email;
 
         if (isset($data['password']) && $data['password']) {
             $data['password'] = Hash::make($data['password']);
@@ -114,7 +128,15 @@ final class EloquentPenggunaRepository implements PenggunaRepository
         $newRoleSlug = $model->fresh()->role?->slug;
 
         // Sinkronisasi dua arah: Users -> TimBLC
-        $timBlc = TimBlcModel::where('user_id', (string) $id)->first();
+        $timBlc = TimBlcModel::where('user_id', $id)->first()
+            ?? TimBlcModel::whereNull('user_id')
+                ->whereIn('email', array_values(array_filter([$oldEmail, $model->email])))
+                ->first();
+
+        // Tim BLC dibuat lebih dulu (belum tertaut): tautkan sekarang agar sinkronisasi jalan
+        if ($timBlc && $timBlc->user_id === null && $newRoleSlug === 'instruktur') {
+            $timBlc->update(['user_id' => $id]);
+        }
         
         // Kasus 1: Role berubah DARI instruktur KE role lain -> unlink & soft delete
         if ($oldRoleSlug === 'instruktur' && $newRoleSlug !== 'instruktur') {

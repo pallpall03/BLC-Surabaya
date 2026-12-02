@@ -22,7 +22,7 @@ export default function SidebarInformasi({
         if (!aktif) return;
         setDaftarInfo(
           dataInformasi
-            .filter((item) => item.aktif && item.slug !== "pilih-tempat")
+            .filter((item) => item.aktif && !["pilih-tempat", "pendaftaran"].includes(item.slug))
             .sort((a, b) => a.urutan - b.urutan)
         );
       });
@@ -56,7 +56,8 @@ export default function SidebarInformasi({
               entry.slug === "profil-blc") ||
             (slugAktif === "pembelajaran" && entry.slug === "belajar");
           const label =
-            entry.slug === "profil-blc" ? "Tentang BLC" : entry.judul;
+            entry.slug === "profil-blc" ? "Tentang BLC" :
+              entry.slug === "daftar" ? "Pendaftaran" : entry.judul;
 
           return (
             <Link

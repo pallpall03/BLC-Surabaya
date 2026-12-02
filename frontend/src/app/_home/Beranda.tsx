@@ -4,10 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
+  Briefcase,
+  GraduationCap,
+  LogIn,
+  MapPin,
+  TrendingUp,
+  Users,
 } from "lucide-react";
 
 import {
@@ -25,7 +29,8 @@ const slideBawaan: FotoSlider[] = [
   {
     id: -1,
     judul: "Apa itu Broadband Learning Center?",
-    deskripsi: "Belajar dan mengembangkan keterampilan digital bersama BLC Surabaya.",
+    deskripsi:
+      "Belajar komputer dan keterampilan digital gratis bersama Pemerintah Kota Surabaya. Cari tahu programnya dan temukan lokasi BLC terdekatmu.",
     gambar: "/images/slide-2.png",
     urutan: 1,
     aktif: true,
@@ -33,28 +38,59 @@ const slideBawaan: FotoSlider[] = [
   {
     id: -2,
     judul: "Pelatihan Komputer Gratis",
-    deskripsi: "Temukan pelatihan digital yang terbuka untuk seluruh warga Surabaya.",
+    deskripsi:
+      "Temukan pelatihan digital yang terbuka untuk seluruh warga Surabaya di berbagai wilayah.",
     gambar: "/images/profil-blc-ilustrasi.svg",
     urutan: 2,
     aktif: true,
   },
 ];
 
-export default function Beranda() {
-  // ==================================================
-  // STATE DATA BERANDA
-  // ==================================================
+function infoStatistik(label: string) {
+  const lower = label.toLowerCase();
+  if (lower.includes("pelajar")) {
+    return {
+      ikon: GraduationCap,
+      ringkas:
+        "Pelajar dan mahasiswa yang aktif mengikuti pelatihan komputer & literasi digital.",
+      tautan: "/informasi/belajar",
+      tombol: "Lihat Materi",
+    };
+  }
+  if (lower.includes("non")) {
+    return {
+      ikon: Users,
+      ringkas:
+        "Masyarakat umum dari berbagai usia yang belajar teknologi informasi secara gratis.",
+      tautan: "/lokasi",
+      tombol: "Lihat Lokasi",
+    };
+  }
+  if (lower.includes("pekerja")) {
+    return {
+      ikon: Briefcase,
+      ringkas:
+        "Pekerja dan pelaku usaha yang mengasah keterampilan perkantoran & bisnis digital.",
+      tautan: "/informasi/profil-blc",
+      tombol: "Cari Tahu",
+    };
+  }
+  return {
+    ikon: TrendingUp,
+    ringkas: "Peserta aktif program pelatihan digital BLC Kota Surabaya.",
+    tautan: "/informasi/profil-blc",
+    tombol: "Selengkapnya",
+  };
+}
 
+export default function Beranda() {
   const [d, setD] = useState<DataBeranda>(berandaAwal);
   const [slides, setSlides] = useState<FotoSlider[]>(slideBawaan);
   const [indeks, setIndeks] = useState(0);
   const [jeda, setJeda] = useState(false);
+  const [ikonDiputar, setIkonDiputar] = useState<Set<number>>(() => new Set());
 
   const slideAktif = slides[indeks] ?? null;
-
-  // ==================================================
-  // MENGAMBIL DATA KONTEN BERANDA
-  // ==================================================
 
   useEffect(() => {
     let aktif = true;
@@ -82,10 +118,6 @@ export default function Beranda() {
       window.removeEventListener("konten-berubah", muat);
     };
   }, []);
-
-  // ==================================================
-  // MENGAMBIL DATA FOTO SLIDER DARI ADMIN
-  // ==================================================
 
   useEffect(() => {
     let aktif = true;
@@ -130,10 +162,6 @@ export default function Beranda() {
     };
   }, []);
 
-  // ==================================================
-  // SLIDER OTOMATIS SETIAP 6 DETIK
-  // ==================================================
-
   useEffect(() => {
     if (slides.length < 2 || jeda) return;
 
@@ -142,46 +170,32 @@ export default function Beranda() {
     }
 
     const timer = window.setInterval(() => {
-      setIndeks((sebelumnya) => {
-        return (sebelumnya + 1) % slides.length;
-      });
+      setIndeks((sebelumnya) => (sebelumnya + 1) % slides.length);
     }, 6000);
 
     return () => window.clearInterval(timer);
   }, [slides.length, jeda]);
 
-  // ==================================================
-  // NAVIGASI SLIDER
-  // ==================================================
-
   function slideSebelumnya() {
     if (slides.length === 0) return;
-
-    setIndeks(
-      (sebelumnya) =>
-        (sebelumnya - 1 + slides.length) % slides.length
-    );
+    setIndeks((sebelumnya) => (sebelumnya - 1 + slides.length) % slides.length);
   }
 
   function slideBerikutnya() {
     if (slides.length === 0) return;
-
-    setIndeks(
-      (sebelumnya) =>
-        (sebelumnya + 1) % slides.length
-    );
+    setIndeks((sebelumnya) => (sebelumnya + 1) % slides.length);
   }
 
-  // ==================================================
-  // TAMPILAN UTAMA BERANDA
-  // ==================================================
+  const subjudul =
+    slideAktif?.deskripsi?.trim() ||
+    d.deskripsi?.trim() ||
+    "Akses pelatihan komputer dan keterampilan digital gratis untuk seluruh warga Surabaya. Cari tahu program belajarnya dan temukan lokasi BLC terdekatmu.";
 
   return (
     <>
       {/* ==============================================
-          HERO / SLIDER BERANDA
+          HERO / SLIDER BERANDA DENGAN LENGKUNGAN BAWAH
       ============================================== */}
-
       <section
         id="beranda"
         role="region"
@@ -191,11 +205,10 @@ export default function Beranda() {
         onMouseLeave={() => setJeda(false)}
         onFocusCapture={() => setJeda(true)}
         onBlurCapture={() => setJeda(false)}
-        className="relative isolate min-h-[600px] overflow-hidden bg-slate-900 pt-20"
+        className="relative isolate flex min-h-[620px] items-center justify-center overflow-hidden bg-slate-900 pb-40 pt-28 sm:min-h-[660px] sm:pb-44 sm:pt-32"
       >
         {/* FOTO SLIDER */}
-
-        {slides.map((slide, index) => (
+        {slides.filter(slide => slide.gambar && slide.gambar.trim()).map((slide, index) => (
           <Image
             key={slide.id}
             src={slide.gambar}
@@ -206,180 +219,182 @@ export default function Beranda() {
             sizes="100vw"
             aria-hidden={index !== indeks}
             className={`object-cover transition-opacity duration-1000 ${
-              index === indeks
-                ? "opacity-100"
-                : "opacity-0"
+              index === indeks ? "opacity-100" : "opacity-0"
             }`}
           />
         ))}
 
         {/* BACKGROUND JIKA BELUM ADA FOTO */}
-
         {slides.length === 0 && (
-          <div className="absolute inset-0 bg-gradient-to-br from-amber-100 via-orange-50 to-orange-200" />
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800" />
         )}
 
-        {/* OVERLAY GELAP AGAR FOTO TETAP JELAS DAN TULISAN TERBACA */}
-
-        {slides.length > 0 && (
-          <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-black/10" />
-        )}
-
-        {/* DEKORASI */}
-
+        {/* OVERLAY GELAP MERATA */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-8 top-36 h-32 w-32 bg-[radial-gradient(#fbbf24_1.5px,transparent_1.5px)] bg-[size:16px_16px] opacity-40"
+          className="pointer-events-none absolute inset-0 bg-slate-900/60"
         />
 
-        {/* KONTEN JUDUL SLIDER */}
+        <a
+          href="/login"
+          className="absolute right-4 top-20 z-30 inline-flex items-center gap-2 rounded-full border border-orange-300/50 bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-1 text-xs font-bold text-white shadow-lg hover:from-orange-600 hover:to-amber-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:top-24 lg:top-7 lg:px-5 lg:py-3 lg:text-sm"
+        >
+          <LogIn size={18} aria-hidden="true" />
+          Login
+        </a>
 
-        <div className="relative mx-auto flex min-h-[600px] max-w-6xl items-center px-4 pb-24 sm:px-6">
-          <div
-            key={slideAktif?.id ?? "konten-beranda"}
-            className="max-w-2xl animate-[fadeIn_0.7s_ease-in-out]"
-          >
-            <span
-              className={`mb-5 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-widest shadow-sm ${
-                slides.length > 0
-                  ? "border-white/30 bg-white/15 text-white backdrop-blur"
-                  : "border-amber-300 bg-amber-100 text-amber-800"
-              }`}
-            >
-              <Sparkles size={14} className="text-amber-400" />
-              {d.lencana || "Pelatihan Digital Gratis Surabaya"}
-            </span>
-
-            {/* JUDUL MENGIKUTI SLIDE AKTIF */}
-
-            <h1
-              className={`text-4xl font-black leading-tight tracking-tight sm:text-5xl md:text-6xl ${
-                slides.length > 0
-                  ? "text-white"
-                  : "text-slate-900"
-              }`}
-            >
-              {slideAktif?.judul || d.judul}
-
-              {!slideAktif?.judul && d.sorot && (
-                <span className="mt-2 block bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
-                  {d.sorot}
-                </span>
-              )}
-            </h1>
-
-            {/* DESKRIPSI MENGIKUTI SLIDE AKTIF */}
-
-            {(slideAktif?.deskripsi || d.deskripsi) && (
-              <p
-                className={`mt-6 max-w-xl text-base leading-relaxed sm:text-lg ${
-                  slides.length > 0
-                    ? "text-white/90"
-                    : "text-slate-600"
-                }`}
-              >
-                {slideAktif?.deskripsi || d.deskripsi}
-              </p>
-            )}
-
-            {/* TOMBOL BERANDA */}
-
-            <div className="mt-8 flex flex-wrap gap-3">
-              {d.tombolUtama && (
-                <Link
-                  href="/informasi"
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-400 px-7 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:scale-105 hover:shadow-xl"
-                >
-                  {d.tombolUtama}
-                  <ArrowRight size={16} />
-                </Link>
-              )}
-
-              <a
-                href="#lokasi"
-                className={`rounded-full border px-6 py-3.5 text-sm font-bold transition ${
-                  slides.length > 0
-                    ? "border-white/60 bg-white/15 text-white backdrop-blur hover:bg-white/30"
-                    : "border-amber-300 bg-white text-amber-900 hover:bg-amber-50"
-                }`}
-              >
-                {d.tombolKedua || "Lihat Lokasi BLC"}
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* TOMBOL NAVIGASI SLIDER */}
-
+        {/* TOMBOL PANAH KIRI */}
         {slides.length > 1 && (
-          <div className="absolute inset-x-0 bottom-8 z-20 flex items-center justify-between px-5 sm:px-10">
-            <button
-              type="button"
-              onClick={slideSebelumnya}
-              aria-label="Slide sebelumnya"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/30 text-white backdrop-blur transition hover:bg-orange-500"
+          <button
+            type="button"
+            onClick={slideSebelumnya}
+            aria-label="Slide sebelumnya"
+            className="absolute left-4 top-[42%] z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/25 text-white backdrop-blur-sm transition hover:bg-orange-500 sm:left-8"
+          >
+            <ArrowLeft size={20} />
+          </button>
+        )}
+
+        {/* KONTEN TENGAH: JUDUL, DESKRIPSI, TOMBOL, & TITIK SLIDE */}
+        <div className="relative z-10 mx-auto max-w-4xl px-14 text-center sm:px-20">
+          <p className="text-2xl font-black tracking-tight text-orange-400 drop-shadow-sm sm:text-4xl">
+            {d.judul || "Tahukah Anda Tentang"}
+          </p>
+
+          <h1 className="mt-2 text-3xl font-black uppercase leading-tight tracking-tight text-white drop-shadow-[0_3px_12px_rgba(0,0,0,0.45)] sm:text-5xl md:text-6xl">
+            {d.sorot || "Broadband Learning Center"}
+          </h1>
+
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-white/90 sm:text-base">
+            {subjudul}
+          </p>
+
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/informasi/profil-blc"
+              className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-7 py-3 text-xs font-extrabold uppercase tracking-wider text-white shadow-lg transition hover:scale-105 hover:bg-orange-600 sm:text-sm"
             >
-              <ChevronLeft size={23} />
-            </button>
+              {d.tombolUtama || "CARI TAHU"}
+              <ArrowRight size={16} />
+            </Link>
 
-            {/* INDIKATOR SLIDE */}
+            <a
+              href="#lokasi"
+              className="inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/15 px-6 py-3 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/25 sm:text-sm"
+            >
+              <MapPin size={15} />
+              {d.tombolKedua || "Lihat Lokasi BLC"}
+            </a>
+          </div>
 
-            <div className="flex items-center gap-2 rounded-full bg-black/30 px-4 py-3 backdrop-blur">
-              {slides.map((slide, index) => (
+          {slides.length > 1 && (
+            <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-black/30 px-4 py-2 backdrop-blur-sm">
+              {slides.filter(slide => slide.gambar && slide.gambar.trim()).map((slide, index) => (
                 <button
                   key={slide.id}
                   type="button"
                   onClick={() => setIndeks(index)}
                   aria-label={`Tampilkan slide ${index + 1}`}
-                  aria-current={
-                    index === indeks ? "true" : undefined
-                  }
-                  className={`h-2.5 rounded-full transition-all ${
+                  aria-current={index === indeks ? "true" : undefined}
+                  className={`h-2 rounded-full transition-all ${
                     index === indeks
-                      ? "w-8 bg-amber-400"
-                      : "w-2.5 bg-white/60 hover:bg-white"
+                      ? "w-6 bg-orange-500"
+                      : "w-2 bg-white/60 hover:bg-white"
                   }`}
                 />
               ))}
             </div>
+          )}
+        </div>
 
-            <button
-              type="button"
-              onClick={slideBerikutnya}
-              aria-label="Slide berikutnya"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/30 text-white backdrop-blur transition hover:bg-orange-500"
-            >
-              <ChevronRight size={23} />
-            </button>
-          </div>
+        {/* TOMBOL PANAH KANAN */}
+        {slides.length > 1 && (
+          <button
+            type="button"
+            onClick={slideBerikutnya}
+            aria-label="Slide berikutnya"
+            className="absolute right-4 top-[42%] z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/25 text-white backdrop-blur-sm transition hover:bg-orange-500 sm:right-8"
+          >
+            <ArrowRight size={20} />
+          </button>
         )}
+
+        {/* LENGKUNGAN PUTIH CEMBUNG DI BAGIAN BAWAH HERO */}
+        <svg
+          viewBox="0 0 1440 96"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 w-full sm:h-24"
+        >
+          <path d="M0,96 Q720,0 1440,96 L1440,96 L0,96 Z" fill="#ffffff" />
+        </svg>
       </section>
 
       {/* ==============================================
-          STATISTIK BLC
-          DILETAKKAN DI LUAR SLIDER
+          3 KOTAK STATISTIK MENGAMBANG DI ATAS LENGKUNGAN
       ============================================== */}
-
       {d.statistik.length > 0 && (
         <section
           aria-label="Statistik peserta BLC"
-          className="relative z-10 mt-8 px-4 pb-10 sm:px-6"
+          className="relative z-20 bg-white px-4 pb-16 pt-2 sm:px-6"
         >
-          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-5 sm:grid-cols-3">
-            {d.statistik.map((s, i) => (
-              <div
-                key={i}
-                className="rounded-3xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 p-6 text-center shadow-md"
-              >
-                <p className="bg-gradient-to-r from-orange-600 to-amber-500 bg-clip-text text-3xl font-black text-transparent sm:text-4xl">
-                  {s.angka}
-                </p>
+          <div className="mx-auto -mt-20 grid max-w-5xl grid-cols-1 items-start gap-12 sm:-mt-24 md:grid-cols-3 md:gap-7">
+            {d.statistik.map((s, i) => {
+              const info = infoStatistik(s.label);
+              const Ikon = info.ikon;
+              const kartuTengah = i === 1 && d.statistik.length === 3;
 
-                <p className="mt-2 text-xs font-bold uppercase tracking-wider text-amber-900/75 sm:text-sm">
-                  {s.label}
-                </p>
-              </div>
-            ))}
+              return (
+                <article
+                  key={i}
+                  className={`relative rounded-xl border border-slate-100 bg-white px-6 pb-9 pt-12 text-center shadow-[0_18px_40px_-15px_rgba(15,23,42,0.14)] transition hover:-translate-y-1 ${
+                    kartuTengah ? "md:-translate-y-5" : ""
+                  }`}
+                >
+                  {/* Ikon lingkaran di tengah atas kartu */}
+                  <span className="absolute -top-8 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-lg ring-4 ring-white">
+                    <button
+                      type="button"
+                      aria-label={`Putar ikon ${s.label}`}
+                      aria-pressed={ikonDiputar.has(i)}
+                      onClick={() =>
+                        setIkonDiputar((sebelumnya) => {
+                          const berikutnya = new Set(sebelumnya);
+                          if (berikutnya.has(i)) berikutnya.delete(i);
+                          else berikutnya.add(i);
+                          return berikutnya;
+                        })
+                      }
+                      className={`stat-icon flex h-full w-full items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 ${
+                        ikonDiputar.has(i) ? "is-rotated" : ""
+                      }`}
+                    >
+                      <Ikon size={26} />
+                    </button>
+                  </span>
+
+                  <p className="text-3xl font-black tracking-tight text-amber-600 sm:text-4xl">
+                    {s.angka}
+                  </p>
+
+                  <h2 className="mt-1.5 text-base font-bold text-slate-800 sm:text-lg">
+                    {s.label}
+                  </h2>
+
+                  <p className="mt-2.5 text-xs leading-5 text-slate-500">
+                    {info.ringkas}
+                  </p>
+
+                  {/* Tombol kecil menempel di bawah tengah kartu */}
+                  <Link
+                    href={info.tautan}
+                    className="absolute -bottom-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded bg-amber-500 px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-white shadow-md transition hover:bg-orange-600"
+                  >
+                    {info.tombol}
+                  </Link>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}

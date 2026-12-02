@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, Monitor, Navigation } from "lucide-react";
+import { CalendarDays, MapPin, Navigation, Search } from "lucide-react";
 import {
   ambilLokasi,
   type Lokasi as LokasiType,
@@ -36,115 +36,162 @@ export default function BerandaLokasi() {
 
   const daftarLokasi = Array.isArray(daftar) ? daftar : [];
 
+  const hitungWilayah = (kata: string) =>
+    daftarLokasi.filter((item) =>
+      (item.wilayah_surabaya || "").toLowerCase().includes(kata)
+    ).length;
+
+  const ringkasanWilayah = [
+    { label: "Pusat", jumlah: hitungWilayah("pusat") },
+    { label: "Utara", jumlah: hitungWilayah("utara") },
+    { label: "Timur", jumlah: hitungWilayah("timur") },
+    { label: "Selatan", jumlah: hitungWilayah("selatan") },
+    { label: "Barat", jumlah: hitungWilayah("barat") },
+  ];
+
   return (
-    <section id="lokasi" className="relative scroll-mt-20 overflow-hidden px-4 py-20 sm:px-6">
-      <div
+    <section
+      id="lokasi"
+      className="relative scroll-mt-20 overflow-hidden bg-[#f4f5f7] text-slate-700"
+    >
+      {/* POTONGAN DIAGONAL ATAS */}
+      <svg
+        viewBox="0 0 1440 70"
+        preserveAspectRatio="none"
         aria-hidden="true"
-        className="pointer-events-none absolute -left-20 top-16 h-64 w-64 rounded-full bg-yellow-300/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-10 left-8 h-36 w-36 bg-[radial-gradient(#f59e0b_1.5px,transparent_1.5px)] bg-[size:16px_16px] opacity-25"
-      />
+        className="pointer-events-none block h-10 w-full sm:h-14"
+      >
+        <polygon points="0,0 1440,0 0,70" fill="#ffffff" />
+      </svg>
 
-      <div className="relative mx-auto max-w-6xl">
-        <div className="mb-12 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-100/80 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-amber-800 backdrop-blur">
-            <Navigation size={13} className="text-orange-500" />
-            Lokasi BLC
-          </span>
-          <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">
-            Temukan BLC <span className="text-orange-500">Terdekatmu</span>
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-600 sm:text-base">
-            Pilih lokasi Broadband Learning Center di Surabaya untuk melihat foto ruangan, instruktur, dan jadwal sesi.
-          </p>
-          <span className="mx-auto mt-5 block h-1.5 w-16 rounded-full bg-gradient-to-r from-amber-400 to-orange-500" />
-        </div>
+      <div className="relative mx-auto grid max-w-5xl items-center gap-12 px-6 py-12 sm:py-16 md:grid-cols-[0.95fr_1.05fr]">
+        {/* KOLOM KIRI: MOCKUP SMARTPHONE MIRING DENGAN PETA SURABAYA DI DALAMNYA */}
+        <div data-landing-parallax className="flex justify-center">
+          <div className="relative w-full max-w-[290px] sm:max-w-[310px] md:-rotate-6">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-6 left-1/2 h-10 w-4/5 -translate-x-1/2 rounded-full bg-slate-900/15 blur-xl"
+            />
 
-        {loading ? (
-          <p className="text-center text-sm text-slate-400">Memuat data lokasi...</p>
-        ) : (
-          <>
-            {daftarLokasi.length === 0 ? (
-              <div className="glass-amber rounded-3xl p-10 text-center text-sm text-amber-900/70">
-                Belum ada lokasi yang tersedia.
+            <div className="relative overflow-hidden rounded-[2.4rem] border-[7px] border-white bg-gradient-to-b from-white to-slate-50 p-4 shadow-[0_28px_60px_-15px_rgba(15,23,42,0.22)] ring-1 ring-slate-200/80">
+              <div className="mx-auto mb-3 h-1.5 w-14 rounded-full bg-slate-200" />
+
+              {/* Header aplikasi peta di dalam ponsel */}
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-500 text-[9px] font-black text-white">
+                    blc
+                  </span>
+                  <span className="text-xs font-extrabold tracking-tight text-slate-800">
+                    PETA <span className="text-orange-500">BLC</span>
+                  </span>
+                </div>
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  {loading ? "..." : `${daftarLokasi.length} Titik`}
+                </span>
               </div>
-            ) : (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {daftarLokasi.map((l) => (
-                  <Link
-                    key={l.id}
-                    href={`/lokasi/detail/${l.id}`}
-                    className="glass-amber group relative flex flex-col justify-between overflow-hidden rounded-3xl p-5"
-                  >
-                    <div className="flex items-start gap-4">
-                      <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-300/50">
-                        <MapPin size={22} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        {l.wilayah_surabaya && (
-                          <span className="inline-block rounded-full bg-amber-200/75 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-900">
-                            {l.wilayah_surabaya}
-                          </span>
-                        )}
-                        <h3 className="mt-1 truncate text-base font-extrabold text-slate-900 group-hover:text-orange-600">
-                          {l.nama_blc}
-                        </h3>
-                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">
-                          {l.alamat || "Kota Surabaya"}
-                        </p>
-                      </div>
-                    </div>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-amber-200/60 pt-3 text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-amber-900/80">
-                        <Monitor size={14} className="text-orange-500" />
-                        {l.jumlah_slot_computer ?? 20} Komputer
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-extrabold text-orange-600">
-                        Detail &amp; Jadwal
-                        <ArrowRight
-                          size={14}
-                          className="group-hover:text-orange-600"
-                        />
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-
-            <div className="glass-amber-strong mt-10 overflow-hidden rounded-[2rem] p-6 sm:p-8">
-              <div className="grid items-center gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+              {/* Gambar Peta Surabaya Besar di Layar Ponsel */}
+              <Link
+                href="/lokasi"
+                className="mt-3 block overflow-hidden rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50/60 via-white to-orange-50/50 p-3 shadow-sm transition hover:border-orange-300"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="https://blc.surabaya.go.id/asset/new2/images/wilayahsby.png"
                   alt="Peta lokasi BLC Surabaya"
-                  className="mx-auto w-full max-w-xl drop-shadow-md"
+                  className="mx-auto h-48 w-full object-contain drop-shadow sm:h-52"
                 />
-                <div className="text-center lg:text-left">
-                  <span className="inline-block rounded-full bg-amber-200/80 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-900">
-                    Jangkauan Surabaya
-                  </span>
-                  <h3 className="mt-3 text-2xl font-black text-slate-900">
-                    Tersebar di Seluruh Wilayah Surabaya
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    Mulai dari Surabaya Pusat, Utara, Timur, Selatan, hingga Barat — temukan titik BLC yang paling dekat dengan aktivitasmu.
-                  </p>
+                <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-wider text-orange-600">
+                  Jangkauan Wilayah Surabaya
+                </p>
+              </Link>
+
+              {/* Ringkasan 5 Wilayah */}
+              <div className="mt-3 grid grid-cols-5 gap-1">
+                {ringkasanWilayah.map((w) => (
                   <Link
+                    key={w.label}
                     href="/lokasi"
-                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#f7931e] to-[#fbbf24] px-7 py-3 text-sm font-extrabold text-white shadow-lg shadow-amber-300/50"
+                    className="rounded-lg border border-slate-100 bg-white py-1.5 text-center shadow-sm transition hover:border-orange-300"
                   >
-                    LIHAT SEMUA LOKASI <ArrowRight size={16} />
+                    <span className="block text-[11px] font-black text-orange-600">
+                      {loading ? "-" : w.jumlah}
+                    </span>
+                    <span className="block text-[8px] font-semibold text-slate-500">
+                      {w.label}
+                    </span>
                   </Link>
-                </div>
+                ))}
+              </div>
+
+              {/* 2 Tombol bawah di layar ponsel */}
+              <div className="mt-3.5 grid grid-cols-2 gap-2">
+                <Link
+                  href="/lokasi"
+                  className="inline-flex items-center justify-center gap-1 rounded-full border border-amber-400 bg-white py-1.5 text-[10px] font-bold text-amber-600 transition hover:bg-amber-50"
+                >
+                  <Search size={11} />
+                  Cari BLC
+                </Link>
+                <Link
+                  href="/informasi/daftar"
+                  className="inline-flex items-center justify-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 py-1.5 text-[10px] font-bold text-white shadow-sm"
+                >
+                  <Navigation size={11} />
+                  Daftar Sesi
+                </Link>
               </div>
             </div>
-          </>
-        )}
+          </div>
+        </div>
+
+        {/* KOLOM KANAN: JUDUL, DESKRIPSI, & 2 TOMBOL PILL BERTUMPUK */}
+        <div data-landing-reveal="late" className="text-center md:text-left">
+          <p className="text-xl font-extrabold tracking-tight text-orange-500 sm:text-2xl">
+            Lokasi BLC
+          </p>
+          <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-4xl">
+            Temukan Terdekatmu
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-md text-xs leading-6 text-slate-500 sm:text-sm sm:leading-7 md:mx-0">
+            Broadband Learning Center hadir di Surabaya Pusat, Utara, Timur,
+            Selatan, hingga Barat. Jelajahi peta dan titik BLC terdekat untuk
+            melihat foto ruangan, instruktur, dan jadwal sesi gratis.
+          </p>
+
+          <div className="mt-7 flex flex-col items-center gap-3 md:items-start">
+            <Link
+              href="/lokasi"
+              data-landing-action
+              className="inline-flex min-w-[205px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:brightness-105"
+            >
+              <MapPin size={15} />
+              Lihat Semua Lokasi
+            </Link>
+
+            <Link
+              href="/informasi/daftar"
+              data-landing-action
+              className="inline-flex min-w-[205px] items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-600"
+            >
+              <CalendarDays size={15} />
+              Pilih Tempat &amp; Jadwal
+            </Link>
+          </div>
+        </div>
       </div>
+
+      {/* POTONGAN DIAGONAL BAWAH */}
+      <svg
+        viewBox="0 0 1440 70"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none block h-10 w-full sm:h-14"
+      >
+        <polygon points="1440,0 1440,70 0,70" fill="#ffffff" />
+      </svg>
     </section>
   );
 }

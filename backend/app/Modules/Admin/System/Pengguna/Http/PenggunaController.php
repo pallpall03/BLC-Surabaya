@@ -112,34 +112,48 @@ final class PenggunaController extends Controller
                 return response()->json(['message' => 'Tim BLC sudah memiliki akun login'], 422);
             }
 
+            // Pakai email dari form; fallback ke email Tim BLC. Simpan dulu ke Tim BLC
+            // supaya PenggunaRepository::create() menemukan baris yang sama (tidak membuat duplikat).
+            $email = $request->input('email') ?: $timBlc->email;
+            if (!$email) {
+                return response()->json(['message' => 'Email wajib diisi untuk membuat akun login'], 422);
+            }
+            if (\App\Models\User::where('email', $email)->exists()) {
+                return response()->json(['message' => 'Email sudah dipakai akun lain'], 422);
+            }
+            $timBlcModel = TimBlcModel::find($timBlc->id);
+            $timBlcModel->update(['email' => $email]);
+
             // Create user via PenggunaRepository
             $userData = [
-                'email' => $timBlc->email,
+                'email' => $email,
                 'password' => $request->input('password'),
                 'nama_lengkap' => $timBlc->namaLengkap,
-                'username' => $timBlc->username ?? strtok($timBlc->email, '@'),
+                'username' => $timBlc->username ?? strtok($email, '@'),
                 'role_id' => Role::where('slug', 'instruktur')->first()?->id,
                 'tipe' => 'instruktur',
                 'is_aktif' => true,
             ];
             $user = $this->repository->create($userData);
 
-            // Link user to TimBlc
-            $timBlcModel = TimBlcModel::find($timBlc->id);
-            $timBlcModel->user_id = $user->id;
-            $timBlcModel->save();
+            // Pastikan tertaut (create() biasanya sudah menautkan)
+            $timBlcModel->refresh();
+            if ($timBlcModel->user_id !== $user->id) {
+                $timBlcModel->user_id = $user->id;
+                $timBlcModel->save();
+            }
 
             // Return merged data (User + TimBlc)
             $merged = [
                 'id' => $user->id,
                 'namaLengkap' => $timBlc->namaLengkap,
-                'email' => $timBlc->email,
+                'email' => $email,
                 'username' => $user->username ?? $timBlc->username,
                 'isAktif' => true,
                 'levelSlug' => 'instruktur',
                 'tim_blc_id' => $timBlc->id,
                 'nama_lengkap' => $timBlc->namaLengkap,
-                'email_tim_blc' => $timBlc->email,
+                'email_tim_blc' => $email,
                 'gender' => $timBlc->gender,
                 'avatar' => $timBlc->avatar,
                 'phone' => $timBlc->phone,
@@ -212,6 +226,10 @@ final class PenggunaController extends Controller
      */
     private function validateRequest(Request $request, ?int $ignoreId = null, bool $isPasswordOnly = false): array
     {
+        if ($request->has('email')) {
+            $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+        }
+
         $hasRole = $request->filled('role');
         $hasTimBlcId = $request->filled('tim_blc_id');
 

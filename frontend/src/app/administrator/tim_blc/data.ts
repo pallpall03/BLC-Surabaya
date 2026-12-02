@@ -164,7 +164,7 @@ function normalisasi(item: RawTimBlc): TimBlc {
 
 export async function ambilTimBlc(): Promise<TimBlc[]> {
   try {
-    const res = await fetch(`${API_BASE}/tim-blc?status=aktif`, {
+    const res = await fetch(`${API_BASE}/tim-blc/admin`, {
       method: "GET",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
