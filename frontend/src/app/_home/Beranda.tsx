@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -22,13 +21,32 @@ import {
   type FotoSlider,
 } from "../administrator/slider/data";
 
+const slideBawaan: FotoSlider[] = [
+  {
+    id: -1,
+    judul: "Apa itu Broadband Learning Center?",
+    deskripsi: "Belajar dan mengembangkan keterampilan digital bersama BLC Surabaya.",
+    gambar: "/images/slide-2.png",
+    urutan: 1,
+    aktif: true,
+  },
+  {
+    id: -2,
+    judul: "Pelatihan Komputer Gratis",
+    deskripsi: "Temukan pelatihan digital yang terbuka untuk seluruh warga Surabaya.",
+    gambar: "/images/profil-blc-ilustrasi.svg",
+    urutan: 2,
+    aktif: true,
+  },
+];
+
 export default function Beranda() {
   // ==================================================
   // STATE DATA BERANDA
   // ==================================================
 
   const [d, setD] = useState<DataBeranda>(berandaAwal);
-  const [slides, setSlides] = useState<FotoSlider[]>([]);
+  const [slides, setSlides] = useState<FotoSlider[]>(slideBawaan);
   const [indeks, setIndeks] = useState(0);
   const [jeda, setJeda] = useState(false);
 
@@ -48,10 +66,7 @@ export default function Beranda() {
     };
 
     const perbarui = (event: StorageEvent) => {
-      if (
-        event.key === "blc-konten-beranda" ||
-        event.key === null
-      ) {
+      if (event.key === "blc-konten-beranda" || event.key === null) {
         muat();
       }
     };
@@ -88,7 +103,7 @@ export default function Beranda() {
             .sort((a, b) => a.urutan - b.urutan);
 
           if (aktif) {
-            setSlides(foto);
+            setSlides(foto.length > 0 ? foto : slideBawaan);
             setIndeks(0);
           }
         })
@@ -98,10 +113,7 @@ export default function Beranda() {
     };
 
     const perbarui = (event: StorageEvent) => {
-      if (
-        event.key === "blc-foto-slider" ||
-        event.key === null
-      ) {
+      if (event.key === "blc-foto-slider" || event.key === null) {
         muat();
       }
     };
@@ -125,9 +137,7 @@ export default function Beranda() {
   useEffect(() => {
     if (slides.length < 2 || jeda) return;
 
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
 

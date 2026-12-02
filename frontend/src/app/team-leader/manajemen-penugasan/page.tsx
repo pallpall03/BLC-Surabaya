@@ -1,28 +1,13 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  ArrowRightLeft,
-  ClipboardList,
-  Search,
-  Plus,
-  X,
-  History,
-} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
-// DATA PENUGASAN SEMENTARA (FRONTEND)
-type Penugasan = {
-  id: number;
-  nama: string;
-  lokasi: string;
-  program: string;
-  tanggal: string;
-  jam: string;
-  status: "Aktif" | "Belum Ditugaskan";
-};
+// ======================================================
+// BAGIAN 1: TIPE DATA HISTORI PERPINDAHAN
+// ======================================================
 
-type Riwayat = {
+type HistoriPerpindahan = {
   id: number;
   nama: string;
   dari: string;
@@ -30,485 +15,538 @@ type Riwayat = {
   tanggal: string;
 };
 
-const daftarLokasi = [
-  "BLC A",
-  "BLC B",
-  "BLC C",
-  "BLC D",
-];
+// ======================================================
+// BAGIAN 2: DATA SEMENTARA FRONTEND
+// ======================================================
 
-const daftarProgram = [
-  "Pelatihan Komputer",
-  "Desain Grafis",
-  "Digital Marketing",
-  "Pemrograman Web",
-];
-
-const dataAwal: Penugasan[] = [
+const DATA_AWAL: HistoriPerpindahan[] = [
   {
     id: 1,
     nama: "Andi Saputra",
-    lokasi: "BLC A",
-    program: "Pemrograman Web",
+    dari: "BLC A",
+    ke: "BLC B",
     tanggal: "2026-11-20",
-    jam: "08:00",
-    status: "Aktif",
   },
   {
     id: 2,
     nama: "Budi Santoso",
-    lokasi: "BLC B",
-    program: "Desain Grafis",
+    dari: "BLC C",
+    ke: "BLC A",
     tanggal: "2026-11-21",
-    jam: "09:00",
-    status: "Aktif",
   },
   {
     id: 3,
     nama: "Citra Amelia",
-    lokasi: "",
-    program: "",
-    tanggal: "",
-    jam: "",
-    status: "Belum Ditugaskan",
-  },
-  {
-    id: 4,
-    nama: "Dewi Anggraini",
-    lokasi: "BLC C",
-    program: "Digital Marketing",
+    dari: "BLC B",
+    ke: "BLC D",
     tanggal: "2026-11-22",
-    jam: "10:00",
-    status: "Aktif",
   },
 ];
 
-// HALAMAN MANAJEMEN PENUGASAN
-export default function ManajemenPenugasanPage() {
-  const [data, setData] = useState<Penugasan[]>(dataAwal);
-  const [riwayat, setRiwayat] = useState<Riwayat[]>([]);
-  const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState("Semua");
+const DAFTAR_ANGGOTA = [
+  "Andi Saputra",
+  "Budi Santoso",
+  "Citra Amelia",
+  "Dewi Anggraini",
+];
 
-  // MODAL PENUGASAN
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+const DAFTAR_BLC = ["BLC A", "BLC B", "BLC C", "BLC D"];
+
+const STORAGE_KEY = "blc-histori-perpindahan";
+
+// ======================================================
+// BAGIAN 3: HALAMAN HISTORI PERPINDAHAN
+// ======================================================
+
+export default function HistoriPerpindahanPage() {
+  const [histori, setHistori] =
+    useState<HistoriPerpindahan[]>(DATA_AWAL);
+
+  const [kataKunci, setKataKunci] = useState("");
+  const [modalTerbuka, setModalTerbuka] = useState(false);
+  const [sudahDimuat, setSudahDimuat] = useState(false);
+
+  // ======================================================
+  // BAGIAN 4: FORM TAMBAH HISTORI
+  // ======================================================
 
   const [form, setForm] = useState({
-    lokasi: "",
-    program: "",
-    tanggal: "",
-    jam: "",
+    nama: "",
+    dari: "",
+    ke: "",
+    tanggal: new Date().toISOString().split("T")[0],
   });
 
-  // FILTER DATA
-  const dataTampil = useMemo(() => {
-    return data.filter((item) => {
-      const cocokSearch = item.nama
-        .toLowerCase()
-        .includes(search.toLowerCase());
+  // ======================================================
+  // BAGIAN 5: MEMUAT DAN MENYIMPAN DATA FRONTEND
+  // ======================================================
 
-      const cocokStatus =
-        filterStatus === "Semua" ||
-        item.status === filterStatus;
+  useEffect(() => {
+    const dataTersimpan = localStorage.getItem(STORAGE_KEY);
 
-      return cocokSearch && cocokStatus;
-    });
-  }, [data, search, filterStatus]);
+    if (dataTersimpan) {
+      try {
+        setHistori(JSON.parse(dataTersimpan));
+      } catch {
+        setHistori(DATA_AWAL);
+      }
+    }
 
-  // STATISTIK PENUGASAN
-  const total = data.length;
-  const sudahDitugaskan = data.filter(
-    (item) => item.status === "Aktif"
-  ).length;
-  const belumDitugaskan = total - sudahDitugaskan;
+    setSudahDimuat(true);
+  }, []);
 
-  // BUKA MODAL TAMBAH / UBAH PENUGASAN
-  const bukaModal = (item: Penugasan) => {
-    setSelectedId(item.id);
-    setForm({
-      lokasi: item.lokasi,
-      program: item.program,
-      tanggal: item.tanggal,
-      jam: item.jam,
-    });
-    setModalOpen(true);
+  useEffect(() => {
+    if (sudahDimuat) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(histori));
+    }
+  }, [histori, sudahDimuat]);
+
+  // ======================================================
+  // BAGIAN 6: PENCARIAN HISTORI
+  // ======================================================
+
+  const historiTerfilter = useMemo(() => {
+    return histori.filter((item) =>
+      item.nama.toLowerCase().includes(kataKunci.toLowerCase())
+    );
+  }, [histori, kataKunci]);
+
+  // ======================================================
+  // BAGIAN 7: FORMAT TANGGAL
+  // ======================================================
+
+  const formatTanggal = (tanggal: string) => {
+    return new Date(tanggal + "T00:00:00").toLocaleDateString(
+      "id-ID",
+      {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }
+    );
   };
 
-  // SIMPAN PENUGASAN ATAU PERPINDAHAN LOKASI
-  const simpanPenugasan = () => {
-    if (
-      !selectedId ||
-      !form.lokasi ||
-      !form.program ||
-      !form.tanggal ||
-      !form.jam
-    ) {
-      alert("Lengkapi semua data penugasan terlebih dahulu.");
+  // ======================================================
+  // BAGIAN 8: RESET FORM
+  // ======================================================
+
+  const resetForm = () => {
+    setForm({
+      nama: "",
+      dari: "",
+      ke: "",
+      tanggal: new Date().toISOString().split("T")[0],
+    });
+  };
+
+  // ======================================================
+  // BAGIAN 9: SIMPAN HISTORI PERPINDAHAN
+  // ======================================================
+
+  const simpanHistori = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!form.nama || !form.dari || !form.ke || !form.tanggal) {
+      alert("Lengkapi semua data terlebih dahulu.");
       return;
     }
 
-    const anggota = data.find(
-      (item) => item.id === selectedId
-    );
-
-    if (!anggota) return;
-
-    // CATAT RIWAYAT JIKA LOKASI BERUBAH
-    if (
-      anggota.lokasi &&
-      anggota.lokasi !== form.lokasi
-    ) {
-      setRiwayat((prev) => [
-        {
-          id: Date.now(),
-          nama: anggota.nama,
-          dari: anggota.lokasi,
-          ke: form.lokasi,
-          tanggal: new Date().toLocaleDateString("id-ID"),
-        },
-        ...prev,
-      ]);
+    if (form.dari === form.ke) {
+      alert("BLC asal dan BLC tujuan tidak boleh sama.");
+      return;
     }
 
-    // PERBARUI DATA PENUGASAN
-    setData((prev) =>
-      prev.map((item) =>
-        item.id === selectedId
-          ? {
-              ...item,
-              lokasi: form.lokasi,
-              program: form.program,
-              tanggal: form.tanggal,
-              jam: form.jam,
-              status: "Aktif",
-            }
-          : item
-      )
-    );
+    const dataBaru: HistoriPerpindahan = {
+      id: Date.now(),
+      nama: form.nama,
+      dari: form.dari,
+      ke: form.ke,
+      tanggal: form.tanggal,
+    };
 
-    setModalOpen(false);
-    setSelectedId(null);
+    setHistori((prev) => [dataBaru, ...prev]);
+
+    resetForm();
+    setModalTerbuka(false);
   };
 
-  // TAMPILAN HALAMAN
+  // ======================================================
+  // BAGIAN 10: HAPUS HISTORI
+  // ======================================================
+
+  const hapusHistori = (id: number) => {
+    const konfirmasi = window.confirm(
+      "Apakah kamu yakin ingin menghapus histori perpindahan ini?"
+    );
+
+    if (!konfirmasi) return;
+
+    setHistori((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  // ======================================================
+  // BAGIAN 11: TAMPILAN HALAMAN
+  // ======================================================
+
   return (
-    <div className="space-y-6">
+    <div className="container-fluid py-4">
 
-      {/* HEADER HALAMAN */}
-      <div>
-        <div className="flex items-center gap-2 text-sm text-gray-500">
-          <span>Team Leader</span>
-          <span>/</span>
-          <span>Manajemen Penugasan</span>
+      {/* BAGIAN HEADER HALAMAN */}
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+          <h2 className="fw-bold mb-1">
+            Histori Perpindahan Anggota
+          </h2>
+
+          <p className="text-muted mb-0">
+            Catatan riwayat perpindahan anggota antar lokasi BLC.
+          </p>
         </div>
 
-        <h1 className="mt-2 text-2xl font-bold text-gray-900">
-          Manajemen Penugasan
-        </h1>
-
-        <p className="mt-1 text-sm text-gray-500">
-          Atur penempatan anggota Tim BLC dan perpindahan lokasi tugas.
-        </p>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => setModalTerbuka(true)}
+        >
+          <i className="bi bi-plus-lg me-2"></i>
+          Tambah Histori
+        </button>
       </div>
 
-      {/* KARTU STATISTIK */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border bg-white p-5">
-          <p className="text-sm text-gray-500">Total Anggota</p>
-          <h2 className="mt-2 text-2xl font-bold">{total}</h2>
+      {/* BAGIAN RINGKASAN */}
+      <div className="row g-3 mb-4">
+
+        <div className="col-md-6">
+          <div className="card card-flush h-100">
+            <div className="card-body d-flex align-items-center gap-3">
+              <div className="symbol symbol-50px">
+                <div className="symbol-label bg-light-primary">
+                  <i className="bi bi-arrow-left-right fs-2 text-primary"></i>
+                </div>
+              </div>
+
+              <div>
+                <div className="text-muted fs-7">
+                  Total Perpindahan
+                </div>
+                <div className="fs-2 fw-bold">
+                  {histori.length}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border bg-white p-5">
-          <p className="text-sm text-gray-500">Sudah Ditugaskan</p>
-          <h2 className="mt-2 text-2xl font-bold text-green-600">
-            {sudahDitugaskan}
-          </h2>
+        <div className="col-md-6">
+          <div className="card card-flush h-100">
+            <div className="card-body d-flex align-items-center gap-3">
+              <div className="symbol symbol-50px">
+                <div className="symbol-label bg-light-success">
+                  <i className="bi bi-geo-alt fs-2 text-success"></i>
+                </div>
+              </div>
+
+              <div>
+                <div className="text-muted fs-7">
+                  Lokasi BLC Terlibat
+                </div>
+                <div className="fs-2 fw-bold">
+                  {new Set(
+                    histori.flatMap((item) => [item.dari, item.ke])
+                  ).size}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="rounded-xl border bg-white p-5">
-          <p className="text-sm text-gray-500">Belum Ditugaskan</p>
-          <h2 className="mt-2 text-2xl font-bold text-orange-500">
-            {belumDitugaskan}
-          </h2>
-        </div>
       </div>
 
-      {/* TABEL DATA PENUGASAN */}
-      <div className="rounded-xl border bg-white">
-        <div className="flex flex-col gap-3 border-b p-5 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 className="font-semibold text-gray-900">
-              Daftar Penugasan Tim BLC
-            </h2>
-            <p className="mt-1 text-sm text-gray-500">
-              Lihat dan atur lokasi penugasan setiap anggota.
-            </p>
+      {/* BAGIAN TABEL HISTORI */}
+      <div className="card">
+
+        {/* HEADER TABEL DAN PENCARIAN */}
+        <div className="card-header border-0 pt-5">
+          <div className="card-title">
+            <h3 className="fw-bold mb-0">
+              Daftar Histori Perpindahan
+            </h3>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative">
-              <Search
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-              />
+          <div className="card-toolbar">
+            <div className="position-relative">
+              <i className="bi bi-search position-absolute top-50 translate-middle-y ms-4 text-muted"></i>
+
               <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                type="text"
+                className="form-control form-control-solid ps-12"
                 placeholder="Cari nama anggota..."
-                className="w-full rounded-lg border py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500 sm:w-56"
+                value={kataKunci}
+                onChange={(e) => setKataKunci(e.target.value)}
               />
             </div>
-
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="rounded-lg border px-3 py-2 text-sm outline-none"
-            >
-              <option value="Semua">Semua Status</option>
-              <option value="Aktif">Sudah Ditugaskan</option>
-              <option value="Belum Ditugaskan">Belum Ditugaskan</option>
-            </select>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-600">
-              <tr>
-                <th className="px-5 py-4">No.</th>
-                <th className="px-5 py-4">Nama Anggota</th>
-                <th className="px-5 py-4">Lokasi BLC</th>
-                <th className="px-5 py-4">Program</th>
-                <th className="px-5 py-4">Tanggal</th>
-                <th className="px-5 py-4">Jam</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Aksi</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y">
-              {dataTampil.map((item, index) => (
-                <tr key={item.id} className="hover:bg-gray-50">
-                  <td className="px-5 py-4">{index + 1}</td>
-                  <td className="px-5 py-4 font-medium text-gray-900">
-                    {item.nama}
-                  </td>
-                  <td className="px-5 py-4">
-                    {item.lokasi || "-"}
-                  </td>
-                  <td className="px-5 py-4">
-                    {item.program || "-"}
-                  </td>
-                  <td className="px-5 py-4">
-                    {item.tanggal || "-"}
-                  </td>
-                  <td className="px-5 py-4">
-                    {item.jam || "-"}
-                  </td>
-                  <td className="px-5 py-4">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-medium ${
-                        item.status === "Aktif"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-orange-100 text-orange-700"
-                      }`}
-                    >
-                      {item.status === "Aktif"
-                        ? "Sudah Ditugaskan"
-                        : "Belum Ditugaskan"}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">
-                    <button
-                      onClick={() => bukaModal(item)}
-                      className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
-                    >
-                      <ArrowRightLeft size={14} />
-                      {item.lokasi ? "Ubah / Pindah" : "Tugaskan"}
-                    </button>
-                  </td>
+        {/* ISI TABEL */}
+        <div className="card-body pt-3">
+          <div className="table-responsive">
+            <table className="table table-row-bordered align-middle gy-4">
+              <thead>
+                <tr className="text-muted fw-bold fs-7 text-uppercase">
+                  <th className="min-w-50px">No.</th>
+                  <th className="min-w-200px">Nama Anggota</th>
+                  <th className="min-w-150px">Dari BLC</th>
+                  <th className="min-w-150px">Sampai BLC</th>
+                  <th className="min-w-150px">Tanggal Perpindahan</th>
+                  <th className="text-end min-w-80px">Aksi</th>
                 </tr>
-              ))}
+              </thead>
 
-              {dataTampil.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={8}
-                    className="px-5 py-10 text-center text-gray-500"
-                  >
-                    Data anggota tidak ditemukan.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              <tbody>
+                {historiTerfilter.length > 0 ? (
+                  historiTerfilter.map((item, index) => (
+                    <tr key={item.id}>
+                      <td className="text-muted">
+                        {index + 1}
+                      </td>
 
-      {/* RIWAYAT PERPINDAHAN */}
-      <div className="rounded-xl border bg-white">
-        <div className="flex items-center gap-2 border-b p-5">
-          <History size={19} className="text-gray-500" />
-          <div>
-            <h2 className="font-semibold text-gray-900">
-              Riwayat Perpindahan Anggota
-            </h2>
-            <p className="text-sm text-gray-500">
-              Catatan perubahan lokasi penugasan.
-            </p>
+                      <td>
+                        <span className="fw-bold text-gray-800">
+                          {item.nama}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span className="badge badge-light-primary fs-7">
+                          {item.dari}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="d-flex align-items-center gap-2">
+                          <i className="bi bi-arrow-right text-muted"></i>
+                          <span className="badge badge-light-success fs-7">
+                            {item.ke}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="text-gray-700">
+                        {formatTanggal(item.tanggal)}
+                      </td>
+
+                      <td className="text-end">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-light-danger"
+                          title="Hapus histori"
+                          onClick={() => hapusHistori(item.id)}
+                        >
+                          <i className="bi bi-trash"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="text-center py-10">
+                      <div className="text-muted">
+                        <i className="bi bi-inbox fs-2x d-block mb-3"></i>
+                        {kataKunci
+                          ? "Histori perpindahan tidak ditemukan."
+                          : "Belum ada histori perpindahan."}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* INFORMASI JUMLAH DATA */}
+          <div className="text-muted fs-7 mt-3">
+            Menampilkan {historiTerfilter.length} dari {histori.length} histori perpindahan.
           </div>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-600">
-              <tr>
-                <th className="px-5 py-4">Nama Anggota</th>
-                <th className="px-5 py-4">Lokasi Asal</th>
-                <th className="px-5 py-4">Lokasi Tujuan</th>
-                <th className="px-5 py-4">Tanggal Perpindahan</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {riwayat.map((item) => (
-                <tr key={item.id}>
-                  <td className="px-5 py-4 font-medium">{item.nama}</td>
-                  <td className="px-5 py-4">{item.dari}</td>
-                  <td className="px-5 py-4">
-                    <span className="inline-flex items-center gap-2">
-                      <ArrowRightLeft size={14} />
-                      {item.ke}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4">{item.tanggal}</td>
-                </tr>
-              ))}
-
-              {riwayat.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="px-5 py-8 text-center text-gray-500"
-                  >
-                    Belum ada riwayat perpindahan anggota.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
       </div>
 
-      {/* MODAL ATUR PENUGASAN */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b p-5">
-              <div>
-                <h2 className="font-semibold text-gray-900">
-                  Atur Penugasan Anggota
-                </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  Tentukan lokasi dan jadwal tugas anggota.
-                </p>
-              </div>
+      {/* ================================================== */}
+      {/* BAGIAN MODAL TAMBAH HISTORI PERPINDAHAN */}
+      {/* ================================================== */}
 
-              <button
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
-              >
-                <X size={19} />
-              </button>
-            </div>
+      {modalTerbuka && (
+        <div
+          className="modal d-block"
+          tabIndex={-1}
+          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setModalTerbuka(false);
+              resetForm();
+            }
+          }}
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
 
-            <div className="space-y-4 p-5">
-              <div>
-                <label className="mb-1 block text-sm font-medium">
-                  Lokasi BLC
-                </label>
-                <select
-                  value={form.lokasi}
-                  onChange={(e) =>
-                    setForm({ ...form, lokasi: e.target.value })
-                  }
-                  className="w-full rounded-lg border p-3 text-sm"
+              {/* HEADER MODAL */}
+              <div className="modal-header">
+                <div>
+                  <h3 className="modal-title fw-bold">
+                    Tambah Histori Perpindahan
+                  </h3>
+
+                  <div className="text-muted fs-7 mt-1">
+                    Masukkan informasi perpindahan anggota.
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-sm btn-icon btn-light"
+                  onClick={() => {
+                    setModalTerbuka(false);
+                    resetForm();
+                  }}
                 >
-                  <option value="">Pilih lokasi BLC</option>
-                  {daftarLokasi.map((lokasi) => (
-                    <option key={lokasi} value={lokasi}>
-                      {lokasi}
-                    </option>
-                  ))}
-                </select>
+                  <i className="bi bi-x-lg"></i>
+                </button>
               </div>
 
-              <div>
-                <label className="mb-1 block text-sm font-medium">
-                  Program Pelatihan
-                </label>
-                <select
-                  value={form.program}
-                  onChange={(e) =>
-                    setForm({ ...form, program: e.target.value })
-                  }
-                  className="w-full rounded-lg border p-3 text-sm"
-                >
-                  <option value="">Pilih program</option>
-                  {daftarProgram.map((program) => (
-                    <option key={program} value={program}>
-                      {program}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* FORM MODAL */}
+              <form onSubmit={simpanHistori}>
+                <div className="modal-body">
 
-              <div>
-                <label className="mb-1 block text-sm font-medium">
-                  Tanggal Penugasan
-                </label>
-                <input
-                  type="date"
-                  value={form.tanggal}
-                  onChange={(e) =>
-                    setForm({ ...form, tanggal: e.target.value })
-                  }
-                  className="w-full rounded-lg border p-3 text-sm"
-                />
-              </div>
+                  {/* PILIH NAMA ANGGOTA */}
+                  <div className="mb-4">
+                    <label className="form-label fw-semibold">
+                      Nama Anggota
+                    </label>
 
-              <div>
-                <label className="mb-1 block text-sm font-medium">
-                  Jam Penugasan
-                </label>
-                <input
-                  type="time"
-                  value={form.jam}
-                  onChange={(e) =>
-                    setForm({ ...form, jam: e.target.value })
-                  }
-                  className="w-full rounded-lg border p-3 text-sm"
-                />
-              </div>
-            </div>
+                    <select
+                      className="form-select form-select-solid"
+                      value={form.nama}
+                      onChange={(e) =>
+                        setForm({ ...form, nama: e.target.value })
+                      }
+                      required
+                    >
+                      <option value="">Pilih anggota</option>
 
-            <div className="flex justify-end gap-2 border-t p-5">
-              <button
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg border px-4 py-2 text-sm"
-              >
-                Batal
-              </button>
-              <button
-                onClick={simpanPenugasan}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-              >
-                Simpan Penugasan
-              </button>
+                      {DAFTAR_ANGGOTA.map((nama) => (
+                        <option key={nama} value={nama}>
+                          {nama}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* PILIH BLC ASAL */}
+                  <div className="mb-4">
+                    <label className="form-label fw-semibold">
+                      Dari BLC
+                    </label>
+
+                    <select
+                      className="form-select form-select-solid"
+                      value={form.dari}
+                      onChange={(e) =>
+                        setForm({ ...form, dari: e.target.value })
+                      }
+                      required
+                    >
+                      <option value="">Pilih BLC asal</option>
+
+                      {DAFTAR_BLC.map((blc) => (
+                        <option key={blc} value={blc}>
+                          {blc}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* PILIH BLC TUJUAN */}
+                  <div className="mb-4">
+                    <label className="form-label fw-semibold">
+                      Sampai BLC
+                    </label>
+
+                    <select
+                      className="form-select form-select-solid"
+                      value={form.ke}
+                      onChange={(e) =>
+                        setForm({ ...form, ke: e.target.value })
+                      }
+                      required
+                    >
+                      <option value="">Pilih BLC tujuan</option>
+
+                      {DAFTAR_BLC.map((blc) => (
+                        <option
+                          key={blc}
+                          value={blc}
+                          disabled={blc === form.dari}
+                        >
+                          {blc}
+                        </option>
+                      ))}
+                    </select>
+
+                    {form.dari && (
+                      <div className="text-muted fs-7 mt-2">
+                        BLC tujuan harus berbeda dari BLC asal.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* TANGGAL PERPINDAHAN */}
+                  <div className="mb-2">
+                    <label className="form-label fw-semibold">
+                      Tanggal Perpindahan
+                    </label>
+
+                    <input
+                      type="date"
+                      className="form-control form-control-solid"
+                      value={form.tanggal}
+                      onChange={(e) =>
+                        setForm({ ...form, tanggal: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
+                </div>
+
+                {/* FOOTER MODAL */}
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-light"
+                    onClick={() => {
+                      setModalTerbuka(false);
+                      resetForm();
+                    }}
+                  >
+                    Batal
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                  >
+                    <i className="bi bi-check-lg me-2"></i>
+                    Simpan Histori
+                  </button>
+                </div>
+              </form>
+
             </div>
           </div>
         </div>
       )}
+
     </div>
   );
 }

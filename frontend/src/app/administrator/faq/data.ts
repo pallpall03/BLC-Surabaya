@@ -16,25 +16,66 @@ const KUNCI = "blc-faq";
 const awal: Faq[] = [
   {
     id: 1,
-    pertanyaan: "Apa itu BLC Surabaya?",
+    pertanyaan: "Apa itu Broadband Learning Center Surabaya ?",
     jawaban:
-      "Broadband Learning Center adalah pusat pembelajaran digital untuk warga Surabaya.",
+      "Broadband Learning Center (BLC) Surabaya adalah sarana pembelajaran Teknologi Informasi dan Komunikasi gratis yang diselenggarakan Pemerintah Kota Surabaya untuk masyarakat.",
     urutan: 1,
     aktif: true,
   },
   {
     id: 2,
-    pertanyaan: "Bagaimana cara mendaftar pelatihan?",
+    pertanyaan: "Apakah pelayanan di Broadband Learning Center Surabaya berbayar ?",
     jawaban:
-      "Datang ke BLC terdekat atau daftar lewat menu Daftar di website.",
+      "Semua pelayanan di Broadband Learning Center GRATIS atau tidak dipungut biaya.",
     urutan: 2,
     aktif: true,
   },
   {
     id: 3,
-    pertanyaan: "Apakah pelatihan berbayar?",
-    jawaban: "Pelatihan di BLC gratis untuk warga Surabaya.",
+    pertanyaan: "Dimana saja lokasi Broadband Learning Center Surabaya ?",
+    jawaban:
+      "Lokasi BLC tersebar di berbagai wilayah Surabaya (Pusat, Utara, Timur, Selatan, dan Barat). Daftar lengkapnya dapat dilihat pada halaman Lokasi.",
     urutan: 3,
+    aktif: true,
+  },
+  {
+    id: 4,
+    pertanyaan: "Bagaimana cara mendaftar pelatihan di Broadband Learning Center Surabaya ?",
+    jawaban:
+      "Anda dapat datang langsung ke lokasi BLC terdekat atau memilih lokasi dan jadwal melalui menu Informasi > Pilih Tempat di website.",
+    urutan: 4,
+    aktif: true,
+  },
+  {
+    id: 5,
+    pertanyaan: "Apa saja materi pembelajaran yang bisa didapatkan di Broadband Learning Center Surabaya ?",
+    jawaban:
+      "Materi pembelajaran meliputi Aplikasi Perkantoran (Word, Excel, PowerPoint), Desain Grafis, Internet Dasar, hingga pengenalan pemrograman dan literasi digital.",
+    urutan: 5,
+    aktif: true,
+  },
+  {
+    id: 6,
+    pertanyaan: "Apakah bisa mengambil 2 materi pembelajaran sekaligus ?",
+    jawaban:
+      "Peserta dianjurkan menyelesaikan satu materi terlebih dahulu agar pembelajaran lebih fokus, lalu dapat melanjutkan ke materi berikutnya sesuai jadwal yang tersedia.",
+    urutan: 6,
+    aktif: true,
+  },
+  {
+    id: 7,
+    pertanyaan: "Apakah warga dari luar Surabaya dapat mendaftar sebagai peserta Broadband Learning Center Surabaya ?",
+    jawaban:
+      "Program BLC diprioritaskan bagi warga berdomisili Surabaya, namun masyarakat umum tetap dapat berkonsultasi dengan instruktur atau petugas lokasi sesuai kuota yang tersedia.",
+    urutan: 7,
+    aktif: true,
+  },
+  {
+    id: 8,
+    pertanyaan: "Apakah ada batas usia untuk dapat mendaftar sebagai peserta Broadband Learning Center Surabaya ?",
+    jawaban:
+      "Tidak ada batasan usia khusus. Mulai dari pelajar, mahasiswa, pekerja, ibu rumah tangga, hingga lansia dapat mengikuti pelatihan di BLC Surabaya.",
+    urutan: 8,
     aktif: true,
   },
 ];

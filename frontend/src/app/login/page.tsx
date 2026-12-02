@@ -51,58 +51,64 @@ export default function LoginPage() {
   }, [captchaWajib, terkunci, captcha, refreshDetik, muatCaptcha]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (terkunci) return;
+      e.preventDefault();
+      if (terkunci) return;
 
-    if (!login.trim()) {
-      setPesan({ jenis: 'galat', teks: 'NIK, username, atau email wajib diisi.' });
-      return;
-    }
-    if (captchaWajib && !jawabanCaptcha.trim()) {
-      setPesan({ jenis: 'galat', teks: 'Captcha wajib diisi.' });
-      return;
-    }
-
-    setLoading(true);
-    setPesan(null);
-
-    try {
-      const data = await masuk({
-        login: login.trim(),
-        password,
-        captchaId: captchaWajib && captcha ? captcha.id : undefined,
-        captcha: captchaWajib && captcha ? jawabanCaptcha.trim() : undefined,
-      });
-
-      simpanUserTampilan(data.user);
-      setPesan({ jenis: 'sukses', teks: 'Login berhasil! Mengalihkan...' });
-      setTimeout(() => window.location.assign(data.dashboard_url || '/'), 600);
-    } catch (galat) {
-      if (!(galat instanceof AuthError)) {
-        setPesan({ jenis: 'galat', teks: 'Koneksi ke server gagal' });
+      if (!login.trim()) {
+        setPesan({ jenis: 'galat', teks: 'NIK, username, atau email wajib diisi.' });
+        return;
+      }
+      if (captchaWajib && !jawabanCaptcha.trim()) {
+        setPesan({ jenis: 'galat', teks: 'Captcha wajib diisi.' });
         return;
       }
 
-      if (galat.status === 423 || galat.data.locked === true) {
-        setTerkunci(true);
-        setCaptchaWajib(false);
-        setPesan({ jenis: 'terkunci', teks: galat.message || 'Akun terkunci. Hubungi admin untuk membukanya.' });
-        return;
-      }
+      setLoading(true);
+      setPesan(null);
 
-      setPesan({ jenis: 'galat', teks: galat.message || 'Login gagal' });
-      setPassword('');
-      setSisaPercobaan(typeof galat.data.attempts_left === 'number' ? galat.data.attempts_left : null);
+      try {
+        const data = await masuk({
+          login: login.trim(),
+          password,
+          captchaId: captchaWajib && captcha ? captcha.id : undefined,
+          captcha: captchaWajib && captcha ? jawabanCaptcha.trim() : undefined,
+        });
 
-      if (galat.data.captcha_required === true) {
-        // captcha sekali pakai: setelah dicoba (benar atau salah) harus diganti
-        setCaptchaWajib(true);
-        void muatCaptcha();
+        simpanUserTampilan(data.user);
+        setPesan({ jenis: 'sukses', teks: 'Login berhasil! Mengalihkan...' });
+
+        // Redirect berdasarkan lokasiBlcId jika ada (untuk instruktur/koordinator)
+        const redirectUrl = data.user.lokasiBlcId
+          ? `/dashboard/lokasi/${data.user.lokasiBlcId}`
+          : (data.dashboard_url || '/');
+
+        setTimeout(() => window.location.assign(redirectUrl), 600);
+      } catch (galat) {
+        if (!(galat instanceof AuthError)) {
+          setPesan({ jenis: 'galat', teks: 'Koneksi ke server gagal' });
+          return;
+        }
+
+        if (galat.status === 423 || galat.data.locked === true) {
+          setTerkunci(true);
+          setCaptchaWajib(false);
+          setPesan({ jenis: 'terkunci', teks: galat.message || 'Akun terkunci. Hubungi admin untuk membukanya.' });
+          return;
+        }
+
+        setPesan({ jenis: 'galat', teks: galat.message || 'Login gagal' });
+        setPassword('');
+        setSisaPercobaan(typeof galat.data.attempts_left === 'number' ? galat.data.attempts_left : null);
+
+        if (galat.data.captcha_required === true) {
+          // captcha sekali pakai: setelah dicoba (benar atau salah) harus diganti
+          setCaptchaWajib(true);
+          void muatCaptcha();
+        }
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
 
   return (
     <>
