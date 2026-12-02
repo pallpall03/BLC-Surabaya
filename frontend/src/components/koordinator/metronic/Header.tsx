@@ -11,11 +11,11 @@ export default function Header() {
   const { mobileOpen, setMobileOpen } = useShell();
   const [loggingOut, setLoggingOut] = useState(false);
   const pageTitle = [
-    { path: "/absensi_instruktur", title: "Absensi Instruktur" },
-    { path: "/kategori_peserta", title: "Master Data Kategori Peserta" },
-    { path: "/master_data/sesi", title: "Master Data Sesi" },
-    { path: "/master_data/soal", title: "Master Data Soal" },
-    { path: "/master_data/materi", title: "Master Data Materi" },
+    { path: "/master_data/tim_blc", title: "Manajemen Tim BLC" },
+    { path: "/master_data/lokasi_blc", title: "Manajemen Lokasi BLC" },
+    { path: "/master_data/instruktur", title: "Manajemen Instruktur" },
+    { path: "/master_data/materi", title: "Manajemen Materi" },
+    { path: "/master_data/kategori_materi", title: "Manajemen Kategori Materi" },
   ].find((item) => pathname.includes(item.path))?.title ?? "Panel Koordinator";
 
   return (

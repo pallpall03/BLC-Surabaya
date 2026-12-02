@@ -1,4 +1,4 @@
-import { ClipboardCheck, Database, type LucideIcon } from "lucide-react";
+import { BarChart3, Database, type LucideIcon } from "lucide-react";
 
 export type MenuLeaf = { title: string; href: string };
 export type MenuItem = {
@@ -13,15 +13,20 @@ export const menuKoordinator: MenuItem[] = [
     title: "Master Data",
     icon: Database,
     children: [
-      { title: "Materi", href: "/koordinator/master_data/materi" },
-      { title: "Kategori Peserta", href: "/koordinator/master_data/kategori_peserta" },
-      { title: "Sesi", href: "/koordinator/master_data/sesi" },
-      { title: "Soal", href: "/koordinator/master_data/soal" },
+      { title: "Manajemen Tim BLC", href: "/koordinator/master_data/tim_blc" },
+      { title: "Manajemen Lokasi BLC", href: "/koordinator/master_data/lokasi_blc" },
+      { title: "Manajemen Instruktur", href: "/koordinator/master_data/instruktur" },
+      { title: "Manajemen Materi", href: "/koordinator/master_data/materi" },
+      { title: "Manajemen Kategori Materi", href: "/koordinator/master_data/kategori_materi" },
     ],
   },
   {
-    title: "Absensi Instruktur",
-    icon: ClipboardCheck,
-    href: "/koordinator/absensi_instruktur",
+    title: "Rekap Laporan",
+    icon: BarChart3,
+    children: [
+      { title: "Pelatihan", href: "/koordinator/rekap_laporan/pelatihan" },
+      { title: "Pengunjung", href: "/koordinator/rekap_laporan/pengunjung" },
+      { title: "Aktivitas", href: "/koordinator/rekap_laporan/aktivitas" },
+    ],
   },
 ];

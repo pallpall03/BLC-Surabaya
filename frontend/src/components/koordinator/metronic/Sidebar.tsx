@@ -127,17 +127,25 @@ export default function Sidebar() {
           <Link href="/koordinator/master_data/materi" className="d-flex align-items-center">
             <span className="app-sidebar-logo-default">
               <span className="d-flex align-items-center gap-3">
-                <span className="symbol symbol-35px">
-                  <span className="symbol-label koordinator-brand-mark bg-primary text-white fw-extrabold">blc</span>
-                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/blc/logo-blc-icon.png"
+                  alt="BLC Surabaya"
+                  style={{ width: 42, height: 42, objectFit: "contain", flexShrink: 0 }}
+                />
                 <span className="d-flex flex-column lh-1">
                   <span className="koordinator-sidebar-title text-blue-700 fw-bold fs-6">BLC Surabaya</span>
                   <span className="koordinator-sidebar-subtitle text-blue-500 fs-8 mt-1">Panel koordinator</span>
                 </span>
               </span>
             </span>
-            <span className="app-sidebar-logo-minimize symbol symbol-35px">
-              <span className="symbol-label koordinator-brand-mark bg-primary text-white fw-extrabold">blc</span>
+            <span className="app-sidebar-logo-minimize">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/blc/logo-blc-icon.png"
+                alt="BLC"
+                style={{ width: 34, height: 34, objectFit: "contain" }}
+              />
             </span>
           </Link>
 
