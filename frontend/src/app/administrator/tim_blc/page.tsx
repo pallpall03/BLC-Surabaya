@@ -86,7 +86,7 @@ export default function TimBlcAdminPage() {
   const [daftarLokasi, setDaftarLokasi] = useState<Lokasi[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [cari, setCari] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"semua" | "aktif" | "nonaktif">("semua");
+  const [filterStatus, setFilterStatus] = useState<"semua" | "aktif" | "nonaktif">("aktif");
   const [halaman, setHalaman] = useState(1);
   const [perHalaman, setPerHalaman] = useState(10);
 
@@ -182,7 +182,7 @@ export default function TimBlcAdminPage() {
     setEmail("");
     setPhone("");
     setRole("instruktur");
-    setTampilkanOpsional(false);
+    setTampilkanOpsional(true); // email wajib untuk instruktur, jadi langsung ditampilkan
     setGalat("");
     setModalTerbuka(true);
   }
@@ -197,7 +197,7 @@ export default function TimBlcAdminPage() {
     setEmail(item.email ?? "");
     setPhone(item.phone ?? "");
     setRole(item.role ?? "instruktur");
-    setTampilkanOpsional(Boolean(item.email || item.phone || (item.role && item.role !== "instruktur")));
+    setTampilkanOpsional(true); // email & role ada di bagian ini, jadi selalu terlihat saat mengubah
     setGalat("");
     setModalTerbuka(true);
   }
@@ -225,6 +225,7 @@ export default function TimBlcAdminPage() {
       }
       // Validasi email wajib untuk Instruktur
       if (role === 'instruktur' && !email.trim()) {
+        setTampilkanOpsional(true);
         setGalat('Email wajib diisi untuk Instruktur (untuk membuat akun login).');
         return;
       }
@@ -262,17 +263,19 @@ export default function TimBlcAdminPage() {
 
   async function handleHapus(item: TimBlc) {
     const konfirmasi = window.confirm(
-      `Apakah Anda yakin ingin menghapus data personil "${item.nama_lengkap}"?`
+      `Nonaktifkan personil "${item.nama_lengkap}"? Data tetap tersimpan (lihat di tab Nonaktif) dan tautannya ke akun login dilepas.`
     );
     if (!konfirmasi) return;
 
     try {
       const berhasil = await hapusTimBlc(item.id);
       if (berhasil) {
-        setDaftar((prev) => prev.filter((x) => x.id !== item.id));
+        setDaftar((prev) =>
+          prev.map((x) => (x.id === item.id ? { ...x, is_delete: true } : x))
+        );
       }
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Gagal menghapus personil");
+      alert(err instanceof Error ? err.message : "Gagal menonaktifkan personil");
     }
   }
 
@@ -521,11 +524,11 @@ export default function TimBlcAdminPage() {
                           <button
                             type="button"
                             onClick={() => handleHapus(item)}
-                            title="Hapus data personil"
+                            title="Nonaktifkan personil"
                             className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-medium text-white shadow-sm transition hover:bg-rose-700"
                           >
                             <Trash2 size={12} />
-                            hapus
+                            nonaktifkan
                           </button>
                         </div>
                       </td>

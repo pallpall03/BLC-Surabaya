@@ -208,7 +208,7 @@ export default function Beranda() {
         className="relative isolate flex min-h-[620px] items-center justify-center overflow-hidden bg-slate-900 pb-40 pt-28 sm:min-h-[660px] sm:pb-44 sm:pt-32"
       >
         {/* FOTO SLIDER */}
-        {slides.map((slide, index) => (
+        {slides.filter(slide => slide.gambar && slide.gambar.trim()).map((slide, index) => (
           <Image
             key={slide.id}
             src={slide.gambar}
@@ -289,7 +289,7 @@ export default function Beranda() {
 
           {slides.length > 1 && (
             <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-black/30 px-4 py-2 backdrop-blur-sm">
-              {slides.map((slide, index) => (
+              {slides.filter(slide => slide.gambar && slide.gambar.trim()).map((slide, index) => (
                 <button
                   key={slide.id}
                   type="button"
