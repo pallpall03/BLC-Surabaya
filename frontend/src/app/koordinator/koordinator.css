@@ -15,7 +15,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
   --bs-text-primary: #3b82f6;
   --bs-link-color: #3b82f6;
   --bs-link-hover-color: #2563eb;
-  --koordinator-header-gradient: linear-gradient(115deg, #3b82f6 0%, #60a5fa 28%, #bfdbfe 47%, #ffffff 61%, #ffedd5 78%, #fb923c 100%);
+  --koordinator-header-gradient: linear-gradient(115deg, #2563eb 0%, #3b82f6 38%, #6384e8 58%, #e8844c 80%, #ea580c 100%);
   --koordinator-button-gradient: linear-gradient(135deg, #3b82f6 0%, #60a5fa 42%, #dbeafe 60%, #ffedd5 78%, #fb923c 100%);
   min-height: 100vh;
   background:
@@ -191,36 +191,26 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
   font-size: .75rem;
 }
 
-#kt_app_body[data-role="koordinator"] .materi-page .btn-primary,
-#kt_app_body[data-role="koordinator"] .instruktur-page .btn-primary,
-#kt_app_body[data-role="koordinator"] .kategorimateri-page .btn-primary,
-#kt_app_body[data-role="koordinator"] .kategori-page .btn-primary,
-#kt_app_body[data-role="koordinator"] .sesi-page .btn-primary,
-#kt_app_body[data-role="koordinator"] .soal-page .btn-primary {
-  --bs-btn-color: #1e3a8a;
-  --bs-btn-hover-color: #1e3a8a;
-  --bs-btn-active-color: #1e3a8a;
+#kt_app_body[data-role="koordinator"] .btn-primary {
+  --bs-btn-color: #ffffff;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-active-color: #ffffff;
   --bs-btn-bg: #3b82f6;
   --bs-btn-border-color: #3b82f6;
   --bs-btn-hover-bg: #2563eb;
   --bs-btn-hover-border-color: #2563eb;
   --bs-btn-active-bg: #1d4ed8;
   --bs-btn-active-border-color: #1d4ed8;
-  background: var(--koordinator-button-gradient);
+  background: #3b82f6;
   border-color: #3b82f6;
-  color: #1e3a8a;
+  color: #ffffff;
   box-shadow: 0 8px 18px rgb(59 130 246 / 18%);
 }
 
-#kt_app_body[data-role="koordinator"] .materi-page .btn-primary:hover:not(:disabled),
-#kt_app_body[data-role="koordinator"] .instruktur-page .btn-primary:hover:not(:disabled),
-#kt_app_body[data-role="koordinator"] .kategorimateri-page .btn-primary:hover:not(:disabled),
-#kt_app_body[data-role="koordinator"] .kategori-page .btn-primary:hover:not(:disabled),
-#kt_app_body[data-role="koordinator"] .sesi-page .btn-primary:hover:not(:disabled),
-#kt_app_body[data-role="koordinator"] .soal-page .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #2563eb, #3b82f6 42%, #bfdbfe 60%, #ffedd5 78%, #fb923c);
+#kt_app_body[data-role="koordinator"] .btn-primary:hover:not(:disabled) {
+  background: #2563eb;
   border-color: #2563eb;
-  color: #1e3a8a;
+  color: #ffffff;
 }
 
 #kt_app_body[data-role="koordinator"] .drawer-overlay {
@@ -272,6 +262,7 @@ html:has(#kt_app_body[data-role="koordinator"]) body {
 #kt_app_body[data-role="koordinator"] .materi-page-header p {
   color: #fff !important;
   -webkit-text-fill-color: #fff;
+  text-shadow: 0 1px 2px rgb(15 23 42 / 14%);
 }
 
 #kt_app_body[data-role="koordinator"] .materi-page-header .materi-breadcrumb {
