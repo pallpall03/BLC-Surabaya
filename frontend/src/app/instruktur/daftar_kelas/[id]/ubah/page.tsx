@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Clock, PencilLine } from "lucide-react";
-import HeaderHalaman from "../../components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import JadwalKelas from "../../components/jadwalkelas";
 import FormKelas, { type NilaiKelas, type OpsiKelas } from "../../components/formkelas";
 import { cariBentrok, validasiKelas, validasiJam, hariDariTanggal, jadwalInput, jadwalManual, type Kelas } from "../../data";

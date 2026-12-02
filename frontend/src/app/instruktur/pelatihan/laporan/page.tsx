@@ -9,7 +9,7 @@ import {
   deleteLaporan, getLaporan, getLaporanOpsi, saveLaporan, apiGet,
   type LaporanHarian, type LaporanKelasOpsi,
 } from "@/lib/api";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
 import RekapPeserta, { type RekapPeserta as RekapPesertaData } from "./components/rekapeserta";
 import TabelRekap from "./components/tabelrekap";
 

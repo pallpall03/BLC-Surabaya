@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, PencilLine } from "lucide-react";
-import HeaderHalaman from "../../components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import FormUjian, { type NilaiUjian } from "../../components/formujian";
 import { getUjianDetail, saveUjian, type Ujian } from "@/lib/api";
 import { useCrudNotification } from "@/components/CrudNotification";

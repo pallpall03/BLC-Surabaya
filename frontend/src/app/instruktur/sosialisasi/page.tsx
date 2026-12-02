@@ -6,7 +6,7 @@ import {
   MapPin, Megaphone, Pencil, Plus, Save, Search, SearchX, Trash2, X, AlertCircle, FileText,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
 
 type Foto = { id: number; warna?: string; url?: string };
 type Sosialisasi = { id: number; tanggal: string; sesi: number; lokasi: string; keterangan: string; foto: Foto[] };

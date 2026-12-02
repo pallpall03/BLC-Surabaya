@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { CheckCircle2, ClipboardList, Mars, Search, SearchX, UserCheck, UserMinus, UserPlus, Users, Venus } from "lucide-react";
-import HeaderHalaman from "../../components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import { jamSesi } from "../../data";
 import { getKelasDetail, type KelasInstruktur } from "../../api";
 import { useCrudNotification } from "@/components/CrudNotification";

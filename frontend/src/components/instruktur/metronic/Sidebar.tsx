@@ -114,17 +114,25 @@ export default function Sidebar() {
             {/* d-flex dipindah ke dalam: d-flex !important bikin logo ini tidak bisa disembunyikan saat sidebar diminimize */}
             <span className="app-sidebar-logo-default">
               <span className="d-flex align-items-center gap-3">
-                <span className="symbol symbol-35px">
-                  <span className="symbol-label instruktur-brand-mark bg-primary text-white text-sm font-extrabold lowercase tracking-tight">blc</span>
-                </span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/blc/logo-blc-icon.png"
+                  alt="BLC Surabaya"
+                  style={{ width: 42, height: 42, objectFit: "contain", flexShrink: 0 }}
+                />
                 <span className="d-flex flex-column lh-1">
                   <span className="instruktur-sidebar-title text-orange-600 fw-bold fs-6">BLC Surabaya</span>
                   <span className="instruktur-sidebar-subtitle text-orange-500 fs-8 mt-1">Panel instruktur</span>
                 </span>
               </span>
             </span>
-            <span className="app-sidebar-logo-minimize symbol symbol-35px">
-              <span className="symbol-label instruktur-brand-mark bg-primary text-white text-sm font-extrabold lowercase tracking-tight">blc</span>
+            <span className="app-sidebar-logo-minimize">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/blc/logo-blc-icon.png"
+                alt="BLC"
+                style={{ width: 34, height: 34, objectFit: "contain" }}
+              />
             </span>
           </Link>
 

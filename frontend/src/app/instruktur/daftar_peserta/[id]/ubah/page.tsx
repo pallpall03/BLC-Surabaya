@@ -10,7 +10,7 @@ import {
 import { Card, Field, PopupSukses, inp } from "../../components/elemenform";
 import { getPeserta, getPesertaOpsi, updatePeserta, type PesertaDetail, type PesertaOpsi } from "@/lib/api";
 import { useCrudNotification } from "@/components/CrudNotification";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
 
 type Nilai = {
   nik: string; nama: string; tanggalLahir: string; jenisKelamin: "L" | "P";

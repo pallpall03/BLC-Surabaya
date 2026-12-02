@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Copy, Pencil, Plus, RefreshCw, Trash2, Users, X } from "lucide-react";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
 import {
   deleteJadwalUjian, saveJadwalUjian,
   type JadwalUjian, type JadwalUjianInput, type Ujian, type UjianOpsi,
