@@ -10,9 +10,9 @@ import {
 import type { PengunjungOpsi } from "@/lib/api";
 
 const kosong: FormTamu = {
-  nama: "", instansi: "", email: "", telepon: "", pesan: "",
+  nama: "", nik: "", instansi: "", email: "", telepon: "", pesan: "",
   lokasi_blc_id: undefined, sesi_id: undefined, jenis_kelamin: "",
-  tanggal_lahir: "", alamat: "", kategori: "",
+  tanggal_lahir: "", alamat: "", kecamatan: "", kelurahan: "", kategori: "",
 };
 
 export default function BukuTamu() {
@@ -50,12 +50,15 @@ export default function BukuTamu() {
 
   async function handleKirim() {
     if (!form.nama.trim() || !form.pesan.trim()) return setGalat("Nama dan pesan wajib diisi.");
+    if (!/^\d{16}$/.test(form.nik.trim())) return setGalat("NIK wajib diisi 16 digit angka.");
+    if (!form.kecamatan.trim() || !form.kelurahan.trim()) return setGalat("Kecamatan dan kelurahan wajib diisi.");
     if (!form.lokasi_blc_id || !form.sesi_id) return setGalat("Pilih BLC dan sesi kunjungan.");
     setGalat("");
     setProses(true);
     try {
       const baru = await kirimBukuTamu({
         nama: form.nama.trim(),
+        nik: form.nik.trim(),
         instansi: form.instansi.trim(),
         email: form.email.trim(),
         telepon: form.telepon.trim(),
@@ -65,6 +68,8 @@ export default function BukuTamu() {
         jenis_kelamin: form.jenis_kelamin,
         tanggal_lahir: form.tanggal_lahir,
         alamat: form.alamat?.trim(),
+        kecamatan: form.kecamatan.trim(),
+        kelurahan: form.kelurahan.trim(),
         kategori: form.kategori,
       });
       setDaftar((lama) => [baru, ...lama]);
@@ -90,6 +95,27 @@ export default function BukuTamu() {
           <div>
             <label className={labelClass}>Nama</label>
             <input value={form.nama} onChange={(e) => ubah("nama", e.target.value)} className={inputClass} />
+          </div>
+          <div>
+            <label className={labelClass}>NIK (16 digit) {catatan}</label>
+            <input
+              value={form.nik}
+              maxLength={16}
+              inputMode="numeric"
+              onChange={(e) => ubah("nik", e.target.value.replace(/\D/g, "").slice(0, 16))}
+              placeholder="16 digit NIK"
+              className={inputClass}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={labelClass}>Kecamatan {catatan}</label>
+              <input value={form.kecamatan} onChange={(e) => ubah("kecamatan", e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Kelurahan {catatan}</label>
+              <input value={form.kelurahan} onChange={(e) => ubah("kelurahan", e.target.value)} className={inputClass} />
+            </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

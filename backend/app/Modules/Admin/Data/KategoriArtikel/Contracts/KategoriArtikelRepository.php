@@ -11,4 +11,6 @@ use App\Modules\Admin\Data\KategoriArtikel\Domain\KategoriArtikel;
 interface KategoriArtikelRepository extends Repository
 {
     public function getAktif(): array;
+    public function softDelete(int $id): void;
+    public function isUsedByArtikel(int $id): bool;
 }

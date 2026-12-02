@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import {
   ambilArtikelLanding,
   ambilKategori,
@@ -195,21 +195,11 @@ export default function BerandaArtikelTerbaru() {
                   {/* INFORMASI ARTIKEL */}
                   <div className="flex flex-1 flex-col p-5">
 
-                    {/* KATEGORI DAN LABEL UNGGULAN */}
+                    {/* KATEGORI */}
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                       <span className="rounded-full bg-amber-200/70 px-2.5 py-0.5 font-bold text-amber-900">
                         {labelKategori}
                       </span>
-
-                      {item.unggulan && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 font-semibold text-orange-700">
-                          <Star
-                            size={12}
-                            className="fill-amber-400 text-amber-500"
-                          />
-                          Unggulan
-                        </span>
-                      )}
 
                       {/* TANGGAL PUBLIKASI */}
                       {item.dipublikasi && (
