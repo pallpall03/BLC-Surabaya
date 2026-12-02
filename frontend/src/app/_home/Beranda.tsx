@@ -205,7 +205,7 @@ export default function Beranda() {
         onMouseLeave={() => setJeda(false)}
         onFocusCapture={() => setJeda(true)}
         onBlurCapture={() => setJeda(false)}
-        className="relative isolate flex min-h-[620px] items-center justify-center overflow-hidden bg-slate-900 pb-40 pt-40 sm:min-h-[660px] sm:pb-44 sm:pt-40 lg:pt-32"
+        className="relative isolate flex min-h-[620px] items-center justify-center overflow-hidden bg-slate-900 pb-40 pt-28 sm:min-h-[660px] sm:pb-44 sm:pt-32"
       >
         {/* FOTO SLIDER */}
         {slides.map((slide, index) => (
@@ -235,13 +235,13 @@ export default function Beranda() {
           className="pointer-events-none absolute inset-0 bg-slate-900/60"
         />
 
-        <Link
+        <a
           href="/login"
-          className="absolute right-4 top-24 z-30 inline-flex items-center gap-2 rounded-full border border-orange-300/50 bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-3 text-sm font-bold text-white shadow-lg hover:from-orange-600 hover:to-amber-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:top-7"
+          className="absolute right-4 top-20 z-30 inline-flex items-center gap-2 rounded-full border border-orange-300/50 bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-1 text-xs font-bold text-white shadow-lg hover:from-orange-600 hover:to-amber-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:top-24 lg:top-7 lg:px-5 lg:py-3 lg:text-sm"
         >
           <LogIn size={18} aria-hidden="true" />
           Login
-        </Link>
+        </a>
 
         {/* TOMBOL PANAH KIRI */}
         {slides.length > 1 && (
