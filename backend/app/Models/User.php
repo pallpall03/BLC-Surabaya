@@ -60,6 +60,15 @@ class User extends Authenticatable implements JWTSubject
         return $this->locked_at !== null;
     }
 
+    /**
+     * Penguncian akun karena salah password hanya berlaku untuk peserta.
+     * Role lain (admin, koordinator, instruktur, operator, dst.) tidak pernah dikunci.
+     */
+    public function dapatTerkunci(): bool
+    {
+        return $this->hasRole(Role::PESERTA);
+    }
+
     /** Akun nonaktif tidak boleh login dan token lamanya langsung ditolak. */
     public function isAktif(): bool
     {

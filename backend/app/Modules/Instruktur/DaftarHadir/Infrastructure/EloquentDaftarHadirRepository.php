@@ -5,6 +5,7 @@ namespace App\Modules\Instruktur\DaftarHadir\Infrastructure;
 use App\Modules\Admin\Data\LokasiBlc\Infrastructure\LokasiBlcModel;
 use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
 use App\Modules\Instruktur\DaftarHadir\Contracts\DaftarHadirRepository;
+use App\Modules\Instruktur\InstrukturProfile\Application\ResolveTimBlcInstruktur;
 use App\Modules\Instruktur\Ujian\Infrastructure\KategoriMateriModel;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -21,14 +22,9 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
 
     public function resolveInstrukturId(string $userId): ?int
     {
-        $id = TimBlcModel::query()
-            ->where('user_id', $userId)
-            ->where('role', 'instruktur')
-            ->where('is_delete', false)
-            ->orderBy('id')
-            ->value('id');
+        $tim = app(ResolveTimBlcInstruktur::class)->handle($userId);
 
-        return $id === null ? null : (int) $id;
+        return $tim === null ? null : (int) $tim->id;
     }
 
     public function listKelas(int $instrukturId, string $search = ''): array

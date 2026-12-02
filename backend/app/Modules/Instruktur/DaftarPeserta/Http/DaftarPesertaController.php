@@ -69,17 +69,22 @@ final class DaftarPesertaController extends Controller
         }
     }
 
-    /** PATCH /instruktur/daftar-peserta/{id}/validasi — body opsional {"tervalidasi": true|false}; tanpa body = balik status. */
+    /** PATCH /instruktur/daftar-peserta/{id}/validasi — body opsional {"status": "valid|menunggu|ditolak"} atau {"tervalidasi": true|false}; tanpa body = balik status. */
     public function validasi(Request $request, int $id, SetValidasiPeserta $useCase): JsonResponse
     {
-        $request->validate(['tervalidasi' => ['sometimes', 'boolean']]);
+        $request->validate([
+            'tervalidasi' => ['sometimes', 'boolean'],
+            'status' => ['sometimes', 'in:valid,menunggu,ditolak'],
+        ]);
 
         try {
-            $peserta = $useCase->handle(
-                $id,
-                $request->has('tervalidasi') ? $request->boolean('tervalidasi') : null,
-                $request->user()?->id,
-            );
+            $peserta = $request->filled('status')
+                ? $useCase->handleStatus($id, (string) $request->input('status'), $request->user()?->id)
+                : $useCase->handle(
+                    $id,
+                    $request->has('tervalidasi') ? $request->boolean('tervalidasi') : null,
+                    $request->user()?->id,
+                );
         } catch (ModelNotFoundException) {
             return $this->tidakDitemukan();
         }

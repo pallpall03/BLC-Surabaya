@@ -5,6 +5,7 @@ namespace App\Modules\Instruktur\DataRegistrasi\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
+use App\Modules\Instruktur\DaftarPeserta\Infrastructure\PesertaModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 
@@ -13,6 +14,12 @@ final class DataRegistrasiController extends Controller
     /** GET /instruktur/data-registrasi/peserta — akun hasil register publik peserta. */
     public function peserta(): JsonResponse
     {
+        // Akun dianggap sudah jadi peserta jika NIK atau emailnya sudah ada di tabel peserta (yang belum dihapus).
+        $nikPeserta = PesertaModel::query()->whereNotNull('nik')->pluck('nik')
+            ->map(fn ($nik): string => trim((string) $nik))->filter()->flip();
+        $emailPeserta = PesertaModel::query()->whereNotNull('email')->pluck('email')
+            ->map(fn ($email): string => mb_strtolower(trim((string) $email)))->filter()->flip();
+
         $data = User::query()
             ->whereHas('role', fn ($query) => $query->where('slug', 'peserta'))
             ->orderByDesc('created_at')
@@ -25,6 +32,8 @@ final class DataRegistrasiController extends Controller
                 'email' => $user->email,
                 'username' => $user->username,
                 'is_aktif' => (bool) $user->is_aktif,
+                'sudah_peserta' => $nikPeserta->has(trim((string) $user->nik))
+                    || $emailPeserta->has(mb_strtolower(trim((string) $user->email))),
                 'created_at' => $user->created_at?->toIso8601String(),
             ])
             ->all();
