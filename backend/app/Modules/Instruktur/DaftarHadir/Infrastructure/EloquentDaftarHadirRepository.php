@@ -447,6 +447,18 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
                 }
             }
 
+            // Peserta yang sudah mendaftar online ke kelas ini otomatis berstatus diterima.
+            DB::table('pendaftaran_kelas')
+                ->where('kelas_id', $kelasId)
+                ->whereIn('peserta_id', $pesertaIds)
+                ->where('status', 'menunggu')
+                ->update([
+                    'status' => 'diterima',
+                    'catatan' => null,
+                    'diproses_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
             return $this->pesertaKelas($instrukturId, $kelasId);
         });
     }
@@ -464,6 +476,18 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
                 ->where('peserta_id', $pesertaId)
                 ->where('is_delete', false)
                 ->update(['is_delete' => true]);
+
+            // Pendaftaran online yang sudah diterima ikut ditandai agar status peserta tidak keliru.
+            DB::table('pendaftaran_kelas')
+                ->where('kelas_id', $kelasId)
+                ->where('peserta_id', $pesertaId)
+                ->where('status', 'diterima')
+                ->update([
+                    'status' => 'ditolak',
+                    'catatan' => 'Dikeluarkan dari kelas oleh instruktur.',
+                    'diproses_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
             return true;
         });

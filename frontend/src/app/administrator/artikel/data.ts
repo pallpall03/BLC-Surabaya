@@ -56,7 +56,7 @@ const artikelAwal: Artikel[] = [
     kategoriIds: [2],
     ringkasan: "BLC Surabaya membuka kelas dasar komputer gratis untuk semua warga.",
     isi: "<p>BLC Surabaya membuka kelas dasar komputer gratis untuk semua warga. Materi meliputi pengenalan perangkat, pengolah kata, dan internet sehat.</p>",
-    foto: null,
+    foto: "/images/slide-2.png",
     penulis: "Super Admin",
     status: "aktif",
     dipublikasi: "2026-11-20",
@@ -144,7 +144,7 @@ function normalisasiCacheArtikel(): Artikel[] {
       kategoriIds,
       ringkasan: a.ringkasan ?? "",
       isi: a.isi ?? "",
-      foto: a.foto ?? null,
+      foto: normalisasiUrlFoto(a.foto),
       penulis: a.penulis ?? "Super Admin",
       status: a.status ?? "nonaktif",
       dipublikasi: a.dipublikasi ?? null,
@@ -162,11 +162,29 @@ type RawArtikel = {
   ringkasan?: string | null;
   konten?: string | null;
   gambar_utama?: string | null;
+  foto?: string | null;
+  gambar?: string | null;
   penulis?: string | null;
   is_aktif?: boolean;
   tanggal_publikasi?: string | null;
   updated_at?: string | null;
 };
+
+function normalisasiUrlFoto(src?: string | null): string | null {
+  if (!src) return null;
+  const bersih = src.trim();
+  if (!bersih) return null;
+  if (
+    bersih.startsWith("http://") ||
+    bersih.startsWith("https://") ||
+    bersih.startsWith("data:") ||
+    bersih.startsWith("blob:") ||
+    bersih.startsWith("/")
+  ) {
+    return bersih;
+  }
+  return `/storage/${bersih.replace(/^storage\//, "")}`;
+}
 
 type RawKategori = {
   id: number;
@@ -190,7 +208,7 @@ function mapArtikel(a: RawArtikel): Artikel {
     kategoriIds: ids,
     ringkasan: a.ringkasan ?? "",
     isi: a.konten ?? "",
-    foto: a.gambar_utama ?? null,
+    foto: normalisasiUrlFoto(a.gambar_utama ?? a.foto ?? a.gambar),
     penulis: a.penulis ?? "Super Admin",
     status: a.is_aktif ? "aktif" : "nonaktif",
     dipublikasi: a.tanggal_publikasi ? a.tanggal_publikasi.slice(0, 10) : null,

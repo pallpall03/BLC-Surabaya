@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 /** Menyiapkan akun uji login memakai akun @blc.test yang sudah ada di database (dibuat kalau belum ada).
  * NIK akun yang sudah punya NIK (mis. hasil salinan dari tim_blc) TIDAK diubah.
@@ -14,6 +15,10 @@ class LoginDemoSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            return;
+        }
+
         $akun = [
             ['email' => 'admin@blc.test', 'name' => 'Super Admin', 'username' => 'admin', 'role' => Role::SUPERADMIN, 'nik' => '3578000000000001'],
             ['email' => 'koordinator@blc.test', 'name' => 'Koordinator BLC', 'username' => 'koordinator', 'role' => Role::KOORDINATOR, 'nik' => '3578000000000002'],
@@ -43,7 +48,11 @@ class LoginDemoSeeder extends Seeder
             $user->name = $a['name'];
             $user->role_id = $role->id;
             $user->password = 'Password123';
-            $user->nik = $user->nik ?: $a['nik'];
+
+            if ($user->nik === null || $user->nik === '') {
+                $user->nik = $this->nikTersedia($a['nik'], $user);
+            }
+
             $user->forceFill(['status' => 'aktif', 'is_aktif' => true, 'failed_login_attempts' => 0, 'locked_at' => null]);
             $user->save();
         }

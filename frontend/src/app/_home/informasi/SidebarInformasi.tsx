@@ -61,7 +61,7 @@ export default function SidebarInformasi({
           return (
             <Link
               key={entry.id}
-              href={`/informasi/${entry.slug}`}
+              href={entry.slug === "daftar" ? "/informasi/pilih-tempat" : `/informasi/${entry.slug}`}
               aria-current={aktif ? "page" : undefined}
               className={`block px-3.5 py-2.5 text-xs transition ${
                 aktif

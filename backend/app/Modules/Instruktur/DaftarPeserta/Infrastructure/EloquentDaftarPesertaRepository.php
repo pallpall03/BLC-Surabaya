@@ -4,6 +4,7 @@ namespace App\Modules\Instruktur\DaftarPeserta\Infrastructure;
 
 use App\Modules\Admin\Data\LokasiBlc\Infrastructure\LokasiBlcModel;
 use App\Modules\Instruktur\DaftarPeserta\Contracts\DaftarPesertaRepository;
+use App\Modules\Participant\Pendaftaran\Application\PendaftaranKelasService;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -108,6 +109,9 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
             'status_validasi' => $valid ? 'valid' : 'menunggu',
         ])->save();
 
+        // Pendaftaran kelas dari landing page ikut diproses (masuk kelas bila valid).
+        app(PendaftaranKelasService::class)->sinkronValidasi($id);
+
         return $this->toArray($peserta->load(self::RELASI));
     }
 
@@ -119,6 +123,9 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
             'is_validated' => $status === 'valid',
             'status_validasi' => $status,
         ])->save();
+
+        // Pendaftaran kelas dari landing page ikut diproses (masuk kelas bila valid, ditolak bila ditolak).
+        app(PendaftaranKelasService::class)->sinkronValidasi($id);
 
         return $this->toArray($peserta->load(self::RELASI));
     }

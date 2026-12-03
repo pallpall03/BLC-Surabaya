@@ -33,6 +33,7 @@ final class ModuleRegistry
             \App\Modules\Participant\Modul\ModulServiceProvider::class,
             \App\Modules\Participant\Ujian\UjianServiceProvider::class,
             \App\Modules\Participant\Piagam\PiagamServiceProvider::class,
+            \App\Modules\Participant\Pendaftaran\PendaftaranServiceProvider::class,
             // Instruktur
             \App\Modules\Instruktur\DaftarPeserta\DaftarPesertaServiceProvider::class,
             \App\Modules\Instruktur\DaftarHadir\DaftarHadirServiceProvider::class,
