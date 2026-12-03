@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AdminModalPortal from "../components/AdminModalPortal";
+import { useAdminAction } from "../components/AdminActionDialog";
 import {
   Search,
   Plus,
@@ -37,6 +39,7 @@ const formAwal: FormTestimoni = {
 };
 
 export default function TestimoniPage() {
+  const { mintaAksi, dialogAksi } = useAdminAction();
   const [data, setData] = useState<Testimoni[]>([]);
   const [loading, setLoading] = useState(true);
   const [kataKunci, setKataKunci] = useState("");
@@ -203,19 +206,23 @@ export default function TestimoniPage() {
     }
   }
 
-  async function handleHapus(item: Testimoni) {
-    const yakin = window.confirm(
-      `Apakah kamu yakin ingin menghapus testimoni dari "${item.nama}"?`
-    );
-
-    if (!yakin) return;
-
-    await hapusTestimoni(item.id);
-    await muatData();
-
-    if (dataTampil.length === 1 && halaman > 1) {
-      setHalaman((prev) => prev - 1);
-    }
+  function handleHapus(item: Testimoni) {
+    mintaAksi({
+      judul: "Hapus testimoni?",
+      deskripsi: `Testimoni dari "${item.nama}" akan dihapus.`,
+      tombol: "Ya, Hapus",
+      judulBerhasil: "Testimoni berhasil dihapus",
+      jalankan: async () => {
+        const hasil = await hapusTestimoni(item.id);
+        setData((lama) => lama.filter((x) => x.id !== item.id));
+        if (dataTampil.length === 1 && halaman > 1) {
+          setHalaman((prev) => prev - 1);
+        }
+        return hasil === "lokal"
+          ? { lokal: true, pesan: "Penghapusan di server tidak dapat dipastikan. Perubahan hanya diterapkan ke cache lokal." }
+          : { pesan: `Testimoni dari "${item.nama}" telah dihapus.` };
+      },
+    });
   }
 
   async function handleUbahStatus(item: Testimoni, targetStatus: StatusTestimoni) {
@@ -650,11 +657,12 @@ export default function TestimoniPage() {
 
       {/* MODAL TAMBAH DAN UBAH */}
       {modalTerbuka && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-xl animate-in fade-in zoom-in-95 duration-150">
+        <AdminModalPortal>
+        <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="testimoni-modal-title" className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-xl bg-white shadow-xl animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
               <div>
-                <h2 className="text-base font-bold text-gray-800">
+                <h2 id="testimoni-modal-title" className="text-base font-bold text-gray-800">
                   {modeEdit ? "Ubah Testimoni" : "Tambah Testimoni Baru"}
                 </h2>
                 <p className="mt-0.5 text-xs text-gray-500">
@@ -667,6 +675,7 @@ export default function TestimoniPage() {
               <button
                 type="button"
                 onClick={tutupModal}
+                aria-label="Tutup form testimoni"
                 className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
               >
                 <X size={18} />
@@ -782,7 +791,9 @@ export default function TestimoniPage() {
             </form>
           </div>
         </div>
+        </AdminModalPortal>
       )}
+      {dialogAksi}
     </div>
   );
 }

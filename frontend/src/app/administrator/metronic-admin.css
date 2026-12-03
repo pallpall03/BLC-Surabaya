@@ -218,9 +218,13 @@
   font-weight: 500;
 }
 
-/* Input yang punya ikon di kiri (harus di bawah aturan input di atas) */
+/* Metronic memberi !important pada utilitas padding seperti px-3. */
 .admin-metronic .admin-page-content input.admin-input-ikon {
-  padding-left: 2.5rem;
+  padding-left: 3rem !important;
+}
+
+.admin-metronic .admin-page-content input.admin-input-aksi {
+  padding-right: 3.5rem !important;
 }
 
 .admin-metronic .admin-page-content textarea {

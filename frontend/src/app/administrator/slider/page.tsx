@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AdminModalPortal from "../components/AdminModalPortal";
+import { useAdminAction } from "../components/AdminActionDialog";
 import {
   ChevronDown,
   ChevronLeft,
@@ -56,6 +58,7 @@ function getGambarUrl(gambar?: string | null): string | null {
 }
 
 export default function FotoSliderAdminPage() {
+  const { mintaAksi, dialogAksi } = useAdminAction();
   const [daftar, setDaftar] = useState<FotoSlider[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [cari, setCari] = useState("");
@@ -202,20 +205,19 @@ export default function FotoSliderAdminPage() {
     }
   }
 
-  async function handleHapus(item: FotoSlider) {
-    const konfirmasi = window.confirm(
-      `Apakah Anda yakin ingin menghapus slider "${item.judul ?? "(tanpa judul)"}"?`
-    );
-    if (!konfirmasi) return;
-
-    try {
-      const berhasil = await hapusFotoSlider(item.id);
-      if (berhasil) {
+  function handleHapus(item: FotoSlider) {
+    const nama = item.judul ?? "(tanpa judul)";
+    mintaAksi({
+      judul: "Hapus slider?",
+      deskripsi: `Slider "${nama}" akan dihapus.`,
+      tombol: "Ya, Hapus",
+      judulBerhasil: "Slider berhasil dihapus",
+      jalankan: async () => {
+        if (!(await hapusFotoSlider(item.id))) throw new Error("Gagal menghapus slider.");
         setDaftar((prev) => prev.filter((x) => x.id !== item.id));
-      }
-    } catch (err: any) {
-      alert(err.message || "Gagal menghapus slider");
-    }
+        return { pesan: `Slider "${nama}" telah dihapus.` };
+      },
+    });
   }
 
   async function handleToggleStatus(id: number, statusBaru: boolean) {
@@ -524,16 +526,18 @@ export default function FotoSliderAdminPage() {
 
       {/* MODAL FORM */}
       {modalTerbuka && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl overflow-hidden">
+        <AdminModalPortal>
+        <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-labelledby="slider-modal-title" className="relative my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             {/* Header Modal */}
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
-              <h2 className="text-lg font-bold text-slate-800">
+              <h2 id="slider-modal-title" className="text-lg font-bold text-slate-800">
                 {idUbah ? "Ubah Data Slider" : "Tambah Data Slider"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalTerbuka(false)}
+                aria-label="Tutup form slider"
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
               >
                 <X size={18} />
@@ -541,7 +545,7 @@ export default function FotoSliderAdminPage() {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSimpan} className="max-h-[85vh] overflow-y-auto p-6 space-y-5">
+            <form onSubmit={handleSimpan} className="min-h-0 overflow-y-auto p-6 space-y-5">
               {galat && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
                   {galat}
@@ -660,7 +664,9 @@ export default function FotoSliderAdminPage() {
             </form>
           </div>
         </div>
+        </AdminModalPortal>
       )}
+      {dialogAksi}
     </div>
   );
 }

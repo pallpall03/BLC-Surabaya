@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
   KeyRound,
@@ -227,6 +228,11 @@ export default function UbahPasswordPage() {
     return daftarRole.find((item) => item.value === role)?.label ?? role;
   }
 
+  const modalRoot =
+    typeof document === "undefined"
+      ? null
+      : document.querySelector(".admin-metronic") ?? document.body;
+
   return (
     <div className="space-y-6">
       {/* INFORMASI */}
@@ -441,13 +447,14 @@ export default function UbahPasswordPage() {
       </section>
 
       {/* MODAL UBAH PASSWORD */}
-      {userDipilih && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+      {userDipilih && modalRoot && createPortal(
+        <div className="admin-page-content contents">
+        <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="ubah-password-title"
-            className="card w-full max-w-md overflow-hidden"
+            className="card my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto"
           >
             <div className="card-header flex items-center justify-between">
               <div>
@@ -493,7 +500,7 @@ export default function UbahPasswordPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimal 8 karakter"
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 pr-11 text-sm outline-none focus:border-blue-500"
+                      className="admin-input-aksi w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
                       minLength={8}
                       autoComplete="new-password"
                       required
@@ -520,7 +527,7 @@ export default function UbahPasswordPage() {
                       value={konfirmasi}
                       onChange={(e) => setKonfirmasi(e.target.value)}
                       placeholder="Ulangi password baru"
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 pr-11 text-sm outline-none focus:border-blue-500"
+                      className="admin-input-aksi w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
                       autoComplete="new-password"
                       required
                     />
@@ -579,6 +586,8 @@ export default function UbahPasswordPage() {
             </form>
           </section>
         </div>
+        </div>,
+        modalRoot
       )}
     </div>
   );

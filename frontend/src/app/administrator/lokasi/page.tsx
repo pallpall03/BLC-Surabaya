@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AdminModalPortal from "../components/AdminModalPortal";
+import { useAdminAction } from "../components/AdminActionDialog";
 import {
   MapPin,
   Search,
@@ -40,6 +42,7 @@ const formAwal: FormLokasi & { mapsUrl?: string } = {
 };
 
 export default function HalamanLokasi() {
+  const { mintaAksi, dialogAksi } = useAdminAction();
   const [daftar, setDaftar] = useState<Lokasi[]>([]);
   const [cari, setCari] = useState("");
   const [modal, setModal] = useState(false);
@@ -185,18 +188,22 @@ export default function HalamanLokasi() {
     }
   }
 
-  async function handleHapus(lokasi: Lokasi) {
-    const yakin = window.confirm(
-      `Apakah kamu yakin ingin menghapus ${lokasi.nama_blc}?`
-    );
-
-    if (!yakin) return;
-
-    await hapusLokasi(lokasi.id);
-
-    setDaftar((sebelumnya) =>
-      (Array.isArray(sebelumnya) ? sebelumnya : []).filter((item) => item.id !== lokasi.id)
-    );
+  function handleHapus(lokasi: Lokasi) {
+    mintaAksi({
+      judul: "Hapus lokasi?",
+      deskripsi: `Lokasi "${lokasi.nama_blc}" akan dihapus.`,
+      tombol: "Ya, Hapus",
+      judulBerhasil: "Lokasi berhasil dihapus",
+      jalankan: async () => {
+        const hasil = await hapusLokasi(lokasi.id);
+        setDaftar((sebelumnya) =>
+          (Array.isArray(sebelumnya) ? sebelumnya : []).filter((item) => item.id !== lokasi.id)
+        );
+        return hasil === "lokal"
+          ? { lokal: true, pesan: "Penghapusan di server tidak dapat dipastikan. Perubahan hanya diterapkan ke cache lokal." }
+          : { pesan: `Lokasi "${lokasi.nama_blc}" telah dihapus.` };
+      },
+    });
   }
 
   async function handleStatus(lokasi: Lokasi) {
@@ -442,11 +449,12 @@ export default function HalamanLokasi() {
 
       {/* MODAL TAMBAH / EDIT */}
       {modal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
-          <div className="my-auto w-full max-w-lg rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <AdminModalPortal>
+        <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-labelledby="lokasi-modal-title" className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
               <div>
-                <h3 className="font-semibold text-slate-800">
+                <h3 id="lokasi-modal-title" className="font-semibold text-slate-800">
                   {editId ? "Edit Lokasi Cabang" : "Tambah Lokasi Cabang"}
                 </h3>
                 <p className="text-xs text-slate-400">
@@ -456,13 +464,14 @@ export default function HalamanLokasi() {
 
               <button
                 onClick={() => setModal(false)}
+                aria-label="Tutup form lokasi"
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="max-h-[65vh] space-y-4 overflow-y-auto p-6">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
                   Nama Cabang BLC *
@@ -616,7 +625,7 @@ export default function HalamanLokasi() {
               )}
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
               <button
                 onClick={() => setModal(false)}
                 className="rounded-xl px-4 py-2 text-sm text-slate-600 hover:bg-slate-200"
@@ -633,7 +642,9 @@ export default function HalamanLokasi() {
             </div>
           </div>
         </div>
+        </AdminModalPortal>
       )}
+      {dialogAksi}
     </div>
   );
 }

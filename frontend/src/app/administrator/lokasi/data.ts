@@ -308,7 +308,8 @@ export async function simpanLokasi(
   }
 }
 
-export async function hapusLokasi(id: number): Promise<void> {
+export async function hapusLokasi(id: number): Promise<"server" | "lokal"> {
+  let hasil: "server" | "lokal" = "server";
   try {
     const res = await fetch(`${API_BASE}/lokasi-blc/${id}`, {
       method: "DELETE",
@@ -318,8 +319,10 @@ export async function hapusLokasi(id: number): Promise<void> {
     if (!res.ok) throw new Error("Gagal menghapus dari server");
   } catch (e) {
     console.warn("Gagal hapus dari API, hapus lokal saja:", e);
+    hasil = "lokal";
   } finally {
     const lama = baca();
     tulis(lama.filter((lokasi) => lokasi.id !== id));
   }
+  return hasil;
 }

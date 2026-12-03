@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AdminModalPortal from "../components/AdminModalPortal";
+import { useAdminAction } from "../components/AdminActionDialog";
 import {
   ChevronDown,
   ChevronUp,
@@ -24,6 +26,7 @@ import {
 } from "@/app/administrator/faq/data";
 
 export default function HalamanFaq() {
+  const { mintaAksi, dialogAksi } = useAdminAction();
   const [daftar, setDaftar] = useState<Faq[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [cari, setCari] = useState("");
@@ -113,16 +116,20 @@ export default function HalamanFaq() {
   }
 
   // Menghapus FAQ
-  async function handleHapus(f: Faq) {
-    const yakin = window.confirm(
-      `Apakah kamu yakin ingin menghapus FAQ "${f.pertanyaan}"?`
-    );
-
-    if (!yakin) return;
-
-    await hapusFaq(f.id);
-
-    setDaftar((d) => d.filter((x) => x.id !== f.id));
+  function handleHapus(f: Faq) {
+    mintaAksi({
+      judul: "Hapus FAQ?",
+      deskripsi: `FAQ "${f.pertanyaan}" akan dihapus.`,
+      tombol: "Ya, Hapus",
+      judulBerhasil: "FAQ berhasil dihapus",
+      jalankan: async () => {
+        const hasil = await hapusFaq(f.id);
+        setDaftar((d) => d.filter((x) => x.id !== f.id));
+        return hasil === "lokal"
+          ? { lokal: true, pesan: "Penghapusan di server tidak dapat dipastikan. Perubahan hanya diterapkan ke cache lokal." }
+          : { pesan: `FAQ "${f.pertanyaan}" telah dihapus.` };
+      },
+    });
   }
 
   // Mengaktifkan atau menonaktifkan FAQ
@@ -300,7 +307,7 @@ export default function HalamanFaq() {
               value={cari}
               onChange={(e) => setCari(e.target.value)}
               placeholder="Cari pertanyaan..."
-              className={`${inputClass} bg-slate-50 pl-9`}
+              className={`${inputClass} admin-input-ikon bg-slate-50 pl-9`}
             />
           </div>
 
@@ -438,15 +445,16 @@ export default function HalamanFaq() {
 
       {/* MODAL TAMBAH / UBAH */}
       {modal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+        <AdminModalPortal>
+        <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
 
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="faq-modal-title" className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
 
             {/* HEADER MODAL */}
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
 
               <div>
-                <h4 className="font-semibold text-slate-800">
+                <h4 id="faq-modal-title" className="font-semibold text-slate-800">
                   {modal.id ? "Ubah FAQ" : "Tambah FAQ"}
                 </h4>
 
@@ -466,7 +474,7 @@ export default function HalamanFaq() {
             </div>
 
             {/* FORM */}
-            <div className="space-y-5 p-6">
+            <div className="space-y-5 overflow-y-auto p-6">
 
               {/* PERTANYAAN */}
               <div>
@@ -555,7 +563,7 @@ export default function HalamanFaq() {
             </div>
 
             {/* FOOTER MODAL */}
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
 
               <button
                 onClick={() => setModal(null)}
@@ -575,8 +583,10 @@ export default function HalamanFaq() {
 
           </div>
         </div>
+        </AdminModalPortal>
       )}
 
+      {dialogAksi}
     </div>
   );
 }
