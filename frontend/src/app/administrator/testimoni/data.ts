@@ -48,13 +48,16 @@ function simpanCache(data: Testimoni[]) {
   }
 }
 
-function kabariPerubahan(data?: Testimoni[]) {
+function kabariPerubahan(data?: Testimoni[], wajibBerhasil = false) {
+  if (typeof window === "undefined" && wajibBerhasil) {
+    throw new Error("Gagal menyimpan perubahan di cache lokal.");
+  }
   if (typeof window !== "undefined") {
     if (data) {
       try {
         localStorage.setItem(KEY, JSON.stringify(data));
       } catch {
-        // Abaikan
+        if (wajibBerhasil) throw new Error("Gagal menyimpan perubahan di cache lokal.");
       }
     }
     window.dispatchEvent(new Event("testimoni-berubah"));
@@ -186,7 +189,8 @@ export async function simpanTestimoni(
   }
 }
 
-export async function hapusTestimoni(id: number): Promise<void> {
+export async function hapusTestimoni(id: number): Promise<"server" | "lokal"> {
+  let hasil: "server" | "lokal" = "server";
   try {
     const res = await fetch(`${API_BASE_URL}/testimoni/${id}`, {
       method: "DELETE",
@@ -195,11 +199,13 @@ export async function hapusTestimoni(id: number): Promise<void> {
     if (!res.ok) throw new Error("API delete error");
   } catch (e) {
     console.warn("API delete gagal, fallback lokal:", e);
+    hasil = "lokal";
   } finally {
     const data = bacaData();
     const sisa = data.filter((item) => item.id !== id);
-    kabariPerubahan(sisa);
+    kabariPerubahan(sisa, hasil === "lokal");
   }
+  return hasil;
 }
 
 export async function ubahStatusTestimoni(

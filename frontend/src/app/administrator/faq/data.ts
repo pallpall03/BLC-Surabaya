@@ -92,12 +92,12 @@ function bacaCache(): Faq[] {
 }
 
 // Menyimpan data ke localStorage
-function tulisCache(data: Faq[]) {
+function tulisCache(data: Faq[], wajibBerhasil = false) {
   try {
     window.localStorage.setItem(KUNCI, JSON.stringify(data));
     window.dispatchEvent(new Event("faq-berubah"));
   } catch {
-    // Abaikan jika penyimpanan gagal
+    if (wajibBerhasil) throw new Error("Gagal menyimpan perubahan di cache lokal.");
   }
 }
 
@@ -193,7 +193,8 @@ export async function simpanFaq(data: FormFaq, id?: number): Promise<Faq> {
 }
 
 // Menghapus FAQ
-export async function hapusFaq(id: number): Promise<void> {
+export async function hapusFaq(id: number): Promise<"server" | "lokal"> {
+  let hasil: "server" | "lokal" = "server";
   try {
     const res = await fetch(`${API_BASE}/${id}`, {
       method: "DELETE",
@@ -204,15 +205,12 @@ export async function hapusFaq(id: number): Promise<void> {
       const errJson = await res.json().catch(() => null);
       throw new Error(errJson?.message || `Gagal menghapus FAQ (${res.status})`);
     }
-
-    // Hapus dari cache lokal
-    tulisCache(bacaCache().filter((f) => f.id !== id));
-    return;
   } catch (err: unknown) {
     console.error("Gagal hapus dari API, fallback ke localStorage:", err);
-    tulisCache(bacaCache().filter((f) => f.id !== id));
-    return;
+    hasil = "lokal";
   }
+  tulisCache(bacaCache().filter((f) => f.id !== id), hasil === "lokal");
+  return hasil;
 }
 
 // Mengubah status FAQ (aktif/nonaktif)

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import AdminModalPortal from "../components/AdminModalPortal";
+import { useAdminAction } from "../components/AdminActionDialog";
 import * as XLSX from "xlsx";
 import {
   Search,
@@ -71,6 +73,7 @@ const FORM_KOSONG: FormTamu = {
 };
 
 export default function BukuTamuPage() {
+  const { mintaAksi, dialogAksi } = useAdminAction();
   const [data, setData] = useState<BukuTamuAdmin[]>([]);
   const [opsi, setOpsi] = useState<PengunjungOpsi>({
     blc: [],
@@ -90,8 +93,6 @@ export default function BukuTamuPage() {
   const [halaman, setHalaman] = useState(1);
 
   const [dataDipilih, setDataDipilih] = useState<BukuTamuAdmin | null>(null);
-  const [konfirmasiHapus, setKonfirmasiHapus] = useState<number | null>(null);
-  const [sedangHapus, setSedangHapus] = useState(false);
   const [toggleId, setToggleId] = useState<number | null>(null);
 
   const [modalFormBuka, setModalFormBuka] = useState(false);
@@ -350,24 +351,21 @@ export default function BukuTamuPage() {
     }
   }
 
-  async function hapusPengunjung(id: number) {
-    setSedangHapus(true);
-    setGalat("");
-    try {
-      await hapusBukuTamuAdmin(id);
-      setData((sebelumnya) => sebelumnya.filter((item) => item.id !== id));
-      setKonfirmasiHapus(null);
-      if (dataHalaman.length === 1 && halaman > 1) {
-        setHalaman((sebelumnya) => sebelumnya - 1);
-      }
-      tampilkanNotifikasi("Data pengunjung berhasil dihapus.");
-    } catch (err) {
-      setGalat(
-        err instanceof Error ? err.message : "Gagal menghapus data pengunjung."
-      );
-    } finally {
-      setSedangHapus(false);
-    }
+  function hapusPengunjung(item: BukuTamuAdmin) {
+    mintaAksi({
+      judul: "Hapus data pengunjung?",
+      deskripsi: `Data pengunjung "${item.nama}" akan dihapus dari buku tamu.`,
+      tombol: "Ya, Hapus",
+      judulBerhasil: "Data pengunjung berhasil dihapus",
+      jalankan: async () => {
+        await hapusBukuTamuAdmin(item.id);
+        setData((sebelumnya) => sebelumnya.filter((data) => data.id !== item.id));
+        if (dataHalaman.length === 1 && halaman > 1) {
+          setHalaman((sebelumnya) => sebelumnya - 1);
+        }
+        return { pesan: `Data pengunjung "${item.nama}" telah dihapus.` };
+      },
+    });
   }
 
   function exportExcel() {
@@ -762,7 +760,7 @@ export default function BukuTamuPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setKonfirmasiHapus(item.id)}
+                          onClick={() => hapusPengunjung(item)}
                           title="Hapus data"
                           className="rounded-lg border border-red-200 p-2 text-red-600 transition hover:bg-red-50"
                         >
@@ -912,16 +910,17 @@ export default function BukuTamuPage() {
 
       {/* Modal tambah / edit pengunjung */}
       {modalFormBuka && (
+        <AdminModalPortal>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-black/50 p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setModalFormBuka(false);
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="pengunjung-modal-title" className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
             <div className="sticky top-0 flex items-center justify-between border-b border-gray-200 bg-white px-6 py-4">
               <div>
-                <h3 className="text-lg font-bold text-gray-900">
+                <h3 id="pengunjung-modal-title" className="text-lg font-bold text-gray-900">
                   {editId !== null
                     ? "Edit Data Pengunjung"
                     : "Tambah Data Pengunjung"}
@@ -1259,42 +1258,10 @@ export default function BukuTamuPage() {
             </form>
           </div>
         </div>
+        </AdminModalPortal>
       )}
 
-      {/* Modal konfirmasi hapus */}
-      {konfirmasiHapus !== null && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-              <Trash2 size={22} />
-            </div>
-            <h3 className="mt-4 text-center text-lg font-bold text-gray-900">
-              Hapus Data Pengunjung?
-            </h3>
-            <p className="mt-2 text-center text-sm text-gray-500">
-              Data pengunjung akan dihapus dari daftar buku tamu.
-            </p>
-            <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                disabled={sedangHapus}
-                onClick={() => setKonfirmasiHapus(null)}
-                className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={sedangHapus}
-                onClick={() => void hapusPengunjung(konfirmasiHapus)}
-                className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-              >
-                {sedangHapus ? "Menghapus..." : "Ya, Hapus"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {dialogAksi}
     </div>
   );
 }
