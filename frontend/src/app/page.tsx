@@ -33,6 +33,7 @@ export default async function HalamanHome({
     __kontak?: string;
     __tim?: string;
     tahap?: string;
+    kelas_id?: string;
     lokasi_id?: string;
     lokasi?: string;
     materi_id?: string;
@@ -51,6 +52,7 @@ export default async function HalamanHome({
     __kontak,
     __tim,
     tahap,
+    kelas_id,
     lokasi_id,
     lokasi,
     materi_id,
@@ -63,15 +65,31 @@ export default async function HalamanHome({
   if (__informasi === "index") {
     redirect("/informasi/profil-blc");
   }
-  if (__informasi === "pilih-tempat") return <PilihTempatPage />;
+  if (__informasi === "pilih-tempat") {
+    return (
+      <div className="public-landing min-h-screen bg-gray-50 text-slate-700">
+        <Navbar />
+        <div className="pt-16">
+          <PilihTempatPage />
+        </div>
+        <Footer />
+      </div>
+    );
+  }
   if (__informasi === "daftar") {
-    if (tahap !== "form" && !(lokasi_id && lokasi && materi_id && materi && tanggal && jadwal_id && jam)) {
+    if (!kelas_id && tahap !== "form" && !(lokasi_id && lokasi && materi_id && materi && tanggal && jadwal_id && jam)) {
       return <PilihTempatPage />;
     }
     return (
-      <Suspense fallback={<p>Memeriksa pilihan jadwal...</p>}>
-        <DaftarPage />
-      </Suspense>
+      <div className="public-landing min-h-screen bg-gray-50 text-slate-700">
+        <Navbar />
+        <div className="pt-16">
+          <Suspense fallback={<p className="p-10 text-center text-sm">Memeriksa pilihan kelas...</p>}>
+            <DaftarPage />
+          </Suspense>
+        </div>
+        <Footer />
+      </div>
     );
   }
   if (__informasi === "faq") return <InformasiFaqPage />;

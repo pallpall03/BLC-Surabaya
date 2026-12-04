@@ -2,6 +2,7 @@
 
 namespace App\Modules\Instruktur\Ujian\Http;
 
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use App\Http\Controllers\Controller;
 use App\Modules\Instruktur\DaftarHadir\Contracts\DaftarHadirRepository;
 use App\Modules\Instruktur\Ujian\Application\ListUjian;
@@ -132,7 +133,7 @@ final class UjianController extends Controller
                 'integer',
                 Rule::exists('kelas', 'id')
                     ->where('is_delete', false)
-                    ->where('instruktur_id', $instrukturId),
+                    ->whereIn('instruktur_id', RekanSatuBlc::ids($instrukturId)),
             ],
             'mulai' => [$wajib, 'date'],
             'selesai' => [$wajib, 'date'],

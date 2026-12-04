@@ -73,6 +73,8 @@ export default function Navbar() {
   }, []);
 
   function alamatInformasi(slug: string) {
+    // Menu "Daftar" langsung membuka daftar pelatihan (pilih kelas, jadwal, dan kuota peserta).
+    if (slug === "daftar") return "/informasi/pilih-tempat";
     return `/informasi/${slug}`;
   }
 

@@ -158,7 +158,7 @@ export default function Footer() {
             <Link className="hover:text-orange-400" href="/informasi/standar-layanan">Standar Pelayanan</Link>
             <Link className="hover:text-orange-400" href="/kontak">Kontak</Link>
             <Link className="hover:text-orange-400" href="/informasi/belajar">Pembelajaran</Link>
-            <Link className="hover:text-orange-400" href="/informasi/daftar">Pendaftaran</Link>
+            <Link className="hover:text-orange-400" href="/informasi/pilih-tempat">Pendaftaran</Link>
             <Link className="hover:text-orange-400" href="/informasi/faq">FAQ</Link>
           </div>
         </div>

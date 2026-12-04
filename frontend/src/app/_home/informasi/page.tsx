@@ -59,7 +59,7 @@ export default function DaftarInformasiPage() {
               return (
                 <Link
                   key={item.id}
-                  href={`/informasi/${item.slug}`}
+                  href={item.slug === "daftar" ? "/informasi/pilih-tempat" : `/informasi/${item.slug}`}
                   className="glass-amber flex items-center gap-4 rounded-2xl p-5 transition hover:-translate-y-1 hover:shadow-xl"
                 >
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600">

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Instruktur\Ujian\Infrastructure;
 
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use App\Modules\Instruktur\Ujian\Contracts\UjianRepository;
 use App\Modules\Koordinator\Monitoring\Infrastructure\MasterUjianModel;
 use App\Modules\Koordinator\Monitoring\Infrastructure\SoalUjianModel;
@@ -357,7 +358,7 @@ final class EloquentUjianRepository implements UjianRepository
     private function kelasQuery(int $instrukturId): Builder
     {
         return KelasModel::query()
-            ->where('instruktur_id', $instrukturId)
+            ->whereIn('instruktur_id', RekanSatuBlc::ids($instrukturId))
             ->where('is_delete', false);
     }
 
@@ -367,7 +368,7 @@ final class EloquentUjianRepository implements UjianRepository
             ->where('jadwal_ujian.is_delete', false)
             ->whereHas('masterUjian', fn ($query) => $query->where('master_ujian.is_delete', false))
             ->whereHas('kelas', fn ($query) => $query
-                ->where('kelas.instruktur_id', $instrukturId)
+                ->whereIn('kelas.instruktur_id', RekanSatuBlc::ids($instrukturId))
                 ->where('kelas.is_delete', false));
     }
 

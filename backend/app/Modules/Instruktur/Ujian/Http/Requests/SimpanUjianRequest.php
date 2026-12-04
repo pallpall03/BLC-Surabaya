@@ -2,6 +2,7 @@
 
 namespace App\Modules\Instruktur\Ujian\Http\Requests;
 
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use App\Modules\Instruktur\DaftarHadir\Contracts\DaftarHadirRepository;
 use App\Modules\Instruktur\DaftarHadir\Infrastructure\KelasModel;
 use Illuminate\Foundation\Http\FormRequest;
@@ -71,7 +72,7 @@ final class SimpanUjianRequest extends FormRequest
                 'integer',
                 Rule::exists('kelas', 'id')
                     ->where('is_delete', false)
-                    ->where('instruktur_id', $this->instrukturId()),
+                    ->whereIn('instruktur_id', RekanSatuBlc::ids((int) $this->instrukturId())),
             ],
             'tipe' => [$wajib, Rule::in(['pretest', 'posttest'])],
             'durasi_menit' => [$wajib, 'integer', 'min:1', 'max:480'],
