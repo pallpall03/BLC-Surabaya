@@ -2,6 +2,7 @@
 
 namespace App\Modules\Instruktur\DaftarHadir\Http\Requests;
 
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -105,6 +106,16 @@ final class SimpanKelasRequest extends FormRequest
     public function rules(): array
     {
         $wajib = $this->isMethod('POST') ? 'required' : 'sometimes';
+
+        // Kelas hanya boleh dibuka di BLC tempat instruktur ditempatkan, supaya pendaftar
+        // kelas masuk ke instruktur di BLC yang sama.
+        $lokasiRule = Rule::exists('lokasi_blc', 'id')
+            ->where('is_delete', false)
+            ->where('aktif', true);
+        $lokasiInstruktur = RekanSatuBlc::lokasiDariUser($this->user()?->getAuthIdentifier());
+        if ($lokasiInstruktur !== null) {
+            $lokasiRule->where('id', $lokasiInstruktur);
+        }
         $materiWajib = $this->isMethod('POST') ? 'required_without:jadwal' : 'sometimes';
 
         return [
@@ -167,9 +178,7 @@ final class SimpanKelasRequest extends FormRequest
             'lokasi_blc_id' => [
                 $wajib,
                 'integer',
-                Rule::exists('lokasi_blc', 'id')
-                    ->where('is_delete', false)
-                    ->where('aktif', true),
+                $lokasiRule,
             ],
             'kapasitas' => [$wajib, 'integer', 'min:1', 'max:500'],
         ];
@@ -203,7 +212,7 @@ final class SimpanKelasRequest extends FormRequest
             'tanggal.min' => 'Pilih minimal satu tanggal.',
             'tanggal.*.date_format' => 'Format tanggal kelas tidak valid.',
             'lokasi_blc_id.required' => 'BLC wajib dipilih.',
-            'lokasi_blc_id.exists' => 'BLC tidak ditemukan atau sudah tidak aktif.',
+            'lokasi_blc_id.exists' => 'BLC tidak ditemukan, sudah tidak aktif, atau bukan BLC tempat Anda ditempatkan.',
             'kapasitas.required' => 'Kapasitas kelas wajib diisi.',
             'kapasitas.min' => 'Kapasitas kelas minimal 1.',
             'kapasitas.max' => 'Kapasitas kelas maksimal 500.',

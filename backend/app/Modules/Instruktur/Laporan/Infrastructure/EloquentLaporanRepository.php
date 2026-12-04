@@ -2,6 +2,7 @@
 
 namespace App\Modules\Instruktur\Laporan\Infrastructure;
 
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use App\Modules\Instruktur\InstrukturProfile\Application\ResolveTimBlcInstruktur;
 use App\Modules\Instruktur\DaftarHadir\Infrastructure\KelasModel;
 use App\Modules\Instruktur\DaftarHadir\Infrastructure\KelasPesertaModel;
@@ -330,14 +331,14 @@ final class EloquentLaporanRepository implements LaporanRepository
     private function query(int $instrukturId): Builder
     {
         return LaporanHarianModel::query()
-            ->where('instruktur_id', $instrukturId)
+            ->whereIn('instruktur_id', RekanSatuBlc::ids($instrukturId))
             ->with(['kelas.materi']);
     }
 
     private function kelasQuery(int $instrukturId): Builder
     {
         return KelasModel::query()
-            ->where('instruktur_id', $instrukturId)
+            ->whereIn('instruktur_id', RekanSatuBlc::ids($instrukturId))
             ->where('is_delete', false);
     }
 
@@ -356,7 +357,7 @@ final class EloquentLaporanRepository implements LaporanRepository
             $kelas = $this->kelasQuery($instrukturId)->lockForUpdate()->find($kelasId);
             if ($kelas === null) {
                 throw ValidationException::withMessages([
-                    'kelas_id' => 'Kelas tidak ditemukan atau bukan milik instruktur ini.',
+                    'kelas_id' => 'Kelas tidak ditemukan atau bukan milik BLC instruktur ini.',
                 ]);
             }
 
@@ -376,7 +377,8 @@ final class EloquentLaporanRepository implements LaporanRepository
         }
 
         $attributes = [
-            'instruktur_id' => $instrukturId,
+            // Pemilik laporan tetap pembuatnya, walau rekan satu BLC yang mengedit.
+            'instruktur_id' => $model?->instruktur_id ?? $instrukturId,
             'kelas_id' => $kelasId,
             'hadir' => $hadir,
             'total' => $jumlah,

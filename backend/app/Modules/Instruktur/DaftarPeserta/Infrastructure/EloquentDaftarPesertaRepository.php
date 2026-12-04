@@ -5,11 +5,14 @@ namespace App\Modules\Instruktur\DaftarPeserta\Infrastructure;
 use App\Modules\Admin\Data\LokasiBlc\Infrastructure\LokasiBlcModel;
 use App\Modules\Instruktur\DaftarPeserta\Contracts\DaftarPesertaRepository;
 use App\Modules\Participant\Pendaftaran\Application\PendaftaranKelasService;
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Implementasi Eloquent untuk Daftar Peserta (Instruktur).
- * Instruktur bersifat global (tidak dibatasi area), jadi tidak ada filter lokasi otomatis.
+ * Data peserta dibatasi per lokasi BLC: instruktur hanya melihat dan mengelola peserta
+ * yang terdaftar di BLC tempatnya ditempatkan (lihat lingkup()).
  */
 final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
 {
@@ -17,7 +20,7 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
 
     public function all(): array
     {
-        return PesertaModel::with(self::RELASI)
+        return $this->lingkup(PesertaModel::with(self::RELASI))
             ->orderBy('nama_lengkap')
             ->orderBy('id')
             ->get()
@@ -65,13 +68,19 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
 
     public function find(int $id): mixed
     {
-        $peserta = PesertaModel::with(self::RELASI)->find($id);
+        $peserta = $this->lingkup(PesertaModel::with(self::RELASI))->find($id);
 
         return $peserta ? $this->toArray($peserta) : null;
     }
 
     public function create(array $data): mixed
     {
+        $lokasiId = RekanSatuBlc::lokasiDariUser(auth('api')->id());
+        if ($lokasiId !== null) {
+            // Peserta yang dicatat instruktur selalu masuk ke BLC instruktur itu.
+            $data['lokasi_blc_id'] = $lokasiId;
+        }
+
         $peserta = new PesertaModel($this->toDatabase($data));
         $peserta->forceFill([
             'is_delete' => false,
@@ -84,7 +93,7 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
 
     public function update(int $id, array $data): mixed
     {
-        $peserta = PesertaModel::findOrFail($id);
+        $peserta = $this->lingkup(PesertaModel::query())->findOrFail($id);
         $attributes = $this->toDatabase($data);
 
         if ($attributes !== []) {
@@ -96,14 +105,14 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
 
     public function delete(int $id): void
     {
-        PesertaModel::findOrFail($id)->forceFill(['is_delete' => true])->save();
+        $this->lingkup(PesertaModel::query())->findOrFail($id)->forceFill(['is_delete' => true])->save();
     }
 
     public function setValidasi(int $id, bool $valid, ?int $oleh): mixed
     {
         // Skema aktif tidak menyimpan waktu atau pelaku validasi; $oleh dipertahankan
         // agar signature kontrak dan pemanggil yang sudah ada tetap kompatibel.
-        $peserta = PesertaModel::findOrFail($id);
+        $peserta = $this->lingkup(PesertaModel::query())->findOrFail($id);
         $peserta->forceFill([
             'is_validated' => $valid,
             'status_validasi' => $valid ? 'valid' : 'menunggu',
@@ -118,7 +127,7 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
     public function setStatus(int $id, string $status, ?int $oleh): mixed
     {
         // status: valid | menunggu | ditolak. is_validated hanya true untuk 'valid'.
-        $peserta = PesertaModel::findOrFail($id);
+        $peserta = $this->lingkup(PesertaModel::query())->findOrFail($id);
         $peserta->forceFill([
             'is_validated' => $status === 'valid',
             'status_validasi' => $status,
@@ -134,6 +143,10 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
     {
         return [
             'lokasi_blc' => LokasiBlcModel::aktif()
+                ->when(
+                    RekanSatuBlc::lokasiDariUser(auth('api')->id()),
+                    fn ($query, $lokasiId) => $query->where('id', $lokasiId),
+                )
                 ->orderBy('nama_blc')
                 ->get(['id', 'nama_blc'])
                 ->map(fn ($l) => ['id' => $l->id, 'nama' => $l->nama_blc])
@@ -148,10 +161,42 @@ final class EloquentDaftarPesertaRepository implements DaftarPesertaRepository
         ];
     }
 
+    /**
+     * Batasi ke peserta di BLC instruktur yang login: peserta yang tercatat di BLC itu,
+     * atau yang mendaftar / sudah masuk ke kelas di BLC itu. Instruktur tanpa lokasi BLC
+     * tidak melihat peserta apa pun (lengkapi lokasi di data Tim BLC).
+     */
+    private function lingkup(Builder $query): Builder
+    {
+        $lokasiId = RekanSatuBlc::lokasiDariUser(auth('api')->id());
+        if ($lokasiId === null) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $w) use ($lokasiId): void {
+            $w->where('peserta.lokasi_blc_id', $lokasiId)
+                ->orWhereExists(function ($q) use ($lokasiId): void {
+                    $q->select(DB::raw(1))
+                        ->from('pendaftaran_kelas as pk')
+                        ->join('kelas as k', 'k.id', '=', 'pk.kelas_id')
+                        ->whereColumn('pk.peserta_id', 'peserta.id')
+                        ->where('k.lokasi_blc_id', $lokasiId);
+                })
+                ->orWhereExists(function ($q) use ($lokasiId): void {
+                    $q->select(DB::raw(1))
+                        ->from('kelas_peserta as kp')
+                        ->join('kelas as k', 'k.id', '=', 'kp.kelas_id')
+                        ->whereColumn('kp.peserta_id', 'peserta.id')
+                        ->where('kp.is_delete', false)
+                        ->where('k.lokasi_blc_id', $lokasiId);
+                });
+        });
+    }
+
     /** @param  array<string, mixed>  $filter */
     private function query(array $filter, bool $denganStatus): Builder
     {
-        $query = PesertaModel::query();
+        $query = $this->lingkup(PesertaModel::query());
 
         $kata = isset($filter['q']) ? trim((string) $filter['q']) : '';
         if ($kata !== '') {

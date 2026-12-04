@@ -33,6 +33,7 @@ export default async function HalamanHome({
     __kontak?: string;
     __tim?: string;
     tahap?: string;
+    kelas_id?: string;
     lokasi_id?: string;
     lokasi?: string;
     materi_id?: string;
@@ -51,6 +52,7 @@ export default async function HalamanHome({
     __kontak,
     __tim,
     tahap,
+    kelas_id,
     lokasi_id,
     lokasi,
     materi_id,
@@ -75,7 +77,7 @@ export default async function HalamanHome({
     );
   }
   if (__informasi === "daftar") {
-    if (tahap !== "form" && !(lokasi_id && lokasi && materi_id && materi && tanggal && jadwal_id && jam)) {
+    if (!kelas_id && tahap !== "form" && !(lokasi_id && lokasi && materi_id && materi && tanggal && jadwal_id && jam)) {
       return <PilihTempatPage />;
     }
     return (

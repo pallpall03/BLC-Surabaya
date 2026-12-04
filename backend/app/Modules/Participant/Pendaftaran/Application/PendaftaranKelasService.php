@@ -2,6 +2,7 @@
 
 namespace App\Modules\Participant\Pendaftaran\Application;
 
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use App\Models\User;
 use App\Modules\Instruktur\DaftarHadir\Infrastructure\KelasModel;
 use App\Modules\Instruktur\DaftarHadir\Infrastructure\KelasPesertaModel;
@@ -270,7 +271,7 @@ final class PendaftaranKelasService
     {
         return DB::transaction(function () use ($instrukturId, $kelasId, $pendaftaranId, $aksi, $catatan): ?array {
             $kelas = KelasModel::query()->aktif()
-                ->where('instruktur_id', $instrukturId)->lockForUpdate()->find($kelasId);
+                ->whereIn('instruktur_id', RekanSatuBlc::ids($instrukturId))->lockForUpdate()->find($kelasId);
             $pendaftaran = $kelas === null ? null : PendaftaranKelasModel::query()
                 ->where('kelas_id', $kelasId)->lockForUpdate()->find($pendaftaranId);
 
@@ -341,7 +342,7 @@ final class PendaftaranKelasService
 
     private function kelasMilik(int $instrukturId, int $kelasId): bool
     {
-        return KelasModel::query()->aktif()->where('instruktur_id', $instrukturId)->whereKey($kelasId)->exists();
+        return KelasModel::query()->aktif()->whereIn('instruktur_id', RekanSatuBlc::ids($instrukturId))->whereKey($kelasId)->exists();
     }
 
     /** Masukkan peserta ke kelas_peserta, lalu tandai pendaftaran diterima. false bila kapasitas penuh. */
