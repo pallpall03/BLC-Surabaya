@@ -14,7 +14,11 @@ export default function DaftarInformasiPage() {
     ambilInformasi()
       .then((data) => {
         if (aktif) {
-          setDaftar(data.filter((item) => item.aktif).sort((a, b) => a.urutan - b.urutan));
+          setDaftar(
+            data
+              .filter((item) => item.aktif && !["pilih-tempat", "pendaftaran"].includes(item.slug))
+              .sort((a, b) => a.urutan - b.urutan)
+          );
         }
       })
       .catch((error: unknown) => {
@@ -62,7 +66,9 @@ export default function DaftarInformasiPage() {
                     <Ikon size={23} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-bold text-slate-800">{item.judul}</span>
+                    <span className="block font-bold text-slate-800">
+                      {item.slug === "daftar" ? "Pendaftaran" : item.judul}
+                    </span>
                     <span className="mt-1 line-clamp-2 block text-sm text-slate-600">{item.ringkas}</span>
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-orange-500" />

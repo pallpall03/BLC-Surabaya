@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarPlus, Clock, RotateCcw } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
 import { createKelas, getKelas, getKelasOpsi, type Kelas } from "../api";
-import HeaderHalaman from "../components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import JadwalKelas from "../components/jadwalkelas";
 import FormKelas, { type NilaiKelas, type OpsiKelas } from "../components/formkelas";
 import { cariBentrok, validasiKelas, validasiJam, jadwalInput } from "../data";

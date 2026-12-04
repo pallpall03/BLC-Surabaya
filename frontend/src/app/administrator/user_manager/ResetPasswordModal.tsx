@@ -46,7 +46,10 @@ export default function ResetPasswordModal({
   const [tersalin, setTersalin] = useState<boolean>(false);
 
   const isInstruktur = 'timBlcId' in user && user.timBlcId !== undefined;
-    const userId = isInstruktur ? (user.timBlcId ?? 0) : (user.id ?? 0);
+  // Baris Tim BLC yang belum punya akun diberi id = tim_blc.id + 100000 oleh backend.
+  // Hanya baris seperti itu yang perlu dibuatkan akun (POST); sisanya cukup reset (PUT).
+  const butuhBuatAkun = isInstruktur && user.id >= 100000;
+    const userId = butuhBuatAkun ? (user.timBlcId ?? 0) : (user.id ?? 0);
   const namaRole = isInstruktur ? "Instruktur" : (daftarRole.find((r) => r.kode === user.role)?.label ?? user.role);
 
   const skor = [
@@ -83,7 +86,7 @@ export default function ResetPasswordModal({
       setGalat("");
       setProses(true);
       try {
-        if (isInstruktur) {
+        if (butuhBuatAkun) {
           await setPasswordInstruktur(userId, baru, wajibGanti);
         } else {
           await resetPasswordUser(userId, baru, wajibGanti);
@@ -103,10 +106,10 @@ export default function ResetPasswordModal({
     "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-100";
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
-      <div className="my-auto w-full max-w-md rounded-2xl bg-white shadow-2xl">
+    <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="reset-password-title" className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h4 className="flex items-center gap-2 font-semibold text-slate-800">
+          <h4 id="reset-password-title" className="flex items-center gap-2 font-semibold text-slate-800">
             <KeyRound size={18} className="text-violet-600" /> Reset Password
           </h4>
           <button

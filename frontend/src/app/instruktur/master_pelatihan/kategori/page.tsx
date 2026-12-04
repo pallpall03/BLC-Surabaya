@@ -5,8 +5,8 @@ import {
   AlertCircle, CheckCircle2, LoaderCircle, Pencil, Plus, RefreshCw, Search, Tags, Trash2, X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
-import HeaderHalaman from "../../master_ujian/components/headerhalaman";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import {
   deleteKategoriMateri, getKategoriMateri, saveKategoriMateri,
   type KategoriMateri, type KategoriMateriInput,

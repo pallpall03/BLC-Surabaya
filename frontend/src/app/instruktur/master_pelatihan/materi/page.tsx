@@ -6,8 +6,8 @@ import {
   Pencil, Plus, RefreshCw, Search, Trash2, X,
 } from "lucide-react";
 import { useCrudNotification } from "@/components/CrudNotification";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
-import HeaderHalaman from "../../master_ujian/components/headerhalaman";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import {
   deleteMasterMateri, deleteMateriModul, getKategoriMateri, getMasterMateri,
   getRepositoryMateri, saveMasterMateri, saveMateriModul,

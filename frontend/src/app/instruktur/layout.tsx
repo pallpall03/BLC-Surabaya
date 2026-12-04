@@ -1,5 +1,5 @@
 import MetronicShell from "@/components/instruktur/metronic/MetronicShell";
-import { KonfirmasiProvider } from "./components/konfirmasi";
+import { KonfirmasiProvider } from "@/components/instruktur/konfirmasi";
 import "./instruktur.css";
 
 export default function InstrukturLayout({ children }: { children: React.ReactNode }) {
@@ -11,7 +11,6 @@ export default function InstrukturLayout({ children }: { children: React.ReactNo
       <link rel="stylesheet" href="/metronic/assets/plugins/global/plugins.bundle.css" />
       {/* eslint-disable-next-line @next/next/no-css-tags */}
       <link rel="stylesheet" href="/metronic/assets/css/style.bundle.css" />
-      <link rel="stylesheet" href="/custom/orange.css" />
       <KonfirmasiProvider>
         <MetronicShell>{children}</MetronicShell>
       </KonfirmasiProvider>

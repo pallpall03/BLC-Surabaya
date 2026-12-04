@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
@@ -29,8 +28,6 @@ const selectClass =
   "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
 export default function PilihTempatPage() {
-  const router = useRouter();
-
   const [lokasi, setLokasi] = useState("");
   const [materi, setMateri] = useState("");
   const [tanggal, setTanggal] = useState("");
@@ -220,19 +217,21 @@ export default function PilihTempatPage() {
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={penuh}
-                        onClick={() => router.push(`/informasi/daftar?kelas_id=${k.id}`)}
-                        className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition ${
-                          penuh
-                            ? "cursor-not-allowed bg-gray-100 text-gray-400"
-                            : "bg-blue-600 text-white hover:bg-blue-700"
-                        }`}
-                      >
-                        {penuh ? "Kelas penuh" : "Daftar kelas ini"}
-                        {!penuh && <ArrowRight size={16} />}
-                      </button>
+                      {penuh ? (
+                        <span className="inline-flex cursor-not-allowed items-center justify-center rounded-xl bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-400">
+                          Kelas penuh
+                        </span>
+                      ) : (
+                        // Sengaja <a> biasa (muat ulang penuh), bukan router.push: halaman publik memakai
+                        // rewrite ke "/" + searchParams, dan navigasi client-side bisa tetap menampilkan halaman lama.
+                        <a
+                          href={`/informasi/daftar?kelas_id=${k.id}`}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                        >
+                          Daftar kelas ini
+                          <ArrowRight size={16} />
+                        </a>
+                      )}
                     </div>
                   </div>
                 </li>

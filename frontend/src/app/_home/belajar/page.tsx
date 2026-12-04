@@ -107,12 +107,7 @@ export function KontenPembelajaran({
               Beranda
             </Link>
             <span aria-hidden="true">&gt;</span>
-            <Link
-              href="/informasi"
-              className="transition hover:text-orange-600"
-            >
-              Informasi
-            </Link>
+            <span>Informasi</span>
             <span aria-hidden="true">&gt;</span>
             <span className="font-semibold text-orange-600">Pembelajaran</span>
           </nav>
@@ -228,7 +223,7 @@ export function KontenPembelajaran({
                 </div>
 
                 <Link
-                  href="/informasi/pilih-tempat"
+                  href="/informasi/daftar"
                   className="inline-flex w-fit items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-200 transition hover:shadow-lg"
                 >
                   Pilih Jadwal &amp; Lokasi

@@ -8,9 +8,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import HeaderHalaman from "../daftar_kelas/components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import { useCrudNotification } from "@/components/CrudNotification";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
 import {
   deletePeserta, getDaftarPeserta, getPesertaOpsi, setStatusPeserta, validasiPeserta,
   type Peserta, type PesertaMeta, type PesertaOpsi,
@@ -411,31 +411,35 @@ export default function DaftarPesertaPage() {
               {adaFilter && <button type="button" onClick={reset} className="btn btn-sm btn-primary mt-2">Reset filter</button>}
             </div>
           ) : tampilan === "tabel" ? (
-            <div className="table-responsive">
-              <table className="table align-middle table-row-dashed fs-6 gy-5">
+            <div className="table-responsive instruktur-peserta-table-wrap">
+              <table className="table align-middle instruktur-peserta-table">
                 <thead>
-                  <tr className="text-start text-muted fw-bold fs-7 text-uppercase gs-0">
-                    <th className="min-w-200px">Peserta</th>
-                    <th>NIK</th>
-                    <th>BLC</th>
-                    <th>L/P</th>
-                    <th>Status</th>
-                    <th className="text-end">Aksi</th>
+                  <tr>
+                    <th scope="col" style={{ width: "24%" }}>Peserta</th>
+                    <th scope="col" style={{ width: "18%" }}>NIK</th>
+                    <th scope="col" style={{ width: "16%" }}>BLC</th>
+                    <th scope="col" style={{ width: 82 }} className="text-center">L/P</th>
+                    <th scope="col" style={{ width: "18%" }} className="text-center">Status</th>
+                    <th scope="col" style={{ width: 225 }} className="text-center">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="text-gray-600 fw-semibold">
+                <tbody>
                   {baris.map((p) => (
                     <tr key={p.id}>
                       <td>
-                        <div className="d-flex align-items-center gap-3">
-                          <Avatar nama={p.nama} />
-                          <span className="fw-bold text-gray-900">{p.nama}</span>
-                        </div>
+                        <span className="fw-bold text-gray-900">{p.nama}</span>
                       </td>
-                      <td>{p.nik}</td>
-                      <td><span className="d-inline-flex align-items-center gap-2"><MapPin size={15} className="text-primary" />{p.blc}</span></td>
-                      <td><JenisKelamin jk={p.jk} /></td>
-                      <td><StatusBadge ok={p.tervalidasi} status={p.status} /></td>
+                      <td>
+                        <span className="instruktur-peserta-nik">{p.nik}</span>
+                      </td>
+                      <td>
+                        <span className="d-inline-flex align-items-center gap-2 text-gray-700 fw-semibold">
+                          <MapPin size={14} className="text-primary flex-shrink-0" />
+                          <span>{p.blc}</span>
+                        </span>
+                      </td>
+                      <td className="text-center"><JenisKelamin jk={p.jk} /></td>
+                      <td className="text-center"><StatusBadge ok={p.tervalidasi} status={p.status} /></td>
                       <td><Aksi p={p} onValidasi={() => void handleToggleValidasi(p)} onTolak={() => void handleTolak(p)} onHapus={() => handleHapus(p)} /></td>
                     </tr>
                   ))}

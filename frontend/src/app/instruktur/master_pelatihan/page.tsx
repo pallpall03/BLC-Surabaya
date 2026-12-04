@@ -2,7 +2,7 @@ import Link from "next/link";
 import {
   BarChart3, BookOpenCheck, FileQuestion, FolderDown, GraduationCap, Tags,
 } from "lucide-react";
-import HeaderHalaman from "../master_ujian/components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 
 const MENU = [
   {

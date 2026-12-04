@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import AdminModalPortal from "../components/AdminModalPortal";
+import { useAdminAction } from "../components/AdminActionDialog";
 import {
   AlertTriangle,
   Bold,
@@ -51,6 +53,7 @@ const teksBiasa = (html: string) =>
     .trim();
 
 export default function HalamanArtikel() {
+  const { mintaAksi, dialogAksi } = useAdminAction();
   const [artikel, setArtikel] = useState<Artikel[]>([]);
   const [kategori, setKategori] = useState<Kategori[]>([]);
   const [memuat, setMemuat] = useState(true);
@@ -295,15 +298,20 @@ export default function HalamanArtikel() {
     }
   }
 
-  async function handleHapus(a: Artikel) {
-    if (!window.confirm(`Hapus artikel "${a.judul}"?`)) return;
-    try {
-      await hapusArtikel(a.id);
-      setArtikel((lama) => lama.filter((x) => x.id !== a.id));
-      tampilkanNotifikasi("sukses", `Artikel "${a.judul}" dihapus.`);
-    } catch (e) {
-      tampilkanNotifikasi("galat", e instanceof Error ? e.message : "Gagal menghapus artikel.");
-    }
+  function handleHapus(a: Artikel) {
+    mintaAksi({
+      judul: "Hapus artikel?",
+      deskripsi: `Artikel "${a.judul}" akan dihapus.`,
+      tombol: "Ya, Hapus",
+      judulBerhasil: "Artikel berhasil dihapus",
+      jalankan: async () => {
+        const hasil = await hapusArtikel(a.id);
+        setArtikel((lama) => lama.filter((x) => x.id !== a.id));
+        return hasil === "lokal"
+          ? { lokal: true, pesan: "Penghapusan di server tidak dapat dipastikan. Perubahan hanya diterapkan ke cache lokal." }
+          : { pesan: `Artikel "${a.judul}" telah dihapus.` };
+      },
+    });
   }
 
   async function handleToggleStatus(a: Artikel) {
@@ -346,23 +354,28 @@ export default function HalamanArtikel() {
     }
   }
 
-  async function handleHapusKategori(k: Kategori) {
+  function handleHapusKategori(k: Kategori) {
     const jumlah = jumlahPerKategori(k.id);
     if (jumlah > 0) {
       setGalatKat(`Kategori "${k.nama}" masih digunakan oleh ${jumlah} artikel.`);
       return;
     }
-    if (!window.confirm(`Hapus kategori "${k.nama}"?`)) return;
-
     setGalatKat("");
-    try {
-      await hapusKategori(k.id);
-      setKategori((lama) => lama.filter((x) => x.id !== k.id));
-      setKategoriIds((lama) => lama.filter((id) => id !== k.id));
-      if (filterKat === k.id) setFilterKat("");
-    } catch (e) {
-      setGalatKat(e instanceof Error ? e.message : "Gagal menghapus kategori.");
-    }
+    mintaAksi({
+      judul: "Hapus kategori?",
+      deskripsi: `Kategori "${k.nama}" akan dihapus.`,
+      tombol: "Ya, Hapus",
+      judulBerhasil: "Kategori berhasil dihapus",
+      jalankan: async () => {
+        const hasil = await hapusKategori(k.id);
+        setKategori((lama) => lama.filter((x) => x.id !== k.id));
+        setKategoriIds((lama) => lama.filter((id) => id !== k.id));
+        if (filterKat === k.id) setFilterKat("");
+        return hasil === "lokal"
+          ? { lokal: true, pesan: "Penghapusan di server tidak dapat dipastikan. Perubahan hanya diterapkan ke cache lokal." }
+          : { pesan: `Kategori "${k.nama}" telah dihapus.` };
+      },
+    });
   }
 
   const tabStatus = [
@@ -661,11 +674,12 @@ export default function HalamanArtikel() {
           MODAL TAMBAH / UBAH ARTIKEL
       ================================================== */}
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-sm sm:p-5">
-          <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <AdminModalPortal>
+        <div className="fixed inset-0 z-[1055] flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-sm sm:p-5">
+          <div role="dialog" aria-modal="true" aria-labelledby="artikel-modal-title" className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
               <div>
-                <h3 className="text-base font-semibold text-slate-800">
+                <h3 id="artikel-modal-title" className="text-base font-semibold text-slate-800">
                   {modal.id ? "Ubah Artikel" : "Tambah Artikel Baru"}
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -1003,13 +1017,15 @@ export default function HalamanArtikel() {
             </div>
           </div>
         </div>
+        </AdminModalPortal>
       )}
 
       {/* ==================================================
           MODAL PREVIEW ARTIKEL
       ================================================== */}
       {previewData && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+        <AdminModalPortal>
+        <div className="fixed inset-0 z-[1070] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
           <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
               <span className="font-semibold text-slate-800">Preview Artikel</span>
@@ -1058,13 +1074,15 @@ export default function HalamanArtikel() {
             </div>
           </div>
         </div>
+        </AdminModalPortal>
       )}
 
       {/* ==================================================
           MODAL KELOLA KATEGORI ARTIKEL
       ================================================== */}
       {modalKat && (
-        <div className="fixed inset-0 z-[55] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+        <AdminModalPortal>
+        <div className="fixed inset-0 z-[1060] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
           <div className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
               <div>
@@ -1174,7 +1192,9 @@ export default function HalamanArtikel() {
             </div>
           </div>
         </div>
+        </AdminModalPortal>
       )}
+      {dialogAksi}
     </div>
   );
 }

@@ -2,55 +2,28 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  CalendarDays, CheckCircle2, ClipboardCheck, MapPin, RefreshCw, Search, SearchX, Users,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardCheck,
+  MapPin,
+  Printer,
+  RefreshCw,
+  Search,
+  SearchX,
+  Users,
 } from "lucide-react";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import { getPesertaRekap, type KelasDiikuti, type PesertaRekap } from "@/lib/api";
 
-const inputCls = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition hover:border-slate-300 focus:border-orange-400 focus:ring-4 focus:ring-orange-100";
-const persen = (hadir: number, total: number) => total > 0 ? Math.round((hadir / total) * 100) : 0;
+const persen = (hadir: number, total: number) =>
+  total > 0 ? Math.round((hadir / total) * 100) : 0;
 
-function KartuKelas({ kelas }: { kelas: KelasDiikuti }) {
-  const nilai = persen(kelas.total_hadir, kelas.total_pertemuan);
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-semibold text-slate-900">{kelas.nama_kelas}</h3>
-          <p className="mt-1 text-sm text-slate-600">{kelas.materi || "Materi belum diisi"}</p>
-        </div>
-        <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
-          Sesi {kelas.sesi ?? "-"}{kelas.waktu_sesi ? ` · ${kelas.waktu_sesi}` : ""}
-        </span>
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
-        <span className="inline-flex items-center gap-1.5"><MapPin size={14} className="text-orange-400" />{kelas.lokasi || "-"}</span>
-        <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} className="text-orange-400" />{kelas.hari.length > 0 ? kelas.hari.join(", ") : "Jadwal belum diisi"}</span>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs text-slate-500">Kehadiran</p>
-          <p className="mt-1 text-sm font-semibold text-slate-800">
-            {kelas.total_pertemuan > 0 ? `${kelas.total_hadir} dari ${kelas.total_pertemuan} pertemuan` : "Belum ada catatan kehadiran"}
-          </p>
-        </div>
-        {kelas.total_pertemuan > 0 && (
-          <div className="w-full max-w-48">
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="text-slate-500">Persentase hadir</span>
-              <span className="font-semibold text-slate-700">{nilai}%</span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
-              <div className={`h-full rounded-full ${nilai >= 80 ? "bg-emerald-500" : nilai >= 60 ? "bg-amber-500" : "bg-red-500"}`} style={{ width: `${nilai}%` }} />
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+type BarisHadir = {
+  key: string;
+  peserta: PesertaRekap;
+  kelas: KelasDiikuti | null;
+};
 
 export default function DaftarHadirPage() {
   const [data, setData] = useState<PesertaRekap[]>([]);
@@ -93,89 +66,252 @@ export default function DaftarHadirPage() {
     };
   }, [data]);
 
+  const barisTabel: BarisHadir[] = useMemo(() => {
+    const rows: BarisHadir[] = [];
+    for (const peserta of data) {
+      if (peserta.kelas.length === 0) {
+        rows.push({ key: `p-${peserta.id}-empty`, peserta, kelas: null });
+      } else {
+        for (const kelas of peserta.kelas) {
+          rows.push({ key: `p-${peserta.id}-k-${kelas.id}`, peserta, kelas });
+        }
+      }
+    }
+    return rows;
+  }, [data]);
+
+  const kpiCards = [
+    {
+      label: "Peserta",
+      nilai: ringkasan.peserta,
+      satuan: "orang",
+      tone: "orange",
+      icon: Users,
+    },
+    {
+      label: "Kelas diikuti",
+      nilai: ringkasan.kelas,
+      satuan: "kelas",
+      tone: "blue",
+      icon: BookOpen,
+    },
+    {
+      label: "Pertemuan tercatat",
+      nilai: ringkasan.pertemuan,
+      satuan: "pertemuan",
+      tone: "amber",
+      icon: CalendarDays,
+    },
+    {
+      label: "Total hadir",
+      nilai: ringkasan.hadir,
+      satuan: "kehadiran",
+      tone: "green",
+      icon: CheckCircle2,
+    },
+  ] as const;
+
   return (
-    <main className="min-h-screen bg-orange-50/60 px-4 py-6 sm:px-8 sm:py-8 print:bg-white print:p-0">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="instruktur-page-header flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-400 p-6 text-white shadow-xl shadow-orange-300/50 print:hidden">
-          <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/25"><ClipboardCheck size={28} /></span>
-            <div>
-              <h1 className="text-2xl font-semibold">Daftar Hadir Peserta</h1>
-              <p className="mt-1 max-w-2xl text-sm text-orange-50">Lihat kelas yang diikuti setiap peserta beserta rekap kehadiran dari absensi kelas.</p>
+    <>
+      <HeaderHalaman
+        icon={ClipboardCheck}
+        judul="Daftar Hadir Peserta"
+        deskripsi="Lihat kelas yang diikuti setiap peserta beserta rekap kehadiran dari absensi kelas."
+      />
+
+      <section className="row g-5 g-xl-6 mb-6" aria-label="Ringkasan kehadiran peserta">
+        {kpiCards.map(({ label, nilai, satuan, tone, icon: Icon }) => (
+          <div className="col-sm-6 col-xl-3" key={label}>
+            <div className={`card instruktur-kpi-card tone-${tone} h-100`}>
+              <div className="card-body d-flex align-items-center gap-4 p-4">
+                <span className={`instruktur-kpi-icon tone-${tone}`} aria-hidden="true">
+                  <Icon size={22} />
+                </span>
+                <div className="min-w-0">
+                  <span className="text-gray-600 fs-7 fw-semibold d-block">{label}</span>
+                  <strong className="text-gray-900 fs-2x fw-bold lh-1 d-block my-1">
+                    {nilai}
+                  </strong>
+                  <span className="text-gray-500 fs-8">{satuan}</span>
+                </div>
+              </div>
             </div>
           </div>
-          <button type="button" onClick={() => window.print()} disabled={loading || data.length === 0} className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-medium text-orange-700 hover:bg-orange-50 disabled:opacity-40"><ClipboardCheck size={16} /> Cetak</button>
-        </header>
+        ))}
+      </section>
 
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:grid-cols-4" aria-label="Ringkasan kehadiran peserta">
-          {[
-            { label: "Peserta", nilai: ringkasan.peserta, satuan: "orang" },
-            { label: "Kelas diikuti", nilai: ringkasan.kelas, satuan: "kelas" },
-            { label: "Pertemuan tercatat", nilai: ringkasan.pertemuan, satuan: "pertemuan" },
-            { label: "Total hadir", nilai: ringkasan.hadir, satuan: "kehadiran" },
-          ].map((item) => (
-            <div key={item.label} className="rounded-2xl border border-orange-200 bg-white p-4 shadow-lg shadow-orange-200/40 print:shadow-none">
-              <p className="text-xs font-medium text-slate-500">{item.label}</p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{item.nilai}</p>
-              <p className="mt-1 text-xs text-slate-400">{item.satuan}</p>
-            </div>
-          ))}
-        </section>
-
-        <section className="rounded-2xl border border-orange-200 bg-white shadow-lg shadow-orange-200/40 print:border-0 print:shadow-none">
-          <div className="flex flex-wrap items-center gap-3 border-b border-orange-100 p-4 print:hidden">
-            <div className="relative mr-auto w-full sm:max-w-sm">
-              <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-orange-400" />
-              <input type="search" value={cari} onChange={(event) => setCari(event.target.value)} placeholder="Cari nama, NIK, atau kelas" aria-label="Cari peserta atau kelas" className={`${inputCls} pl-10`} />
-            </div>
-            <button type="button" onClick={() => setCoba((nilai) => nilai + 1)} className="inline-flex items-center gap-2 rounded-xl border border-orange-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-orange-50"><RefreshCw size={16} /> Muat ulang</button>
+      <section className="card print:border-0 print:shadow-none">
+        <div className="card-header border-0 pt-5 pb-3 d-flex flex-wrap align-items-center justify-content-between gap-3 print:hidden">
+          <div className="d-flex align-items-center position-relative flex-grow-1" style={{ maxWidth: 360 }}>
+            <Search
+              size={17}
+              className="position-absolute ms-4 text-gray-500"
+              style={{ pointerEvents: "none" }}
+            />
+            <input
+              type="search"
+              value={cari}
+              onChange={(event) => setCari(event.target.value)}
+              placeholder="Cari nama, NIK, atau kelas"
+              aria-label="Cari peserta atau kelas"
+              className="form-control form-control-solid ps-12"
+            />
           </div>
 
+          <div className="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCoba((nilai) => nilai + 1)}
+              className="btn btn-sm btn-light d-inline-flex align-items-center gap-2"
+            >
+              <RefreshCw size={15} /> Muat ulang
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              disabled={loading || data.length === 0}
+              className="btn btn-sm btn-primary d-inline-flex align-items-center gap-2"
+            >
+              <Printer size={15} /> Cetak
+            </button>
+          </div>
+        </div>
+
+        <div className="card-body pt-2" aria-busy={loading}>
           {loading ? (
-            <div role="status" className="px-4 py-16 text-center">
-              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-orange-100 border-t-orange-500" />
-              <p className="mt-4 text-sm text-slate-500">Memuat rekap kehadiran peserta...</p>
+            <div className="instruktur-loading" role="status">
+              <span className="instruktur-spinner" aria-hidden="true" />
+              <span className="fw-semibold text-gray-800">Memuat rekap kehadiran peserta…</span>
             </div>
           ) : error ? (
-            <div role="alert" className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-              <SearchX size={32} className="text-red-500" />
-              <p className="font-medium text-slate-800">Rekap kehadiran belum dapat dimuat</p>
-              <p className="max-w-md text-sm text-slate-500">{error}</p>
-              <button type="button" onClick={() => setCoba((nilai) => nilai + 1)} className="mt-1 rounded-xl border border-orange-200 px-4 py-2 text-sm font-medium text-orange-700 hover:bg-orange-50">Coba lagi</button>
+            <div className="d-flex flex-column align-items-center gap-3 text-center py-12" role="alert">
+              <SearchX size={34} className="text-danger" />
+              <p className="fs-5 fw-bold text-gray-900 mb-0">Rekap kehadiran belum dapat dimuat</p>
+              <p className="fs-7 text-gray-500 mb-0" style={{ maxWidth: 420 }}>{error}</p>
+              <button
+                type="button"
+                onClick={() => setCoba((nilai) => nilai + 1)}
+                className="btn btn-sm btn-primary mt-1"
+              >
+                Coba lagi
+              </button>
             </div>
-          ) : data.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 px-4 py-16 text-center">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-100 text-orange-500"><Users size={30} /></span>
-              <p className="font-medium text-slate-800">{cari.trim() ? "Peserta atau kelas tidak ditemukan" : "Belum ada peserta yang mengikuti kelas"}</p>
-              <p className="max-w-md text-sm text-slate-500">{cari.trim() ? "Ubah kata kunci pencarian." : "Tambahkan peserta ke kelas melalui menu Daftar Kelas."}</p>
+          ) : barisTabel.length === 0 ? (
+            <div className="d-flex flex-column align-items-center gap-3 text-center py-15">
+              <span className="symbol symbol-80px symbol-circle">
+                <span className="symbol-label bg-light-primary text-primary">
+                  <Users size={32} />
+                </span>
+              </span>
+              <p className="fs-5 fw-bold text-gray-900 mb-0">
+                {cari.trim()
+                  ? "Peserta atau kelas tidak ditemukan"
+                  : "Belum ada peserta yang mengikuti kelas"}
+              </p>
+              <p className="fs-7 text-gray-500 mb-0">
+                {cari.trim()
+                  ? "Ubah kata kunci pencarian."
+                  : "Tambahkan peserta ke kelas melalui menu Daftar Kelas."}
+              </p>
             </div>
           ) : (
-            <div className="space-y-4 p-4">
-              {data.map((peserta) => (
-                <article key={peserta.id} className="rounded-2xl border border-orange-100 bg-white p-4 sm:p-5 print:break-inside-avoid">
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-semibold text-slate-900">{peserta.nama}</h2>
-                        {peserta.tervalidasi && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"><CheckCircle2 size={13} /> Tervalidasi</span>}
-                      </div>
-                      <p className="mt-1 text-xs text-slate-500">NIK {peserta.nik || "-"} · {peserta.blc || "BLC belum diisi"}{peserta.kategori ? ` · ${peserta.kategori}` : ""}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2 text-xs">
-                      <span className="rounded-full bg-sky-50 px-3 py-1.5 font-semibold text-sky-700">{peserta.kelas.length} kelas</span>
-                      <span className="rounded-full bg-emerald-50 px-3 py-1.5 font-semibold text-emerald-700">{peserta.total_hadir} / {peserta.total_pertemuan} hadir</span>
-                    </div>
-                  </div>
+            <div className="table-responsive">
+              <table className="table align-middle" style={{ minWidth: 920 }}>
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: "22%" }}>Peserta</th>
+                    <th scope="col" style={{ width: "16%" }}>BLC</th>
+                    <th scope="col" style={{ width: "22%" }}>Kelas &amp; Materi</th>
+                    <th scope="col" style={{ width: "18%" }}>Jadwal / Sesi</th>
+                    <th scope="col" style={{ width: "11%" }} className="text-center">Kehadiran</th>
+                    <th scope="col" style={{ width: "11%" }} className="text-center">Persentase</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {barisTabel.map(({ key, peserta, kelas }) => {
+                    const nilai = kelas
+                      ? persen(kelas.total_hadir, kelas.total_pertemuan)
+                      : 0;
+                    const badgeTone =
+                      nilai >= 80
+                        ? "badge-light-success"
+                        : nilai >= 60
+                          ? "badge-light-warning"
+                          : "badge-light-danger";
 
-                  <div className="mt-4 grid gap-3 lg:grid-cols-2">
-                    {peserta.kelas.map((kelas) => <KartuKelas key={kelas.id} kelas={kelas} />)}
-                  </div>
-                </article>
-              ))}
+                    return (
+                      <tr key={key}>
+                        <td>
+                          <div className="fw-bold text-gray-900">{peserta.nama}</div>
+                          <div className="text-gray-500 fs-8 mt-1">
+                            NIK {peserta.nik || "-"}
+                            {peserta.tervalidasi && (
+                              <span className="badge badge-light-success ms-2 px-2 py-1 fs-8">
+                                Tervalidasi
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          <span className="d-inline-flex align-items-center gap-1 text-gray-700 fw-semibold fs-7">
+                            <MapPin size={14} className="text-primary flex-shrink-0" />
+                            <span>{peserta.blc || "-"}</span>
+                          </span>
+                        </td>
+                        <td>
+                          {kelas ? (
+                            <>
+                              <div className="fw-bold text-gray-900">{kelas.nama_kelas}</div>
+                              <div className="text-gray-500 fs-8 mt-1">
+                                {kelas.materi || "Materi belum diisi"}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-muted fs-7">Belum mengikuti kelas</span>
+                          )}
+                        </td>
+                        <td>
+                          {kelas ? (
+                            <>
+                              <span className="badge badge-light-primary fs-8 mb-1">
+                                Sesi {kelas.sesi ?? "-"}
+                                {kelas.waktu_sesi ? ` · ${kelas.waktu_sesi}` : ""}
+                              </span>
+                              <div className="text-gray-600 fs-8">
+                                {kelas.hari.length > 0 ? kelas.hari.join(", ") : "Jadwal belum diisi"}
+                              </div>
+                            </>
+                          ) : (
+                            "-"
+                          )}
+                        </td>
+                        <td className="text-center">
+                          {kelas && kelas.total_pertemuan > 0 ? (
+                            <span className="fw-bold text-gray-900">
+                              {kelas.total_hadir} / {kelas.total_pertemuan}
+                            </span>
+                          ) : (
+                            <span className="text-muted fs-8">Belum ada</span>
+                          )}
+                        </td>
+                        <td className="text-center">
+                          {kelas && kelas.total_pertemuan > 0 ? (
+                            <span className={`badge ${badgeTone} fw-bold px-3 py-2`}>
+                              {nilai}%
+                            </span>
+                          ) : (
+                            <span className="text-muted">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
-        </section>
-      </div>
-    </main>
+        </div>
+      </section>
+    </>
   );
 }

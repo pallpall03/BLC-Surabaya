@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { KeyRound, Pencil, Plus, Search, Trash2, X, Users } from "lucide-react";
 import { ambilUser, ambilInstruktur, simpanUser, hapusUser, type User, type InstrukturItem } from "./data";
 import { daftarRole, type RoleUser } from '@/app/_shared/role';
@@ -30,6 +31,10 @@ export default function HalamanUserManager() {
   const [halaman, setHalaman] = useState<number>(1);
   const [reset, setReset] = useState<User | null>(null);
   const [resetInstruktur, setResetInstruktur] = useState<InstrukturItem | null>(null);
+  const [userHapus, setUserHapus] = useState<User | null>(null);
+  const [sedangHapus, setSedangHapus] = useState(false);
+  const [galatHapus, setGalatHapus] = useState("");
+  const [pesanHapus, setPesanHapus] = useState("");
 
     // modal tambah/ubah: null = tertutup, {} = tambah, {id} = ubah
     const [modal, setModal] = useState<{ id?: number } | null>(null);
@@ -63,7 +68,7 @@ export default function HalamanUserManager() {
       return daftar.filter(
         (u) =>
           (tab === "semua" || u.role === tab) &&
-          `${u.nickname} ${u.username}`.toLowerCase().includes(cari.toLowerCase())
+          `${u.nickname} ${u.username} ${u.email}`.toLowerCase().includes(cari.toLowerCase())
       );
     },
     [daftar, instrukturData, tab, cari]
@@ -132,15 +137,23 @@ export default function HalamanUserManager() {
     }
 
   async function handleHapus(u: User) {
-    // jaga supaya administrator terakhir tidak terhapus
     const jumlahAdmin = daftar.filter((x) => x.role === "administrator").length;
     if (u.role === "administrator" && jumlahAdmin <= 1) {
-      window.alert("Administrator terakhir tidak boleh dihapus.");
+      setGalatHapus("Administrator terakhir tidak boleh dihapus.");
       return;
     }
-    if (!window.confirm(`Hapus akun "${u.nickname}"?`)) return;
-    await hapusUser(u.id);
-    setDaftar((lama) => lama.filter((x) => x.id !== u.id));
+    setSedangHapus(true);
+    setGalatHapus("");
+    try {
+      await hapusUser(u.id);
+      setDaftar((lama) => lama.filter((x) => x.id !== u.id));
+      setUserHapus(null);
+      setPesanHapus(`Akun "${u.nickname}" berhasil dihapus.`);
+    } catch (error) {
+      setGalatHapus(error instanceof Error ? error.message : "Gagal menghapus akun. Coba lagi.");
+    } finally {
+      setSedangHapus(false);
+    }
   }
 
   const inputClass =
@@ -154,6 +167,10 @@ export default function HalamanUserManager() {
       jumlah: daftar.filter((u) => u.role === r.kode).length,
     })),
   ];
+  const modalRoot =
+    typeof document === "undefined"
+      ? null
+      : document.querySelector(".admin-metronic") ?? document.body;
 
   return (
     <div>
@@ -177,7 +194,7 @@ export default function HalamanUserManager() {
                   setHalaman(1);
                 }}
                 placeholder="Cari username atau email..."
-                className={`${inputClass} bg-slate-50 pl-9`}
+                className={`${inputClass} admin-input-ikon bg-slate-50`}
               />
             </div>
             <button
@@ -188,6 +205,8 @@ export default function HalamanUserManager() {
             </button>
           </div>
         </div>
+
+        {pesanHapus && <p role="status" className="px-6 pt-4 text-sm text-green-700">{pesanHapus}</p>}
 
         <div className="flex gap-2 overflow-x-auto border-b border-slate-100 px-6 py-3">
           {semuaTab.map((t) => (
@@ -322,7 +341,11 @@ export default function HalamanUserManager() {
                                                                       <Pencil size={14} /> Ubah
                                                                     </button>
                                                                     <button
-                                                                      onClick={() => handleHapus(u)}
+                                                                      onClick={() => {
+                                                                        setGalatHapus("");
+                                                                        setPesanHapus("");
+                                                                        setUserHapus(u);
+                                                                      }}
                                                                       className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-100"
                                                                     >
                                                                       <Trash2 size={14} /> Hapus
@@ -378,23 +401,30 @@ export default function HalamanUserManager() {
       </section>
 
       {/* MODAL TAMBAH / UBAH */}
-      {modal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <h4 className="font-semibold text-slate-800">
-                {modal.id ? "Ubah Akun" : "Tambah Akun"}
-              </h4>
-              <button
-                onClick={() => setModal(null)}
-                aria-label="Tutup"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+      {modal && modalRoot &&
+        createPortal(
+          <div className="admin-page-content contents">
+            <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="user-modal-title"
+                className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
               >
-                <X size={18} />
-              </button>
-            </div>
+                <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
+                  <h4 id="user-modal-title" className="font-semibold text-slate-800">
+                    {modal.id ? "Ubah Akun" : "Tambah Akun"}
+                  </h4>
+                  <button
+                    onClick={() => setModal(null)}
+                    aria-label="Tutup"
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
 
-            <div className="space-y-4 p-6">
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
                           <div>
                             <label className="mb-1 block text-sm font-medium text-slate-700">Username</label>
                             <input
@@ -485,27 +515,79 @@ export default function HalamanUserManager() {
               {galat && <p className="text-sm text-red-600">{galat}</p>}
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
-              <button
-                onClick={() => setModal(null)}
-                className="rounded-xl px-4 py-2 text-sm text-slate-600 transition hover:bg-slate-200"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleSimpan}
-                className="rounded-xl bg-violet-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-violet-700"
-              >
-                Simpan
-              </button>
+                <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
+                  <button
+                    onClick={() => setModal(null)}
+                    className="rounded-xl px-4 py-2 text-sm text-slate-600 transition hover:bg-slate-200"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    onClick={handleSimpan}
+                    className="rounded-xl bg-violet-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-violet-700"
+                  >
+                    Simpan
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </div>,
+          modalRoot
       )}
 
       {/* MODAL RESET PASSWORD */}
-            {reset && <ResetPasswordModal user={reset} onTutup={() => setReset(null)} />}
-            {resetInstruktur && <ResetPasswordModal user={resetInstruktur} onTutup={() => setResetInstruktur(null)} onBerhasil={muatSemua} />}
+      {modalRoot && (reset || resetInstruktur) && createPortal(
+        <div className="admin-page-content contents">
+          {reset && <ResetPasswordModal user={reset} onTutup={() => setReset(null)} />}
+          {resetInstruktur && <ResetPasswordModal user={resetInstruktur} onTutup={() => setResetInstruktur(null)} onBerhasil={muatSemua} />}
+        </div>,
+        modalRoot
+      )}
+      {modalRoot && userHapus && createPortal(
+        <div className="admin-page-content contents">
+          <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="hapus-user-title"
+              aria-describedby="hapus-user-description"
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && !sedangHapus) setUserHapus(null);
+                if (event.key === "Tab") {
+                  const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+                  if (buttons.length === 0) return;
+                  if (event.shiftKey && document.activeElement === buttons[0]) {
+                    event.preventDefault();
+                    buttons[buttons.length - 1].focus();
+                  } else if (!event.shiftKey && document.activeElement === buttons[buttons.length - 1]) {
+                    event.preventDefault();
+                    buttons[0].focus();
+                  }
+                }
+              }}
+              className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
+            >
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <Trash2 size={22} />
+              </div>
+              <h3 id="hapus-user-title" className="mt-4 text-center text-lg font-bold text-slate-800">Hapus akun?</h3>
+              <p id="hapus-user-description" className="mt-2 break-words text-center text-sm text-slate-600">
+                Akun &quot;{userHapus.nickname}&quot; akan dihapus.
+              </p>
+              {galatHapus && <p role="alert" className="mt-3 text-center text-sm text-red-600">{galatHapus}</p>}
+              <div className="mt-6 flex gap-3">
+                <button type="button" autoFocus disabled={sedangHapus} onClick={() => setUserHapus(null)} className="flex-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                  Batal
+                </button>
+                <button type="button" disabled={sedangHapus} onClick={() => void handleHapus(userHapus)} className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60">
+                  {sedangHapus ? "Menghapus..." : "Ya, Hapus"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        modalRoot
+      )}
           </div>
   );
 }

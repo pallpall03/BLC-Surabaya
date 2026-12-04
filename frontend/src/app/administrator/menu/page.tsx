@@ -2,7 +2,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
+  Check,
   Lock,
   Pencil,
   Plus,
@@ -47,6 +49,10 @@ export default function HalamanMenu() {
   const [galat, setGalat] = useState("");
 
   const [modal, setModal] = useState<{ id?: number } | null>(null);
+  const [menuHapus, setMenuHapus] = useState<MenuData | null>(null);
+  const [menuTerhapus, setMenuTerhapus] = useState<string | null>(null);
+  const [menghapus, setMenghapus] = useState(false);
+  const [galatHapus, setGalatHapus] = useState("");
 
   const [nama, setNama] = useState("");
   const [href, setHref] = useState("");
@@ -213,24 +219,26 @@ export default function HalamanMenu() {
   // Menghapus menu
   async function handleHapus(menu: MenuData) {
     if (dilindungi(menu)) {
-      window.alert("Menu ini dilindungi dan tidak bisa dihapus.");
+      setGalatHapus("Menu ini dilindungi dan tidak bisa dihapus.");
       return;
     }
 
     if (daftar.some((m) => m.indukId === menu.id)) {
-      window.alert("Menu ini masih memiliki submenu. Hapus submenunya terlebih dahulu.");
-      return;
-    }
-
-    if (!window.confirm(`Apakah kamu yakin ingin menghapus menu "${menu.nama}"?`)) {
+      setGalatHapus("Menu ini masih memiliki submenu. Hapus submenunya terlebih dahulu.");
       return;
     }
 
     try {
+      setMenghapus(true);
+      setGalatHapus("");
       await hapusMenu(menu.id);
       setDaftar((lama) => lama.filter((m) => m.id !== menu.id));
+      setMenuHapus(null);
+      setMenuTerhapus(menu.nama);
     } catch {
-      window.alert("Gagal menghapus menu.");
+      setGalatHapus("Gagal menghapus menu. Silakan coba lagi.");
+    } finally {
+      setMenghapus(false);
     }
   }
 
@@ -263,6 +271,11 @@ export default function HalamanMenu() {
     setModal(null);
     setGalat("");
   }
+
+  const modalRoot =
+    typeof document === "undefined"
+      ? null
+      : document.querySelector(".admin-metronic") ?? document.body;
 
   return (
     <div className="space-y-5">
@@ -332,7 +345,7 @@ export default function HalamanMenu() {
               value={cari}
               onChange={(e) => setCari(e.target.value)}
               placeholder="Cari menu..."
-              className={`${inputClass} pl-9`}
+              className={`${inputClass} admin-input-ikon`}
             />
           </div>
 
@@ -453,8 +466,11 @@ export default function HalamanMenu() {
                           </button>
 
                           <button
-                            onClick={() => handleHapus(m)}
-                            disabled={terkunci}
+                            onClick={() => {
+                              setGalatHapus("");
+                              setMenuHapus(m);
+                            }}
+                            disabled={terkunci || menghapus}
                             className="flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Trash2 size={14} />
@@ -472,13 +488,14 @@ export default function HalamanMenu() {
       </section>
 
       {/* MODAL TAMBAH DAN UBAH */}
-      {modal !== null && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
-          <div className="my-auto w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
+      {modal !== null && modalRoot && createPortal(
+        <div className="admin-page-content contents">
+        <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-labelledby="menu-modal-title" className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
 
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-4">
               <div>
-                <h3 className="font-semibold text-slate-800">
+                <h3 id="menu-modal-title" className="font-semibold text-slate-800">
                   {modal.id ? "Ubah Menu" : "Tambah Menu"}
                 </h3>
                 <p className="text-xs text-slate-400">
@@ -488,13 +505,14 @@ export default function HalamanMenu() {
 
               <button
                 onClick={tutupModal}
+                aria-label="Tutup form menu"
                 className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="max-h-[70vh] space-y-4 overflow-y-auto p-6">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
 
               {/* NAMA DAN ROLE */}
               <div className="grid gap-4 sm:grid-cols-2">
@@ -648,7 +666,7 @@ export default function HalamanMenu() {
             </div>
 
             {/* TOMBOL MODAL */}
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
               <button
                 onClick={tutupModal}
                 disabled={menyimpan}
@@ -667,6 +685,72 @@ export default function HalamanMenu() {
             </div>
           </div>
         </div>
+        </div>,
+        modalRoot
+      )}
+      {menuHapus && modalRoot && createPortal(
+        <div className="admin-page-content contents">
+          <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm">
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="hapus-menu-title"
+              aria-describedby="hapus-menu-description"
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && !menghapus) setMenuHapus(null);
+                if (event.key === "Tab") {
+                  const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+                  if (buttons.length === 0) return;
+                  if (event.shiftKey && document.activeElement === buttons[0]) {
+                    event.preventDefault();
+                    buttons[buttons.length - 1].focus();
+                  } else if (!event.shiftKey && document.activeElement === buttons[buttons.length - 1]) {
+                    event.preventDefault();
+                    buttons[0].focus();
+                  }
+                }
+              }}
+              className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 text-center shadow-2xl"
+            >
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <Trash2 size={22} />
+              </div>
+              <h3 id="hapus-menu-title" className="mt-4 text-lg font-bold text-slate-800">Hapus menu?</h3>
+              <p id="hapus-menu-description" className="mt-2 break-words text-sm text-slate-600">
+                Yakin ingin menghapus menu &quot;{menuHapus.nama}&quot;?
+              </p>
+              {galatHapus && <p role="alert" className="mt-3 text-sm text-red-600">{galatHapus}</p>}
+              <div className="mt-6 flex gap-3">
+                <button type="button" autoFocus disabled={menghapus} onClick={() => setMenuHapus(null)} className="flex-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                  Batal
+                </button>
+                <button type="button" disabled={menghapus} onClick={() => void handleHapus(menuHapus)} className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60">
+                  {menghapus ? "Menghapus..." : "Ya, Hapus"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        modalRoot
+      )}
+      {menuTerhapus !== null && modalRoot && createPortal(
+        <div className="admin-page-content contents">
+          <div className="fixed inset-0 z-[1055] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+            <div role="alertdialog" aria-modal="true" aria-labelledby="menu-terhapus-title" aria-describedby="menu-terhapus-description" className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-green-600">
+                <Check size={24} />
+              </div>
+              <h3 id="menu-terhapus-title" className="mt-4 text-lg font-bold text-slate-800">Menu berhasil dihapus</h3>
+              <p id="menu-terhapus-description" className="mt-2 break-words text-sm text-slate-600">
+                Menu &quot;{menuTerhapus}&quot; telah dihapus dari daftar sesi ini. Perubahan belum disimpan permanen.
+              </p>
+              <button type="button" autoFocus onClick={() => setMenuTerhapus(null)} className="mt-6 rounded-xl bg-violet-600 px-6 py-2 text-sm font-medium text-white transition hover:bg-violet-700">
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>,
+        modalRoot
       )}
     </div>
   );

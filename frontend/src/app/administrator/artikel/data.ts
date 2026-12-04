@@ -106,14 +106,17 @@ function bacaLama<T>(kunci: string, cadangan: T[]): T[] {
   }
 }
 
-function tulisCache(data: DataArtikelCache) {
-  if (typeof window === "undefined") return;
+function tulisCache(data: DataArtikelCache, wajibBerhasil = false) {
+  if (typeof window === "undefined") {
+    if (wajibBerhasil) throw new Error("Gagal menyimpan perubahan di cache lokal.");
+    return;
+  }
   try {
     window.localStorage.setItem(KUNCI_DATA, JSON.stringify(data));
     window.localStorage.removeItem(KUNCI_ARTIKEL_LAMA);
     window.localStorage.removeItem(KUNCI_KATEGORI_LAMA);
   } catch {
-    // Abaikan jika kuota localStorage penuh.
+    if (wajibBerhasil) throw new Error("Gagal menyimpan perubahan di cache lokal.");
   }
 }
 
@@ -375,15 +378,18 @@ export async function toggleAktifArtikel(id: number, statusBaru: StatusArtikel):
   }
 }
 
-export async function hapusArtikel(id: number): Promise<void> {
+export async function hapusArtikel(id: number): Promise<"server" | "lokal"> {
+  let hasil: "server" | "lokal" = "server";
   try {
     await apiDelete(`/artikel/${id}`);
   } catch (e) {
     console.warn("Gagal hapus artikel dari API, fallback ke lokal:", e);
+    hasil = "lokal";
   } finally {
     const cache = bacaCache();
-    tulisCache({ ...cache, artikel: normalisasiCacheArtikel().filter((a) => a.id !== id) });
+    tulisCache({ ...cache, artikel: normalisasiCacheArtikel().filter((a) => a.id !== id) }, hasil === "lokal");
   }
+  return hasil;
 }
 
 export async function ambilKategori(): Promise<Kategori[]> {
@@ -424,11 +430,12 @@ export async function simpanKategori(nama: string, id?: number): Promise<Kategor
   }
 }
 
-export async function hapusKategori(id: number): Promise<void> {
+export async function hapusKategori(id: number): Promise<"server" | "lokal"> {
   try {
     await apiDelete(`/kategori-artikel/${id}`);
     const cache = bacaCache();
     tulisCache({ ...cache, kategori: cache.kategori.filter((k) => k.id !== id) });
+    return "server";
   } catch (e) {
     if (e instanceof Error && /digunakan/i.test(e.message)) {
       throw e;
@@ -437,6 +444,7 @@ export async function hapusKategori(id: number): Promise<void> {
     const cache = bacaCache();
     const dipakai = normalisasiCacheArtikel().some((a) => a.kategoriIds.includes(id));
     if (dipakai) throw new Error("Kategori masih dipakai artikel.");
-    tulisCache({ ...cache, kategori: cache.kategori.filter((k) => k.id !== id) });
+    tulisCache({ ...cache, kategori: cache.kategori.filter((k) => k.id !== id) }, true);
+    return "lokal";
   }
 }

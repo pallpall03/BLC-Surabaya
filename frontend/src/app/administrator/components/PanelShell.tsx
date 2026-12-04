@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -187,14 +188,14 @@ export default function PanelShell({
             href={base}
             className={`flex items-center gap-3 ${tengah}`}
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-extrabold text-white">
-              BLC
-            </span>
-
-            <span
-              className={`text-base font-bold tracking-wide text-white ${sembunyi}`}
-            >
-              BLC Surabaya
+            <span className={`relative block h-14 shrink-0 overflow-hidden ${ringkas ? "w-32 lg:h-10 lg:w-10" : "w-32"}`}>
+              <Image
+                src="/blc/logo-blc.png"
+                alt="BLC Surabaya"
+                width={128}
+                height={128}
+                className={`absolute left-0 top-1/2 h-auto max-w-none -translate-y-1/2 ${ringkas ? "w-32 lg:w-24" : "w-32"}`}
+              />
             </span>
           </Link>
 

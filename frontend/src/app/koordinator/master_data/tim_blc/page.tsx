@@ -22,7 +22,7 @@ import {
 import { useCrudNotification } from "@/components/CrudNotification";
 import KoordinatorStatCard from "@/components/koordinator/KoordinatorStatCard";
 
-const JABATAN_TIM = ["Koordinator", "Admin", "Operator"] as const;
+const DEFAULT_JABATAN = "Instruktur";
 
 const AREA_BLC = [
   "Kantor Pusat",
@@ -87,7 +87,7 @@ export default function TimBlcPage() {
   const [password, setPassword] = useState("");
   const [nama, setNama] = useState("");
   const [gender, setGender] = useState<Gender | "">("");
-  const [jabatan, setJabatan] = useState("");
+  const [jabatan, setJabatan] = useState(DEFAULT_JABATAN);
   const [area, setArea] = useState("");
   const [email, setEmail] = useState("");
   const [telepon, setTelepon] = useState("");
@@ -133,7 +133,7 @@ export default function TimBlcPage() {
     setPassword("");
     setNama("");
     setGender("");
-    setJabatan("");
+    setJabatan(DEFAULT_JABATAN);
     setArea("");
     setEmail("");
     setTelepon("");
@@ -196,19 +196,9 @@ export default function TimBlcPage() {
       showNotification({ type: "error", title: "Data gagal disimpan", message: "Username wajib diisi." });
       return;
     }
-    if (!editingId && !password) {
-      setFormError("Password wajib diisi.");
-      showNotification({ type: "error", title: "Data gagal disimpan", message: "Password wajib diisi." });
-      return;
-    }
     if (!namaBersih) {
       setFormError("Nama lengkap wajib diisi.");
       showNotification({ type: "error", title: "Data gagal disimpan", message: "Nama lengkap wajib diisi." });
-      return;
-    }
-    if (!jabatan) {
-      setFormError("Pilih jabatan terlebih dahulu.");
-      showNotification({ type: "error", title: "Data gagal disimpan", message: "Pilih jabatan terlebih dahulu." });
       return;
     }
     if (!area) {
@@ -491,16 +481,18 @@ export default function TimBlcPage() {
                     />
                   </div>
                   <div className="col-12 col-md-6">
-                    <label htmlFor="timblc-password" className="form-label fw-semibold text-gray-800">
-                      Password {!editingId && <span className="text-danger">*</span>}
+                    <label htmlFor="timblc-password" className="form-label fw-semibold text-gray-800 d-flex align-items-center">
+                      <span>Password</span>
+                      <span className="badge bg-orange-100 text-orange-700 fs-8 ms-2">Opsional</span>
                     </label>
                     <input
                       id="timblc-password"
                       type="password"
                       className="form-control"
+                      style={{ backgroundColor: "#fffaf5", borderColor: "#fdba74" }}
                       value={password}
                       onChange={(event) => { setPassword(event.target.value); setFormError(""); }}
-                      placeholder={editingId ? "Kosongkan jika tidak diubah" : "Minimal 8 karakter"}
+                      placeholder={editingId ? "Kosongkan jika tidak diubah" : "Boleh dikosongkan"}
                       autoComplete="new-password"
                     />
                   </div>
@@ -528,11 +520,13 @@ export default function TimBlcPage() {
                     </select>
                   </div>
                   <div className="col-12 col-md-4">
-                    <label htmlFor="timblc-jabatan" className="form-label fw-semibold text-gray-800">Jabatan <span className="text-danger">*</span></label>
-                    <select id="timblc-jabatan" className="form-select" value={jabatan} onChange={(event) => { setJabatan(event.target.value); setFormError(""); }} required>
-                      <option value="">-- Pilih Jabatan --</option>
-                      {JABATAN_TIM.map((item) => <option key={item} value={item}>{item}</option>)}
-                    </select>
+                    <label htmlFor="timblc-jabatan" className="form-label fw-semibold text-gray-800">Jabatan</label>
+                    <input
+                      id="timblc-jabatan"
+                      className="form-control bg-light fw-semibold text-gray-700"
+                      value={jabatan || DEFAULT_JABATAN}
+                      readOnly
+                    />
                   </div>
                   <div className="col-12 col-md-4">
                     <label htmlFor="timblc-area" className="form-label fw-semibold text-gray-800">BLC Area <span className="text-danger">*</span></label>

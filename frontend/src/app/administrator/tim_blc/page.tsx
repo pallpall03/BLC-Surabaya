@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import AdminModalPortal from "../components/AdminModalPortal";
+import { useAdminAction } from "../components/AdminActionDialog";
 import {
   ChevronDown,
   Pencil,
@@ -82,11 +84,12 @@ function getAvatarUrl(avatar?: string | null): string | null {
 }
 
 export default function TimBlcAdminPage() {
+  const { mintaAksi, dialogAksi } = useAdminAction();
   const [daftar, setDaftar] = useState<TimBlc[]>([]);
   const [daftarLokasi, setDaftarLokasi] = useState<Lokasi[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [cari, setCari] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"semua" | "aktif" | "nonaktif">("semua");
+  const [filterStatus, setFilterStatus] = useState<"semua" | "aktif" | "nonaktif">("aktif");
   const [halaman, setHalaman] = useState(1);
   const [perHalaman, setPerHalaman] = useState(10);
 
@@ -182,7 +185,7 @@ export default function TimBlcAdminPage() {
     setEmail("");
     setPhone("");
     setRole("instruktur");
-    setTampilkanOpsional(false);
+    setTampilkanOpsional(true); // email wajib untuk instruktur, jadi langsung ditampilkan
     setGalat("");
     setModalTerbuka(true);
   }
@@ -197,7 +200,7 @@ export default function TimBlcAdminPage() {
     setEmail(item.email ?? "");
     setPhone(item.phone ?? "");
     setRole(item.role ?? "instruktur");
-    setTampilkanOpsional(Boolean(item.email || item.phone || (item.role && item.role !== "instruktur")));
+    setTampilkanOpsional(true); // email & role ada di bagian ini, jadi selalu terlihat saat mengubah
     setGalat("");
     setModalTerbuka(true);
   }
@@ -225,6 +228,7 @@ export default function TimBlcAdminPage() {
       }
       // Validasi email wajib untuk Instruktur
       if (role === 'instruktur' && !email.trim()) {
+        setTampilkanOpsional(true);
         setGalat('Email wajib diisi untuk Instruktur (untuk membuat akun login).');
         return;
       }
@@ -260,20 +264,20 @@ export default function TimBlcAdminPage() {
       }
     }
 
-  async function handleHapus(item: TimBlc) {
-    const konfirmasi = window.confirm(
-      `Apakah Anda yakin ingin menghapus data personil "${item.nama_lengkap}"?`
-    );
-    if (!konfirmasi) return;
-
-    try {
-      const berhasil = await hapusTimBlc(item.id);
-      if (berhasil) {
-        setDaftar((prev) => prev.filter((x) => x.id !== item.id));
-      }
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Gagal menghapus personil");
-    }
+  function handleHapus(item: TimBlc) {
+    mintaAksi({
+      judul: "Nonaktifkan personil?",
+      deskripsi: `Personil "${item.nama_lengkap}" akan dinonaktifkan. Data tetap tersimpan di tab Nonaktif dan tautannya ke akun login dilepas.`,
+      tombol: "Ya, Nonaktifkan",
+      judulBerhasil: "Personil berhasil dinonaktifkan",
+      jalankan: async () => {
+        if (!(await hapusTimBlc(item.id))) throw new Error("Gagal menonaktifkan personil.");
+        setDaftar((prev) =>
+          prev.map((x) => (x.id === item.id ? { ...x, is_delete: true } : x))
+        );
+        return { pesan: `Personil "${item.nama_lengkap}" telah dinonaktifkan.` };
+      },
+    });
   }
 
   async function handleToggleStatus(item: TimBlc) {
@@ -521,11 +525,11 @@ export default function TimBlcAdminPage() {
                           <button
                             type="button"
                             onClick={() => handleHapus(item)}
-                            title="Hapus data personil"
+                            title="Nonaktifkan personil"
                             className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-medium text-white shadow-sm transition hover:bg-rose-700"
                           >
                             <Trash2 size={12} />
-                            hapus
+                            nonaktifkan
                           </button>
                         </div>
                       </td>
@@ -585,16 +589,18 @@ export default function TimBlcAdminPage() {
 
       {/* MODAL FORM (PERSIS FORM ASLI: Nama Personil, Aktif?, Lokasi Area BLC, Foto Personil) */}
       {modalTerbuka && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-xl rounded-2xl bg-white shadow-2xl overflow-hidden">
+        <AdminModalPortal>
+        <div className="fixed inset-0 z-[1055] flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-labelledby="tim-modal-title" className="relative my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
             {/* Header Modal */}
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
-              <h2 className="text-lg font-bold text-slate-800">
+              <h2 id="tim-modal-title" className="text-lg font-bold text-slate-800">
                 {idUbah ? "Ubah Data Personil" : "Tambah Data Personil"}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalTerbuka(false)}
+                aria-label="Tutup form personil"
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
               >
                 <X size={18} />
@@ -602,7 +608,7 @@ export default function TimBlcAdminPage() {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSimpan} className="max-h-[85vh] overflow-y-auto p-6 space-y-5">
+            <form onSubmit={handleSimpan} className="min-h-0 overflow-y-auto p-6 space-y-5">
               {galat && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
                   {galat}
@@ -776,7 +782,9 @@ export default function TimBlcAdminPage() {
             </form>
           </div>
         </div>
+        </AdminModalPortal>
       )}
+      {dialogAksi}
     </div>
   );
 }

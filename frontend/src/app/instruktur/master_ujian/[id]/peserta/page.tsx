@@ -8,7 +8,7 @@ import {
   Info, LoaderCircle, Pencil, RefreshCw, Shuffle, Users,
 } from "lucide-react";
 import { getUjianDetail, getUjianOpsi, type KelasUjianOpsi, type Ujian } from "@/lib/api";
-import HeaderHalaman from "../../components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import TokenUjian from "../../components/tokenujian";
 
 function formatTanggal(nilai: string) {

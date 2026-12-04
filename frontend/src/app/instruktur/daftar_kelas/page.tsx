@@ -6,11 +6,11 @@ import {
   Activity, CalendarDays, CheckCircle2, Clock, Pencil, Plus, Printer,
   Search, SearchX, Trash2, Users, UserPlus, type LucideIcon,
 } from "lucide-react";
-import HeaderHalaman from "./components/headerhalaman";
+import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
 import JadwalKelas from "./components/jadwalkelas";
 import { getKelas, deleteKelas, type Kelas, type KelasInstruktur } from "./api";
 import { useCrudNotification } from "@/components/CrudNotification";
-import { useKonfirmasi } from "@/app/instruktur/components/konfirmasi";
+import { useKonfirmasi } from "@/components/instruktur/konfirmasi";
 
 type Filter = "Semua" | "Akan datang" | "Aktif" | "Selesai";
 

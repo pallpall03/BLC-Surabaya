@@ -135,7 +135,7 @@ export default function BerandaLokasi() {
                   Cari BLC
                 </Link>
                 <Link
-                  href="/informasi/pilih-tempat"
+                  href="/informasi/daftar"
                   className="inline-flex items-center justify-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 py-1.5 text-[10px] font-bold text-white shadow-sm"
                 >
                   <Navigation size={11} />
@@ -172,7 +172,7 @@ export default function BerandaLokasi() {
             </Link>
 
             <Link
-              href="/informasi/pilih-tempat"
+              href="/informasi/daftar"
               data-landing-action
               className="inline-flex min-w-[205px] items-center justify-center gap-2 rounded-full bg-emerald-500 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-600"
             >
