@@ -125,8 +125,8 @@ export default function ManajemenLokasiPage() {
             </p>
           </div>
           <span className="tl-header-icon"><Building2 size={29} /></span>
+      </div>
         </section>
-      </section>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="card tl-stat-card h-100">

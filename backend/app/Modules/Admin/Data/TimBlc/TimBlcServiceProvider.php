@@ -21,17 +21,17 @@ final class TimBlcServiceProvider extends ServiceProvider
 
             // Daftar lengkap (email, username, phone, is_delete) hanya untuk superadmin.
             // Harus didaftarkan SEBELUM '/{id}' supaya 'admin' tidak dianggap sebagai id.
-            Route::middleware(['auth:api', 'role:superadmin', 'role:ketua_tim'])
+            Route::middleware(['auth:api', 'role:superadmin,ketua_tim'])
                 ->get('/admin', [\App\Modules\Admin\Data\TimBlc\Http\TimBlcController::class, 'daftarAdmin']);
 
             // NEW: Endpoint cakupan untuk ketua_tim - ambil BLC milik dirinya sendiri
-            Route::middleware(['auth:api', 'role:superadmin', 'role:ketua_tim'])
+            Route::middleware(['auth:api', 'role:superadmin,ketua_tim'])
                 ->get('/cakupan', [\App\Modules\Admin\Data\TimBlc\Http\TimBlcController::class, 'cakupan']);
 
             Route::get('/{id}', [\App\Modules\Admin\Data\TimBlc\Http\TimBlcController::class, 'show']);
             Route::get('/', [\App\Modules\Admin\Data\TimBlc\Http\TimBlcController::class, 'index']); // public for ?status=aktif
 
-            Route::middleware(['auth:api', 'role:superadmin', 'role:ketua_tim'])->group(function (): void {
+            Route::middleware(['auth:api', 'role:superadmin,ketua_tim'])->group(function (): void {
                 Route::post('/', [\App\Modules\Admin\Data\TimBlc\Http\TimBlcController::class, 'store']);
                 Route::put('/{id}', [\App\Modules\Admin\Data\TimBlc\Http\TimBlcController::class, 'update']);
                 Route::patch('/{id}', [\App\Modules\Admin\Data\TimBlc\Http\TimBlcController::class, 'update']);

@@ -163,8 +163,8 @@ export default function ManajemenTimPage() {
             </p>
           </div>
           <span className="tl-header-icon"><Users size={29} /></span>
+      </div>
         </section>
-      </section>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="card tl-stat-card h-100">
