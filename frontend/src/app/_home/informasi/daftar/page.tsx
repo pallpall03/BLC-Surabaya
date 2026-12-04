@@ -95,19 +95,21 @@ export default function DaftarPage() {
 
   useEffect(() => {
     if (!Number.isInteger(kelasId) || kelasId <= 0) {
-      router.replace("/informasi/pilih-tempat");
+      setGalatMuat("Kelas tidak terbaca dari alamat halaman. Silakan pilih kelas lagi.");
+      setSiap(true);
       return;
     }
 
     let batal = false;
     void (async () => {
       try {
-        const [kelasRes, sesi] = await Promise.all([ambilKelasTerbuka(), ambilSesiAkun()]);
+        // Gagal membaca sesi akun tidak boleh memblokir form: anggap belum login.
+        const [kelasRes, sesi] = await Promise.all([ambilKelasTerbuka(), ambilSesiAkun().catch(() => null)]);
         if (batal) return;
 
         const dipilih = kelasRes.data.find((k) => k.id === kelasId) ?? null;
         if (dipilih === null) {
-          router.replace("/informasi/pilih-tempat");
+          setGalatMuat(`Kelas dengan ID ${kelasId} tidak ditemukan di daftar kelas yang dibuka, atau pendaftarannya sudah ditutup.`);
           return;
         }
         setKelas(dipilih);
@@ -123,7 +125,7 @@ export default function DaftarPage() {
       batal = true;
     };
   }, [kelasId, router]);
-
+  
   const ubah = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, type, value } = e.target;
     const nilai =
