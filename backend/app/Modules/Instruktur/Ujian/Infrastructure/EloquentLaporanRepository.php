@@ -2,6 +2,7 @@
 
 namespace App\Modules\Instruktur\Ujian\Infrastructure;
 
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use App\Modules\Instruktur\Ujian\Contracts\LaporanRepository;
 use App\Modules\Koordinator\Monitoring\Infrastructure\HasilUjianModel;
 use App\Modules\Koordinator\Monitoring\Infrastructure\MasterUjianModel;
@@ -14,7 +15,7 @@ final class EloquentLaporanRepository implements LaporanRepository
     {
         $kelasRows = DB::table('kelas')
             ->leftJoin('materi', 'materi.id', '=', 'kelas.materi_id')
-            ->where('kelas.instruktur_id', $instrukturId)
+            ->whereIn('kelas.instruktur_id', RekanSatuBlc::ids($instrukturId))
             ->where('kelas.is_delete', false)
             ->orderBy('materi.nama_materi')
             ->orderBy('kelas.materi_id')
@@ -110,7 +111,7 @@ final class EloquentLaporanRepository implements LaporanRepository
             ->join('kelas as k', 'k.id', '=', 'h.kelas_id')
             ->where('h.master_ujian_id', $ujian->id)
             ->where('p.is_delete', false)
-            ->where('k.instruktur_id', $instrukturId)
+            ->whereIn('k.instruktur_id', RekanSatuBlc::ids($instrukturId))
             ->where('k.is_delete', false)
             ->whereExists(function ($query): void {
                 $query->selectRaw('1')
@@ -162,7 +163,7 @@ final class EloquentLaporanRepository implements LaporanRepository
             ->whereHas('jadwal', fn ($query) => $query
                 ->where('jadwal_ujian.is_delete', false)
                 ->whereHas('kelas', fn ($kelas) => $kelas
-                    ->where('kelas.instruktur_id', $instrukturId)
+                    ->whereIn('kelas.instruktur_id', RekanSatuBlc::ids($instrukturId))
                     ->where('kelas.is_delete', false)))
             ->with('materi:id,nama_materi')
             ->orderBy('master_ujian.judul')
@@ -175,7 +176,7 @@ final class EloquentLaporanRepository implements LaporanRepository
             ->join('kelas as k', 'k.id', '=', 'j.kelas_id')
             ->where('j.master_ujian_id', $ujian->id)
             ->where('j.is_delete', false)
-            ->where('k.instruktur_id', $instrukturId)
+            ->whereIn('k.instruktur_id', RekanSatuBlc::ids($instrukturId))
             ->where('k.is_delete', false)
             ->distinct()
             ->pluck('k.id')
@@ -216,7 +217,7 @@ final class EloquentLaporanRepository implements LaporanRepository
                 $query->selectRaw('1')
                     ->from('kelas as k')
                     ->whereColumn('k.id', 'hasil_ujian.kelas_id')
-                    ->where('k.instruktur_id', $instrukturId)
+                    ->whereIn('k.instruktur_id', RekanSatuBlc::ids($instrukturId))
                     ->where('k.is_delete', false);
             });
     }

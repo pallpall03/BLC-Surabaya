@@ -6,6 +6,7 @@ use App\Modules\Admin\Data\LokasiBlc\Infrastructure\LokasiBlcModel;
 use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
 use App\Modules\Instruktur\DaftarHadir\Contracts\DaftarHadirRepository;
 use App\Modules\Instruktur\InstrukturProfile\Application\ResolveTimBlcInstruktur;
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use App\Modules\Instruktur\Ujian\Infrastructure\KategoriMateriModel;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -128,7 +129,7 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
                 $dataKelas = $this->dataKelasPerMateri($data, $materiId, $jadwal);
                 $item = $kelasKelompok->first(fn (KelasModel $calon): bool => (string) $calon->materi_id === $materiId);
                 if ($item === null) {
-                    $dataKelas['instruktur_id'] = $instrukturId;
+                    $dataKelas['instruktur_id'] = $kelas->instruktur_id;
                     $dataKelas['kelas_group_id'] = $groupId;
                     $dataKelas['status'] = $this->statusKelasBaru($dataKelas);
                     $dataKelas['kapasitas'] = $dataKelas['kapasitas'] ?? 15;
@@ -447,6 +448,18 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
                 }
             }
 
+            // Peserta yang sudah mendaftar online ke kelas ini otomatis berstatus diterima.
+            DB::table('pendaftaran_kelas')
+                ->where('kelas_id', $kelasId)
+                ->whereIn('peserta_id', $pesertaIds)
+                ->where('status', 'menunggu')
+                ->update([
+                    'status' => 'diterima',
+                    'catatan' => null,
+                    'diproses_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
             return $this->pesertaKelas($instrukturId, $kelasId);
         });
     }
@@ -465,6 +478,18 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
                 ->where('is_delete', false)
                 ->update(['is_delete' => true]);
 
+            // Pendaftaran online yang sudah diterima ikut ditandai agar status peserta tidak keliru.
+            DB::table('pendaftaran_kelas')
+                ->where('kelas_id', $kelasId)
+                ->where('peserta_id', $pesertaId)
+                ->where('status', 'diterima')
+                ->update([
+                    'status' => 'ditolak',
+                    'catatan' => 'Dikeluarkan dari kelas oleh instruktur.',
+                    'diproses_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
             return true;
         });
     }
@@ -481,7 +506,7 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             ->where('p.is_delete', false)
             ->where('kp.is_delete', false)
             ->where('k.is_delete', false)
-            ->where('k.instruktur_id', $instrukturId);
+            ->whereIn('k.instruktur_id', RekanSatuBlc::ids($instrukturId));
 
         $search = trim($search);
         if ($search !== '') {
@@ -555,7 +580,7 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             ->whereIn('kp.kelas_id', function (QueryBuilder $query) use ($instrukturId): void {
                 $query->select('id')
                     ->from('kelas')
-                    ->where('instruktur_id', $instrukturId)
+                    ->whereIn('instruktur_id', RekanSatuBlc::ids($instrukturId))
                     ->where('is_delete', false);
             })
             ->select('kp.peserta_id', 'kp.kelas_id', DB::raw('COUNT(*) as total_pertemuan'), DB::raw('SUM(CASE WHEN dh.hadir = true THEN 1 ELSE 0 END) as total_hadir'))
@@ -866,7 +891,7 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
             return;
         }
 
-        $query = $this->kelasQuery($instrukturId)->whereIn('status', [1, 2]);
+        $query = $this->kelasPribadiQuery((int) ($kelas?->instruktur_id ?? $instrukturId))->whereIn('status', [1, 2]);
         if ($excludeKelasIds !== []) {
             $query->whereNotIn('id', $excludeKelasIds);
         } elseif ($kelasId !== null) {
@@ -939,7 +964,16 @@ final class EloquentDaftarHadirRepository implements DaftarHadirRepository
         return count($this->pesertaAktifIds($kelasId));
     }
 
+    /** Kelas milik semua instruktur yang satu BLC dengan instruktur ini (data dibagi per BLC). */
     private function kelasQuery(int $instrukturId): EloquentBuilder
+    {
+        return KelasModel::query()
+            ->whereIn('instruktur_id', RekanSatuBlc::ids($instrukturId))
+            ->where('is_delete', false);
+    }
+
+    /** Kelas milik instruktur itu sendiri; dipakai untuk cek bentrok jadwal pribadi. */
+    private function kelasPribadiQuery(int $instrukturId): EloquentBuilder
     {
         return KelasModel::query()
             ->where('instruktur_id', $instrukturId)

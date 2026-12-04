@@ -2,6 +2,7 @@
 
 namespace App\Modules\Instruktur\Laporan\Http;
 
+use App\Modules\Instruktur\Support\RekanSatuBlc;
 use App\Http\Controllers\Controller;
 use App\Modules\Instruktur\Laporan\Application\ListLaporan;
 use App\Modules\Instruktur\Laporan\Contracts\LaporanRepository;
@@ -149,7 +150,7 @@ final class LaporanController extends Controller
                 'nullable',
                 'integer',
                 Rule::exists('kelas', 'id')
-                    ->where('instruktur_id', $instrukturId)
+                    ->whereIn('instruktur_id', RekanSatuBlc::ids($instrukturId))
                     ->where('is_delete', false),
             ],
             'aktivitas' => ['required', 'string', 'max:10000'],

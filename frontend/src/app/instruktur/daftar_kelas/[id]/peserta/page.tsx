@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { CheckCircle2, ClipboardList, Mars, Search, SearchX, UserCheck, UserMinus, UserPlus, Users, Venus } from "lucide-react";
-import HeaderHalaman from "@/components/instruktur/HeaderHalaman";
+import { CheckCircle2, ClipboardList, Globe, Mars, Search, SearchX, UserCheck, UserMinus, UserPlus, Users, Venus, XCircle } from "lucide-react";
+import HeaderHalaman from "../../components/headerhalaman";
 import { jamSesi } from "../../data";
 import { getKelasDetail, type KelasInstruktur } from "../../api";
 import { useCrudNotification } from "@/components/CrudNotification";
+import { getPendaftarKelas, prosesPendaftar, type PendaftarKelas } from "@/lib/pendaftaran";
 import {
   addPesertaToKelas,
   getCalonPeserta,
@@ -32,6 +33,8 @@ export default function PesertaKelasPage() {
   const [kelas, setKelas] = useState<KelasInstruktur | null>(null);
   const [tersedia, setTersedia] = useState<Peserta[]>([]);
   const [terdaftar, setTerdaftar] = useState<Peserta[]>([]);
+  const [pendaftar, setPendaftar] = useState<PendaftarKelas[]>([]);
+  const [memproses, setMemproses] = useState<number | null>(null);
   const [dipilih, setDipilih] = useState<number[]>([]);
   const [cari, setCari] = useState("");
   const [area, setArea] = useState("");
@@ -41,17 +44,20 @@ export default function PesertaKelasPage() {
     showNotification({ type, title: type === "success" ? "Berhasil" : "Operasi gagal", message: t });
   }, [showNotification]);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
+  const fetchData = useCallback(async (diam = false) => {
+    if (!diam) setLoading(true);
     try {
-      const [kelasRes, calonRes, terdaftarRes] = await Promise.all([
+      const [kelasRes, calonRes, terdaftarRes, pendaftarRes] = await Promise.all([
         getKelasDetail(kelasId),
         getCalonPeserta(kelasId),
         getKelasPeserta(kelasId),
+        // Pendaftar online bersifat tambahan: kegagalannya tidak boleh menggagalkan halaman.
+        getPendaftarKelas(kelasId).catch(() => ({ data: [] as PendaftarKelas[] })),
       ]);
       setKelas(kelasRes.data);
       setTersedia(calonRes.data ?? []);
       setTerdaftar(terdaftarRes.data ?? []);
+      setPendaftar(pendaftarRes.data ?? []);
     } catch (e) {
       console.error(e);
       toast(e instanceof Error ? e.message : "Gagal memuat data", "error");
@@ -61,8 +67,22 @@ export default function PesertaKelasPage() {
   }, [kelasId, toast]);
 
   useEffect(() => {
-    void Promise.resolve().then(fetchData);
+    void Promise.resolve().then(() => fetchData());
   }, [fetchData]);
+
+  const prosesPendaftaran = async (p: PendaftarKelas, aksi: "terima" | "tolak") => {
+    setMemproses(p.id);
+    try {
+      const res = await prosesPendaftar(kelasId, p.id, aksi);
+      toast(res.message);
+      await fetchData(true);
+    } catch (e) {
+      console.error(e);
+      toast(e instanceof Error ? e.message : "Gagal memproses pendaftaran", "error");
+    } finally {
+      setMemproses(null);
+    }
+  };
 
   const daftarArea = useMemo(() => Array.from(new Set(tersedia.map((p) => p.blc))).sort(), [tersedia]);
   const tampil = useMemo(() => {
@@ -147,6 +167,74 @@ export default function PesertaKelasPage() {
             </span>
           </span>
         } />
+
+      {/* Pendaftar online dari landing page */}
+      <div className="card mb-6">
+        <div className="card-header">
+          <div className="card-title d-flex align-items-center gap-2 fs-4 fw-bold">
+            <Globe size={20} className="text-warning" /> Pendaftar online
+            <span className="badge badge-light-warning fs-8">
+              {pendaftar.filter((p) => p.status === "menunggu").length} menunggu
+            </span>
+          </div>
+        </div>
+        <div className="card-body py-4">
+          {pendaftar.length === 0 ? (
+            <p className="text-center fs-7 text-gray-500 py-8 mb-0">Belum ada peserta yang mendaftar ke kelas ini dari website.</p>
+          ) : (
+            <div className="table-responsive">
+              <table className="table align-middle table-row-dashed fs-6 gy-5">
+                <thead>
+                  <tr className={THEAD}>
+                    <th>NIK</th><th>Nama lengkap</th><th>L/P</th><th>No. HP</th><th>Domisili</th>
+                    <th>Validasi data</th><th>Pendaftaran</th><th className="text-end">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="text-gray-600 fw-semibold">
+                  {pendaftar.map((p) => {
+                    const status = p.peserta.status_validasi;
+                    const sibuk = memproses === p.id;
+                    return (
+                      <tr key={p.id}>
+                        <td>{p.peserta.nik ?? "-"}</td>
+                        <td className="fw-bold text-gray-900">{p.peserta.nama}</td>
+                        <td>{p.peserta.gender === "P" ? <JK jk="P" /> : <JK jk="L" />}</td>
+                        <td>{p.peserta.phone ?? "-"}</td>
+                        <td>{[p.peserta.kelurahan, p.peserta.kecamatan].filter(Boolean).join(", ") || "-"}</td>
+                        <td>
+                          <span className={`badge fs-8 py-2 px-3 ${status === "valid" ? "badge-light-success" : status === "ditolak" ? "badge-light-danger" : "badge-light-warning"}`}>
+                            {status === "valid" ? "Tervalidasi" : status === "ditolak" ? "Ditolak" : "Belum divalidasi"}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge fs-8 py-2 px-3 ${p.status === "diterima" ? "badge-light-success" : p.status === "ditolak" ? "badge-light-danger" : "badge-light-warning"}`}>
+                            {p.status === "diterima" ? "Masuk kelas" : p.status === "ditolak" ? "Ditolak" : "Menunggu"}
+                          </span>
+                          {p.catatan && <div className="fs-8 text-gray-500 mt-1">{p.catatan}</div>}
+                        </td>
+                        <td className="text-end">
+                          {p.status !== "diterima" && (
+                            <div className="d-inline-flex gap-2">
+                              <button type="button" disabled={sibuk} onClick={() => prosesPendaftaran(p, "terima")} className="btn btn-sm btn-light-success d-inline-flex align-items-center gap-2">
+                                <CheckCircle2 size={15} /> Validasi &amp; terima
+                              </button>
+                              {p.status === "menunggu" && (
+                                <button type="button" disabled={sibuk} onClick={() => prosesPendaftaran(p, "tolak")} className="btn btn-sm btn-light-danger d-inline-flex align-items-center gap-2">
+                                  <XCircle size={15} /> Tolak
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Belum terdaftar */}
       <div className="card mb-6">
