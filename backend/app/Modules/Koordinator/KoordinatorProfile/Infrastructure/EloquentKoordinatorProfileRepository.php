@@ -3,6 +3,7 @@
 namespace App\Modules\Koordinator\KoordinatorProfile\Infrastructure;
 
 use App\Modules\Koordinator\KoordinatorProfile\Contracts\KoordinatorProfileRepositoryInterface;
+use App\Modules\Koordinator\KoordinatorProfile\Domain\KoordinatorProfile;
 use App\Modules\Koordinator\KoordinatorProfile\Domain\ValueObjects\KoordinatorProfileId;
 use App\Modules\Koordinator\KoordinatorProfile\Domain\ValueObjects\PenggunaId;
 use Illuminate\Support\Collection;
