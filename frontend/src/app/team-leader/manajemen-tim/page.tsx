@@ -27,6 +27,12 @@ type Anggota = {
   aktif: boolean;
 };
 
+type Belum = {
+  id: number;
+  nama: string;
+  gender: string;
+};
+
 type Cakupan = {
   lokasiBlcId: number | null;
   namaBlc: string | null;
@@ -93,6 +99,24 @@ function normalisasiAnggota(respons: unknown): Anggota[] {
   return hasil;
 }
 
+function normalisasiBelum(respons: unknown): Belum[] {
+  const data = ambilData(respons);
+  if (!Array.isArray(data)) return [];
+
+  const hasil: Belum[] = [];
+  for (const item of data) {
+    if (!adalahObjek(item)) continue;
+    const id = angka(pilih(item, "id"));
+    if (id === null) continue;
+    hasil.push({
+      id,
+      nama: teks(pilih(item, "nama_lengkap", "namaLengkap")),
+      gender: teks(pilih(item, "gender")),
+    });
+  }
+  return hasil;
+}
+
 function normalisasiCakupan(respons: unknown): Cakupan {
   const data = ambilData(respons);
   if (!adalahObjek(data)) return { lokasiBlcId: null, namaBlc: null };
@@ -110,6 +134,8 @@ function pesanError(err: unknown, cadangan: string): string {
 // ================= HALAMAN MANAJEMEN TIM (KETUA TIM) =================
 export default function ManajemenTimPage() {
   const [anggota, setAnggota] = useState<Anggota[]>([]);
+  const [belum, setBelum] = useState<Belum[]>([]);
+  const [mengambilId, setMengambilId] = useState<number | null>(null);
   const [cakupan, setCakupan] = useState<Cakupan>({ lokasiBlcId: null, namaBlc: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -132,13 +158,16 @@ export default function ManajemenTimPage() {
   const [memproses, setMemproses] = useState(false);
 
   const ambilSemua = useCallback(async () => {
-    const [resCakupan, resTim] = await Promise.all([
+    const [resCakupan, resTim, resBelum] = await Promise.all([
       apiGet<unknown>("/tim-blc/cakupan"),
       apiGet<unknown>("/tim-blc/admin"),
+      // Daftar "belum ditempatkan" pelengkap: bila gagal, halaman utama tetap tampil.
+      apiGet<unknown>("/tim-blc/belum-ditempatkan").catch(() => null),
     ]);
     return {
       cakupan: normalisasiCakupan(resCakupan),
       anggota: normalisasiAnggota(resTim),
+      belum: normalisasiBelum(resBelum),
     };
   }, []);
 
@@ -148,6 +177,7 @@ export default function ManajemenTimPage() {
       const hasil = await ambilSemua();
       setCakupan(hasil.cakupan);
       setAnggota(hasil.anggota);
+      setBelum(hasil.belum);
       setError("");
     } catch (err: unknown) {
       setError(pesanError(err, "Gagal memuat data tim BLC."));
@@ -162,6 +192,7 @@ export default function ManajemenTimPage() {
         if (dibatalkan) return;
         setCakupan(hasil.cakupan);
         setAnggota(hasil.anggota);
+        setBelum(hasil.belum);
         setError("");
       })
       .catch((err: unknown) => {
@@ -282,6 +313,23 @@ export default function ManajemenTimPage() {
       setErrorKonfirmasi(pesanError(err, "Aksi gagal diproses."));
     } finally {
       setMemproses(false);
+    }
+  };
+
+  // Ambil instruktur yang belum ditempatkan ke BLC milik sendiri.
+  const ambilInstruktur = async (target: Belum) => {
+    setMengambilId(target.id);
+    setError("");
+    setSukses("");
+    try {
+      await apiPost(`/tim-blc/${target.id}/ambil`, {});
+      setSukses(`${target.nama} berhasil ditambahkan ke BLC Anda.`);
+    } catch (err: unknown) {
+      // 409: sudah diambil ketua lain. Pesan backend ditampilkan apa adanya.
+      setError(pesanError(err, "Gagal mengambil instruktur."));
+    } finally {
+      setMengambilId(null);
+      await muatData();
     }
   };
 
@@ -518,6 +566,39 @@ export default function ManajemenTimPage() {
           <p className="text-xs text-slate-400">
             Menampilkan {dataTampil.length} dari {total} instruktur
           </p>
+        </div>
+      </section>
+
+      {/* ================= INSTRUKTUR BELUM DITEMPATKAN ================= */}
+      <section className="card tl-table-card">
+        <div className="card-header">
+          <h3 className="font-bold text-slate-900">Instruktur Belum Ditempatkan</h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Instruktur aktif yang belum punya BLC (misalnya baru dilepas dari BLC lain). Ambil
+            untuk menempatkannya di BLC Anda.
+          </p>
+        </div>
+        <div className="card-body">
+          {belum.length === 0 ? (
+            <p className="mb-0 text-sm text-slate-500">Tidak ada instruktur yang belum ditempatkan.</p>
+          ) : (
+            <ul className="list-unstyled mb-0 d-grid gap-3">
+              {belum.map((item) => (
+                <li key={item.id} className="d-flex align-items-center justify-content-between gap-3">
+                  <span className="font-semibold text-slate-900">{item.nama || `Instruktur #${item.id}`}</span>
+                  <button
+                    type="button"
+                    onClick={() => ambilInstruktur(item)}
+                    disabled={mengambilId !== null || cakupan.lokasiBlcId === null}
+                    className="btn btn-sm btn-primary"
+                  >
+                    <Plus size={16} />
+                    {mengambilId === item.id ? "Mengambil..." : "Ambil ke BLC saya"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
 
