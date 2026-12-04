@@ -2,13 +2,11 @@
 
 namespace App\Modules\Admin\Data\LokasiBlc\Http;
 
-use App\Modules\Admin\Data\LokasiBlc\Contracts\LokasiBlcRepository;
-use App\Modules\Admin\Support\CakupanAkses;
 use App\Http\Controllers\Controller;
+use App\Modules\Admin\Data\LokasiBlc\Contracts\LokasiBlcRepository;
 use Illuminate\Http\JsonResponse;
+use App\Modules\Admin\Support\CakupanAkses;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 final class LokasiBlcController extends Controller
 {
@@ -16,47 +14,16 @@ final class LokasiBlcController extends Controller
         private readonly LokasiBlcRepository $repository
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(): JsonResponse
     {
-        $cakupan = CakupanAkses::dapatkan();
-
-        // Publik: GET /lokasi-blc dan /aktif tidak diubah
-        // Hanya superadmin dan ketua_tim yang bisa akses melalui middleware
         $lokasis = $this->repository->all();
         return response()->json(['data' => $lokasis]);
     }
 
-    public function aktif(Request $request): JsonResponse
+    public function aktif(): JsonResponse
     {
-        $cakupan = CakupanAkses::dapatkan();
-
-        // Untuk publik: filter hanya aktif
         $lokasis = $this->repository->getAktif();
         return response()->json(['data' => $lokasis]);
-    }
-
-    public function show(Request $request, int $id): JsonResponse
-    {
-        $lokasi = $this->repository->find($id);
-        if (!$lokasi) {
-            return response()->json(['message' => 'Lokasi BLC not found'], 404);
-        }
-
-        // Ketua tim hanya boleh melihat lokasi miliknya sendiri
-        $cakupan = CakupanAkses::dapatkan();
-        if ($cakupan !== null && $cakupan !== false && $lokasi->id != $cakupan && $cakupan !== true) {
-            // $cakupan adalah lokasi_blc_id, cek apakah miliknya
-            // Cari BLC milik ketua tim ini
-            $timBlcUser = \App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel::query()
-                ->where('user_id', $request->user('api')?->id ?? null)
-                ->where('is_delete', false)
-                ->first();
-            if ($timBlcUser && $timBlcUser->lokasi_blc_id != $cakupan) {
-                return response()->json(['message' => 'Akses ditolak: bukan lokasi BLC Anda'], 403);
-            }
-        }
-
-        return response()->json(['data' => $lokasi]);
     }
 
     public function store(Request $request): JsonResponse
@@ -79,58 +46,66 @@ final class LokasiBlcController extends Controller
         return response()->json(['data' => $lokasi], 201);
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function show(int $id): JsonResponse
     {
-        $existing = $this->repository->find($id);
-        if (!$existing) {
+        $lokasi = $this->repository->find($id);
+        if (!$lokasi) {
             return response()->json(['message' => 'Lokasi BLC not found'], 404);
         }
+        return response()->json(['data' => $lokasi]);
+    }
 
-        // Ketua tim hanya boleh mengupdate lokasi miliknya sendiri
-        $cakupan = CakupanAkses::dapatkan();
-        if ($cakupan !== null && $cakupan !== false && $existing->id != $cakupan) {
-            return response()->json(['message' => 'Akses ditolak: bukan lokasi BLC Anda'], 403);
+    /** Field operasional yang boleh diubah ketua tim untuk BLC miliknya. */
+    private const FIELD_KETUA_TIM = [
+        'alamat' => 'sometimes|nullable|string',
+        'jumlah_slot_computer' => 'sometimes|nullable|integer|min:0',
+        'jadwal_blc' => 'sometimes|nullable|string|max:255',
+    ];
+
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $cakupan = CakupanAkses::dari($request->user('api'));
+
+        if (! $cakupan->tanpaBatas()) {
+            if (! $cakupan->terhubung()) {
+                return response()->json(['message' => 'Akun ketua tim belum terhubung ke BLC'], 403);
+            }
+            if (! $cakupan->boleh($id)) {
+                return response()->json(['message' => 'Anda hanya dapat mengubah BLC milik Anda'], 403);
+            }
+            if ($this->repository->find($id) === null) {
+                return response()->json(['message' => 'Lokasi BLC not found'], 404);
+            }
+
+            $dilarang = array_values(array_diff(array_keys($request->all()), array_keys(self::FIELD_KETUA_TIM)));
+            if ($dilarang !== []) {
+                return response()->json([
+                    'message' => 'Field ini tidak dapat diubah oleh ketua tim: '.implode(', ', $dilarang),
+                ], 422);
+            }
+
+            $validated = $request->validate(self::FIELD_KETUA_TIM);
+            if ($validated === []) {
+                return response()->json(['message' => 'Tidak ada data yang diubah'], 422);
+            }
+
+            return response()->json(['data' => $this->repository->update($id, $validated)]);
         }
 
-        // Whitelist field OPERASIONAL yang boleh diubah
-        // Blokir nama BLC, status aktif, wilayah/area, dan field struktural
-        $data = $request->only([
-            'alamat',
-            'jumlah_slot_computer',
-            'jadwal_blc',
-            'kontak',  // jika ada di request
+        // Superadmin: perilaku lama, tidak berubah.
+        $validated = $request->validate([
+            'nama_blc' => 'sometimes|required|string|max:255',
+            'alamat' => 'sometimes|nullable|string',
+            'foto_blc' => 'sometimes|nullable|string|max:255',
+            'foto2_blc' => 'sometimes|nullable|string|max:255',
+            'latitude' => 'sometimes|nullable|string',
+            'longitude' => 'sometimes|nullable|string',
+            'area' => 'sometimes|nullable|string',
+            'aktif' => 'sometimes|boolean',
+            'jumlah_slot_computer' => 'sometimes|nullable|integer',
+            'jadwal_blc' => 'sometimes|nullable|string|max:255',
+            'wilayah_surabaya' => 'sometimes|nullable|string|max:255',
         ]);
-
-        // Filter hanya field yang benar-benar diubah (non-empty)
-        $validated = [];
-        if (isset($data['alamat']) && !empty($data['alamat'])) {
-            $validated['alamat'] = $data['alamat'];
-        }
-        if (isset($data['jumlah_slot_computer']) && $data['jumlah_slot_computer'] !== null) {
-            $validated['jumlah_slot_computer'] = $data['jumlah_slot_computer'];
-        }
-        if (isset($data['jadwal_blc']) && !empty($data['jadwal_blc'])) {
-            $validated['jadwal_blc'] = $data['jadwal_blc'];
-        }
-
-        // Validasi sisa field yang ada di whitelist
-        $rules = [];
-        if (isset($validated['alamat'])) {
-            $rules['alamat'] = 'sometimes|nullable|string';
-        }
-        if (isset($validated['jumlah_slot_computer'])) {
-            $rules['jumlah_slot_computer'] = 'sometimes|nullable|integer';
-        }
-        if (isset($validated['jadwal_blc'])) {
-            $rules['jadwal_blc'] = 'sometimes|nullable|string|max:255';
-        }
-
-        // Jika tidak ada field valid, tolak
-        if (empty($validated)) {
-            return response()->json([
-                'message' => 'Tidak ada field operasional yang diubah. Field yang bisa diubah: alamat, kapasitas slot komputer, jadwal.'
-            ], 400);
-        }
 
         $lokasi = $this->repository->update($id, $validated);
         return response()->json(['data' => $lokasi]);
@@ -138,27 +113,7 @@ final class LokasiBlcController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        // DELETE tetap hanya superadmin
         $this->repository->delete($id);
         return response()->json(['message' => 'Deleted']);
-    }
-
-    /** @return array<string, mixed> */
-    private function publik($lokasi): array
-    {
-        return [
-            'id' => $lokasi->id,
-            'nama_blc' => $lokasi->nama_blc,
-            'alamat' => $lokasi->alamat,
-            'foto_blc' => $lokasi->foto_blc,
-            'foto2_blc' => $lokasi->foto2_blc,
-            'latitude' => $lokasi->latitude,
-            'longitude' => $lokasi->longitude,
-            'area' => $lokasi->area,
-            'aktif' => $lokasi->aktif,
-            'jumlah_slot_computer' => $lokasi->jumlah_slot_computer,
-            'jadwal_blc' => $lokasi->jadwal_blc,
-            'wilayah_surabaya' => $lokasi->wilayah_surabaya,
-        ];
     }
 }

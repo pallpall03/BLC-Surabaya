@@ -4,122 +4,73 @@ namespace App\Modules\Admin\Data\LokasiBlc\Infrastructure;
 
 use App\Modules\Admin\Data\LokasiBlc\Contracts\LokasiBlcRepository;
 use App\Modules\Admin\Data\LokasiBlc\Domain\LokasiBlc;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Modules\Admin\Data\LokasiBlc\Infrastructure\LokasiBlcModel;
 
+/**
+ * Implementasi Repository untuk Lokasi BLC menggunakan Eloquent.
+ */
 final class EloquentLokasiBlcRepository implements LokasiBlcRepository
 {
-    use HasFactory;
-
-    protected $table = 'lokasi_blc';
-    protected $fillable = [
-        'nama_blc',
-        'alamat',
-        'foto_blc',
-        'foto2_blc',
-        'is_delete',
-        'latitude',
-        'longitude',
-        'area',
-        'aktif',
-        'jumlah_slot_computer',
-        'jadwal_blc',
-        'wilayah_surabaya',
-    ];
-
     public function all(): array
     {
-        return TimBlcModel::withoutGlobalScopes()->get()->toArray();
+        return LokasiBlcModel::all()->map(fn ($m) => $this->toDomain($m))->all();
     }
 
-    public function find(int $id): ?LokasiBlc
+    public function find(int $id): mixed
     {
         $model = LokasiBlcModel::find($id);
-        if (!$model) return null;
-        // Return domain object
-        return new LokasiBlc(
-            $model->id,
-            $model->nama_blc,
-            $model->alamat,
-            $model->foto_blc,
-            $model->foto2_blc,
-            $model->latitude,
-            $model->longitude,
-            $model->area,
-            $model->aktif,
-            $model->jumlah_slot_computer,
-            $model->jadwal_blc,
-            $model->wilayah_surabaya
-        );
+        return $model ? $this->toDomain($model) : null;
+    }
+
+    public function create(array $data): mixed
+    {
+        $model = LokasiBlcModel::create($data);
+        return $this->toDomain($model->fresh());
+    }
+
+    public function update(int $id, array $data): mixed
+    {
+        $model = LokasiBlcModel::findOrFail($id);
+        $model->update($data);
+        return $this->toDomain($model->fresh());
+    }
+
+    public function delete(int $id): void
+    {
+        LokasiBlcModel::findOrFail($id)->delete();
     }
 
     public function getAktif(): array
     {
-        return LokasiBlcModel::where('is_delete', false)->where('aktif', true)->get()->toArray();
+        return LokasiBlcModel::aktif()->get()->map(fn ($m) => $this->toDomain($m))->all();
     }
 
     public function getByArea(string $area): array
     {
-        return LokasiBlcModel::where('wilayah_surabaya', $area)->where('is_delete', false)->get()->toArray();
+        return LokasiBlcModel::where('area', $area)->get()->map(fn ($m) => $this->toDomain($m))->all();
     }
 
-    public function findById(int $id): ?LokasiBlc
+    /**
+     * Convert Eloquent Model ke Domain Entity
+     */
+    private function toDomain(LokasiBlcModel $model): LokasiBlc
     {
-        $model = LokasiBlcModel::find($id);
-        if (!$model) return null;
         return new LokasiBlc(
-            $model->id,
-            $model->nama_blc,
-            $model->alamat,
-            $model->foto_blc,
-            $model->foto2_blc,
-            $model->latitude,
-            $model->longitude,
-            $model->area,
-            $model->aktif,
-            $model->jumlah_slot_computer,
-            $model->jadwal_blc,
-            $model->wilayah_surabaya
-        );
-    }
-
-    public function create(array $data): LokasiBlc
-    {
-        $model = LokasiBlcModel::create($data);
-        return new LokasiBlc(
-            $model->id,
-            $model->nama_blc,
-            $model->alamat,
-            $model->foto_blc,
-            $model->foto2_blc,
-            $model->latitude,
-            $model->longitude,
-            $model->area,
-            $model->aktif,
-            $model->jumlah_slot_computer,
-            $model->jadwal_blc,
-            $model->wilayah_surabaya
-        );
-    }
-
-    public function update(int $id, array $data): LokasiBlc
-    {
-        $model = LokasiBlcModel::findOrFail($id);
-        $model->update($data);
-        return new LokasiBlc(
-            $model->id,
-            $model->nama_blc,
-            $model->alamat,
-            $model->foto_blc,
-            $model->foto2_blc,
-            $model->latitude,
-            $model->longitude,
-            $model->area,
-            $model->aktif,
-            $model->jumlah_slot_computer,
-            $model->jadwal_blc,
-            $model->wilayah_surabaya
+            id: $model->id,
+            namaBlc: $model->nama_blc,
+            alamat: $model->alamat,
+            fotoBlc: $model->foto_blc,
+            foto2Blc: $model->foto2_blc,
+            isDelete: $model->is_delete,
+            latitude: $model->latitude,
+            longitude: $model->longitude,
+            area: $model->area,
+            aktif: $model->aktif,
+            jumlahSlotComputer: $model->jumlah_slot_computer,
+            jadwalBlc: $model->jadwal_blc,
+            wilayahSurabaya: $model->wilayah_surabaya,
+            createdAt: $model->created_at?->toIso8601String(),
+            updatedAt: $model->updated_at?->toIso8601String(),
         );
     }
 }

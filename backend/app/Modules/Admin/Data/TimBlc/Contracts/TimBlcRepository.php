@@ -5,7 +5,9 @@ namespace App\Modules\Admin\Data\TimBlc\Contracts;
 use App\Shared\Contracts\Repository;
 use App\Modules\Admin\Data\TimBlc\Domain\TimBlc;
 
-/** @extends Repository<TimBlc> */
+/**
+ * @extends Repository<TimBlc>
+ */
 interface TimBlcRepository extends Repository
 {
     public function getByRole(string $role): array;
@@ -18,8 +20,10 @@ interface TimBlcRepository extends Repository
     public function updateWithUserSync(int $id, array $data): TimBlc;
     public function getInstrukturWithUserStatus(): array;
 
-    // New methods for cakupan filtering
-    public function getByLokasiBlcId(int $lokasiBlcId): array;
-    public function getByLokasiBlcIdAktif(int $lokasiBlcId): array;
-    public function findByLokasiBlcId(int $lokasiBlcId): ?TimBlc;
+    // Cakupan ketua tim (satu BLC)
+    /** Instruktur (aktif maupun nonaktif) di satu BLC. */
+    public function getInstrukturByLokasi(int $lokasiBlcId): array;
+    /** Apakah instruktur (tim_blc.id) masih punya kelas aktif (status 1/2). */
+    public function adaKelasAktif(int $timBlcId): bool;
+    public function catatRiwayat(int $timBlcId, ?int $dariLokasiId, ?int $keLokasiId, int $olehUserId, ?string $alasan = null): void;
 }

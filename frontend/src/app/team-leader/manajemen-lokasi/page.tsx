@@ -1,115 +1,231 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
-import { Search, Building2, UserCheck, MapPinned, LogOut, XCircle, CheckCircle, Trash, Edit2, Package, Mail, Phone } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  MapPin,
+  Building2,
+  Users,
+  UserCheck,
+  Save,
+  Lock,
+  CheckCircle,
+  AlertCircle,
+} from "lucide-react";
 import { apiGet, apiPatch } from "@/lib/api";
-import { useAuth } from "@/app/_shared/hooks useAuth";
 
-type LokasiBlc = {
+// ================= TIPE DATA =================
+type Mentah = Record<string, unknown>;
+
+type Lokasi = {
   id: number;
-  nama_blc: string;
-  alamat: string | null;
+  namaBlc: string;
+  area: string;
+  wilayah: string;
   aktif: boolean;
-  jumlah_slot_computer?: number | null;
-  jadwal_blc?: string | null;
-  kontak?: string | null;
+  alamat: string;
+  jumlahSlotComputer: string;
+  jadwalBlc: string;
 };
 
-type FormLokasiBlc = {
-  nama_blc: string;
-  alamat?: string | null;
-  aktif?: boolean;
-  jumlah_slot_computer?: number | null;
-  jadwal_blc?: string | null;
-  kontak?: string | null;
+type Anggota = {
+  id: number;
+  nama: string;
+  email: string;
+  telepon: string;
+  aktif: boolean;
 };
 
+type FormOperasional = {
+  alamat: string;
+  jumlahSlotComputer: string;
+  jadwalBlc: string;
+};
+
+// ================= NORMALISASI RESPONS =================
+// Respons backend bisa berbentuk {data: ...} dan field bisa snake_case atau camelCase.
+function adalahObjek(nilai: unknown): nilai is Mentah {
+  return typeof nilai === "object" && nilai !== null && !Array.isArray(nilai);
+}
+
+function ambilData(respons: unknown): unknown {
+  return adalahObjek(respons) && "data" in respons ? respons.data : respons;
+}
+
+function pilih(objek: Mentah, ...kunci: string[]): unknown {
+  for (const k of kunci) {
+    if (objek[k] !== undefined && objek[k] !== null) return objek[k];
+  }
+  return undefined;
+}
+
+function teks(nilai: unknown): string {
+  return typeof nilai === "string" ? nilai : typeof nilai === "number" ? String(nilai) : "";
+}
+
+function angka(nilai: unknown): number | null {
+  if (typeof nilai === "number" && Number.isFinite(nilai)) return nilai;
+  if (typeof nilai === "string" && nilai.trim() !== "" && Number.isFinite(Number(nilai))) {
+    return Number(nilai);
+  }
+  return null;
+}
+
+function normalisasiLokasi(respons: unknown): Lokasi | null {
+  const data = ambilData(respons);
+  if (!adalahObjek(data)) return null;
+
+  const id = angka(pilih(data, "id"));
+  if (id === null) return null;
+
+  return {
+    id,
+    namaBlc: teks(pilih(data, "nama_blc", "namaBlc")),
+    area: teks(pilih(data, "area")),
+    wilayah: teks(pilih(data, "wilayah_surabaya", "wilayahSurabaya")),
+    aktif: pilih(data, "aktif") !== false,
+    alamat: teks(pilih(data, "alamat")),
+    jumlahSlotComputer: teks(pilih(data, "jumlah_slot_computer", "jumlahSlotComputer")),
+    jadwalBlc: teks(pilih(data, "jadwal_blc", "jadwalBlc")),
+  };
+}
+
+function normalisasiAnggota(respons: unknown): Anggota[] {
+  const data = ambilData(respons);
+  if (!Array.isArray(data)) return [];
+
+  const hasil: Anggota[] = [];
+  for (const item of data) {
+    if (!adalahObjek(item)) continue;
+    const id = angka(pilih(item, "id"));
+    if (id === null) continue;
+
+    const role = teks(pilih(item, "role")).toLowerCase();
+    if (role !== "" && role !== "instruktur") continue;
+
+    hasil.push({
+      id,
+      nama: teks(pilih(item, "nama_lengkap", "namaLengkap")),
+      email: teks(pilih(item, "email")),
+      telepon: teks(pilih(item, "phone", "telepon")),
+      aktif: pilih(item, "is_delete", "isDelete") !== true,
+    });
+  }
+  return hasil;
+}
+
+function pesanError(err: unknown, cadangan: string): string {
+  return err instanceof Error && err.message ? err.message : cadangan;
+}
+
+function bentukForm(lokasi: Lokasi): FormOperasional {
+  return {
+    alamat: lokasi.alamat,
+    jumlahSlotComputer: lokasi.jumlahSlotComputer,
+    jadwalBlc: lokasi.jadwalBlc,
+  };
+}
+
+// ================= HALAMAN MANAJEMEN LOKASI (KETUA TIM) =================
 export default function ManajemenLokasiPage() {
-  const { user, hasRole } = useAuth();
-  const [lokasis, setLokasis] = useState<LokasiBlc[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [modalTerbuka, setModalTerbuka] = useState(false);
-  const [modeEdit, setModeEdit] = useState(false);
-  const [form, setForm] = useState<FormLokasiBlc>({
-    nama_blc: "",
+  const [lokasi, setLokasi] = useState<Lokasi | null>(null);
+  const [anggota, setAnggota] = useState<Anggota[]>([]);
+  const [form, setForm] = useState<FormOperasional>({
     alamat: "",
-    aktif: true,
+    jumlahSlotComputer: "",
+    jadwalBlc: "",
   });
-  const [kataKunci, setKataKunci] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [sukses, setSukses] = useState("");
+  const [menyimpan, setMenyimpan] = useState(false);
 
-  useEffect(() => {
-    async function ambilData() {
-      setLoading(true);
-      try {
-        // Ketua tim hanya boleh melihat lokasi miliknya sendiri via cakupan
-        const response = await apiGet<{ data: any }>("/tim-blc/cakupan");
-        const data = Array.isArray(response.data) ? response.data : [response.data].filter(Boolean);
-        setLokasis(data);
-        setError(null);
-      } catch (err: any) {
-        setError("Gagal mengambil data lokasi: " + (err instanceof Error ? err.message : "Unknown error"));
-        setLokasis([]);
-      } finally {
-        setLoading(false);
-      }
+  // Ambil BLC milik ketua tim (cakupan), lalu detail lokasi dan anggotanya.
+  const ambilSemua = useCallback(async () => {
+    const resCakupan = await apiGet<unknown>("/tim-blc/cakupan");
+    const dataCakupan = ambilData(resCakupan);
+    const lokasiId = adalahObjek(dataCakupan)
+      ? angka(pilih(dataCakupan, "lokasi_blc_id", "lokasiBlcId"))
+      : null;
+
+    if (lokasiId === null) {
+      throw new Error("Akun ketua tim belum terhubung ke BLC");
     }
-    ambilData();
+
+    const [resLokasi, resTim] = await Promise.all([
+      apiGet<unknown>(`/lokasi-blc/${lokasiId}`),
+      apiGet<unknown>("/tim-blc/admin"),
+    ]);
+
+    const detail = normalisasiLokasi(resLokasi);
+    if (detail === null) {
+      throw new Error("Data lokasi BLC tidak ditemukan.");
+    }
+
+    return { lokasi: detail, anggota: normalisasiAnggota(resTim) };
   }, []);
 
-  const lokasiTampil = useMemo(() => {
-    return lokasis.filter((item) => {
-      const pencarian = kataKunci.toLowerCase();
-      const namaMatch = item.nama_blc.toLowerCase().includes(pencarian);
-      const alamatMatch = (item.alamat ?? "").toLowerCase().includes(pencarian);
-      return namaMatch || alamatMatch;
-    });
-  }, [lokasis, kataKunci]);
+  useEffect(() => {
+    let dibatalkan = false;
 
-  const bukaModal = (item?: LokasiBlc) => {
-    setModeEdit(!!item);
-    const baru: FormLokasiBlc = {
-      nama_blc: item?.nama_blc ?? "",
-      alamat: item?.alamat ?? "",
-      aktif: item?.aktif ?? true,
+    ambilSemua()
+      .then((hasil) => {
+        if (dibatalkan) return;
+        setLokasi(hasil.lokasi);
+        setAnggota(hasil.anggota);
+        setForm(bentukForm(hasil.lokasi));
+        setError("");
+      })
+      .catch((err: unknown) => {
+        if (!dibatalkan) setError(pesanError(err, "Gagal memuat data lokasi BLC."));
+      })
+      .finally(() => {
+        if (!dibatalkan) setLoading(false);
+      });
+
+    return () => {
+      dibatalkan = true;
     };
-    setForm(baru);
-    setModalTerbuka(true);
-  };
+  }, [ambilSemua]);
 
-  const tutupModal = () => {
-    setModalTerbuka(false);
-    setForm({
-      nama_blc: "",
-      alamat: "",
-      aktif: true,
-    });
-  };
+  const jumlahAktif = anggota.filter((item) => item.aktif).length;
 
-  const simpan = async () => {
-    if (!form.nama_blc.trim()) {
-      return setError("Nama BLC wajib diisi");
-    }
+  const simpan = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!lokasi) return;
 
-    try {
-      if (modeEdit && form.id) {
-        await apiPatch(`/lokasi-blc/${form.id}`, {
-          alamat: form.alamat || null,
-          aktif: form.aktif,
-        });
-      } else {
-        // Untuk ketua tim, POST tidak bisa membuat lokasi baru, hanya edit
-        setError("Hanya bisa mengedit lokasi milik ketua tim, tidak bisa menambah lokasi baru");
+    setError("");
+    setSukses("");
+
+    const slotTeks = form.jumlahSlotComputer.trim();
+    let slot: number | null = null;
+    if (slotTeks !== "") {
+      slot = Number(slotTeks);
+      if (!Number.isInteger(slot) || slot < 0) {
+        setError("Jumlah slot komputer harus berupa bilangan bulat 0 atau lebih.");
+        return;
       }
-      tutupModal();
-      await ambilData();
-    } catch (err: any) {
-      setError("Gagal menyimpan: " + (err instanceof Error ? err.message : "Unknown error"));
+    }
+
+    setMenyimpan(true);
+    try {
+      // Hanya field operasional yang diizinkan backend untuk ketua tim.
+      await apiPatch(`/lokasi-blc/${lokasi.id}`, {
+        alamat: form.alamat.trim() === "" ? null : form.alamat.trim(),
+        jumlah_slot_computer: slot,
+        jadwal_blc: form.jadwalBlc.trim() === "" ? null : form.jadwalBlc.trim(),
+      });
+
+      const hasil = await ambilSemua();
+      setLokasi(hasil.lokasi);
+      setAnggota(hasil.anggota);
+      setForm(bentukForm(hasil.lokasi));
+      setSukses("Data operasional BLC berhasil disimpan.");
+    } catch (err: unknown) {
+      setError(pesanError(err, "Gagal menyimpan data lokasi BLC."));
+    } finally {
+      setMenyimpan(false);
     }
   };
-
-  const totalAktif = lokasis.filter((l) => l.aktif).length;
-  const totalNonaktif = lokasis.filter((l) => !l.aktif).length;
 
   return (
     <div className="tl-page">
@@ -117,251 +233,267 @@ export default function ManajemenLokasiPage() {
         <div className="card-body d-flex align-items-center justify-content-between gap-4">
           <div>
             <p className="text-white-50 fs-8 fw-semibold text-uppercase tracking-wider mb-2">
-              Team Leader / Manajemen Lokasi BLC
+              Team Leader / Manajemen Lokasi
             </p>
-            <h1 className="fs-2 fw-bolder mb-2">Manajemen Lokasi BLC</h1>
+            <h1 className="fs-2 fw-bolder mb-2">Master Manajemen Lokasi BLC</h1>
             <p className="text-white-50 fs-7 lh-lg mb-0">
-              Kelola lokasi BLC milik ketua tim.
+              {lokasi
+                ? `Kelola data operasional ${lokasi.namaBlc} dan pantau instrukturnya.`
+                : "Kelola data operasional BLC Anda dan pantau instrukturnya."}
             </p>
           </div>
-          <span className="tl-header-icon"><Building2 size={29} /></span>
-      </div>
+          <span className="tl-header-icon">
+            <MapPin size={29} />
+          </span>
+        </div>
+      </section>
+
+      {error !== "" && (
+        <div className="alert alert-danger d-flex align-items-center gap-2" role="alert">
+          <AlertCircle size={18} />
+          <span>{error}</span>
+        </div>
+      )}
+      {sukses !== "" && (
+        <div className="alert alert-success d-flex align-items-center gap-2" role="status">
+          <CheckCircle size={18} />
+          <span>{sukses}</span>
+        </div>
+      )}
+
+      {loading && (
+        <section className="card tl-table-card">
+          <div className="card-body py-12 text-center text-sm text-slate-400">Memuat data...</div>
         </section>
+      )}
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="card tl-stat-card h-100">
-          <div className="card-body flex items-center justify-between">
-            <div>
-              <p className="text-sm text-slate-500">Total Lokasi</p>
-              <h2 className="mt-2 text-3xl font-extrabold text-slate-900">{lokasis.length}</h2>
-            </div>
-            <div className="tl-stat-icon tl-icon-blue">
-              <Building2 size={23} />
-            </div>
-          </div>
-        </div>
-
-        <div className="card tl-stat-card h-100">
-          <div className="card-body flex items-center justify-between">
-            <div>
-              <p className="text-sm text-slate-500">Aktif</p>
-              <h2 className="mt-2 text-3xl font-extrabold text-emerald-700">{totalAktif}</h2>
-            </div>
-            <div className="tl-stat-icon tl-icon-green">
-              <CheckCircle size={23} />
-            </div>
-          </div>
-        </div>
-
-        <div className="card tl-stat-card h-100">
-          <div className="card-body flex items-center justify-between">
-            <div>
-              <p className="text-sm text-slate-500">Nonaktif</p>
-              <h2 className="mt-2 text-3xl font-extrabold text-orange-600">{totalNonaktif}</h2>
-            </div>
-            <div className="tl-stat-icon tl-icon-orange">
-              <Xcircle size={23} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="card tl-table-card">
-        <div className="card-header flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <h3 className="font-bold text-slate-900">Daftar Lokasi BLC</h3>
-            <p className="mt-1 text-sm text-slate-500">Lokasi BLC yang terorganisir.</p>
-          </div>
-          <button onClick={bukaModal} className="btn btn-primary">
-            <Plus size={18} /> Tambah Lokasi
-          </button>
-        </div>
-
-        <div className="card-body border-bottom">
-          <div className="position-relative w-100 md:w-400px">
-            <Search size={18} className="position-absolute top-50 start-0 translate-middle-y ms-4 text-muted" />
-            <input 
-              type="text" 
-              value={kataKunci} 
-              onChange={(e) => setKataKunci(e.target.value)} 
-              placeholder="Cari nama lokasi..." 
-              className="form-control form-control-solid ps-10" />
-          </div>
-        </div>
-
-        <div className="table-responsive">
-          <table className="table table-row-bordered table-row-dashed align-middle" style={{ minWidth: 850 }}>
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-5 py-4">No.</th>
-                <th className="px-5 py-4">Nama BLC</th>
-                <th className="px-5 py-4">Alamat</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4 text-center">Aksi</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-slate-100">
-              {lokasiTampil.length > 0 ? (
-                lokasiTampil.map((item, index) => (
-                  <tr key={item.id} className="transition hover:bg-slate-50">
-                    <td className="px-5 py-4 text-slate-500">{index + 1}</td>
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-slate-800">{item.nama_blc}</p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="text-slate-600">{item.alamat || "-"}</p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className={item.aktif ? "text-emerald-600" : "text-orange-600"}>
-                        {item.aktif ? "Aktif" : "Nonaktif"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        {modeEdit && form.id === item.id ? (
-                          <button 
-                            onClick={tutupModal} 
-                            title="Batal edit" 
-                            className="btn btn-sm btn-light"
-                          >
-                            <X size={16} /> Batal
-                          </button>
-                        ) : modeEdit ? (
-                          <button 
-                            onClick={simpan} 
-                            title="Simpan perubahan" 
-                            className="btn btn-primary"
-                          >
-                            <Save size={16} /> Simpan
-                          </button>
-                        ) : (
-                          <button 
-                            onClick={() => bukaModal(item)} 
-                            title="Edit lokasi" 
-                            className="btn btn-sm btn-warning"
-                          >
-                            <Edit2 size={16} /> Edit
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5} className="px-5 py-12 text-center text-slate-400">
-                    Tidak ada lokasi BLC ditemukan.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="card-body border-top py-3">
-          <p className="text-xs text-slate-400">
-            Menampilkan {lokasiTampil.length} dari {lokasis.length} lokasi
-          </p>
-        </div>
-      </section>
-
-      {modalTerbuka && (
-        <div className="modal fade show" role="dialog" aria-modal="true" aria-label="Manajemen Lokasi BLC">
-          <div className="modal-dialog modal-dialog-centered modal-md">
-            <div className="modal-content">
-              <div className="modal-header flex items-center justify-content-between gap-3">
+      {!loading && lokasi && (
+        <>
+          {/* ================= KARTU RINGKASAN ================= */}
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="card tl-stat-card h-100">
+              <div className="card-body flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900">
-                    {modeEdit && form.id ? "Edit Lokasi" : "Tambah Lokasi Baru"}
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {modeEdit ? "Lengkapi informasi pengubahan" : "Lengkapi informasi lokasi baru"}
-                  </p>
+                  <p className="text-sm text-slate-500">BLC Anda</p>
+                  <h2 className="mt-2 text-xl font-extrabold text-slate-900">{lokasi.namaBlc}</h2>
                 </div>
-                <button onClick={tutupModal} aria-label="Tutup modal" className="btn btn-sm btn-icon">
-                  <X size={20} />
-                </button>
+                <div className="tl-stat-icon tl-icon-green">
+                  <Building2 size={23} />
+                </div>
               </div>
-              <form onSubmit={simpan}>
-                <div className="modal-body d-grid gap-4">
+            </div>
+
+            <div className="card tl-stat-card h-100">
+              <div className="card-body flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-slate-500">Total Instruktur</p>
+                  <h2 className="mt-2 text-3xl font-extrabold text-slate-900">{anggota.length}</h2>
+                </div>
+                <div className="tl-stat-icon tl-icon-green">
+                  <Users size={23} />
+                </div>
+              </div>
+            </div>
+
+            <div className="card tl-stat-card h-100">
+              <div className="card-body flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-slate-500">Instruktur Aktif</p>
+                  <h2 className="mt-2 text-3xl font-extrabold text-emerald-700">{jumlahAktif}</h2>
+                </div>
+                <div className="tl-stat-icon tl-icon-green">
+                  <UserCheck size={23} />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ================= DETAIL BLC ================= */}
+          <section className="card tl-table-card">
+            <div className="card-header">
+              <div>
+                <h3 className="font-bold text-slate-900">Detail BLC</h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Hanya alamat, jumlah slot komputer, dan jadwal yang dapat Anda ubah.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={simpan}>
+              <div className="card-body d-grid gap-4">
+                {/* FIELD HANYA-BACA */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="tl-form-label">Nama BLC</label>
-                    <input 
-                      type="text" 
-                      required 
-                      value={form.nama_blc} 
-                      onChange={(e) => setForm({ ...form, nama_blc: e.target.value })} 
-                      placeholder="Contoh: BLC Kota, BLC Kabupaten" 
-                      className="form-control form-control-solid" />
+                    <label className="tl-form-label">
+                      <Lock size={13} className="me-1" />
+                      Nama BLC
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={lokasi.namaBlc}
+                      className="form-control form-control-solid"
+                    />
                   </div>
 
                   <div>
-                    <label className="tl-form-label">Alamat</label>
-                    <input 
-                      type="text" 
-                      value={form.alamat || ""} 
-                      onChange={(e) => setForm({ ...form, alamat: e.target.value })} 
-                      placeholder="Alamat lengkap BLC" 
-                      className="form-control form-control-solid" />
+                    <label className="tl-form-label">
+                      <Lock size={13} className="me-1" />
+                      Status
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={lokasi.aktif ? "Aktif" : "Tidak Aktif"}
+                      className="form-control form-control-solid"
+                    />
                   </div>
 
                   <div>
-                    <label className="tl-form-label">Status</label>
-                    <select 
-                      value={form.aktif ? "Aktif" : "Nonaktif"} 
-                      onChange={(e) => setForm({ ...form, aktif: e.target.value === "Aktif" })} 
-                      className="form-select form-select-solid"
-                    >
-                      <option value="Aktif">Aktif</option>
-                      <option value="Nonaktif">Nonaktif</option>
-                    </select>
+                    <label className="tl-form-label">
+                      <Lock size={13} className="me-1" />
+                      Area
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={lokasi.area !== "" ? lokasi.area : "-"}
+                      className="form-control form-control-solid"
+                    />
                   </div>
 
                   <div>
-                    <label className="tl-form-label">Kapasitas Slot Komputer</label>
-                    <input 
-                      type="number" 
-                      value={form.jumlah_slot_computer || ""} 
-                      onChange={(e) => setForm({ ...form, jumlah_slot_computer: Number(e.target.value) || null })} 
-                      placeholder="Jumlah slot komputer" 
-                      className="form-control form-control-solid" />
-                    <p className="text-xs text-slate-500">
-                      Field opsional. hanya untuk whitelist perubahan data.
-                    </p>
+                    <label className="tl-form-label">
+                      <Lock size={13} className="me-1" />
+                      Wilayah
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={lokasi.wilayah !== "" ? lokasi.wilayah : "-"}
+                      className="form-control form-control-solid"
+                    />
+                  </div>
+                </div>
+
+                {/* FIELD OPERASIONAL */}
+                <div>
+                  <label className="tl-form-label">Alamat</label>
+                  <textarea
+                    rows={3}
+                    value={form.alamat}
+                    onChange={(event) => setForm({ ...form, alamat: event.target.value })}
+                    placeholder="Alamat lengkap BLC"
+                    className="form-control form-control-solid"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="tl-form-label">Jumlah Slot Komputer</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={form.jumlahSlotComputer}
+                      onChange={(event) =>
+                        setForm({ ...form, jumlahSlotComputer: event.target.value })
+                      }
+                      placeholder="Contoh: 30"
+                      className="form-control form-control-solid"
+                    />
                   </div>
 
                   <div>
                     <label className="tl-form-label">Jadwal BLC</label>
-                    <input 
-                      type="text" 
-                      value={form.jadwal_blc || ""} 
-                      onChange={(e) => setForm({ ...form, jadwal_blc: e.target.value })} 
-                      placeholder="Contoh: Senin-Jumat 08.00-16.00" 
-                      className="form-control form-control-solid" />
+                    <input
+                      type="text"
+                      value={form.jadwalBlc}
+                      onChange={(event) => setForm({ ...form, jadwalBlc: event.target.value })}
+                      placeholder="Contoh: Senin - Jumat, 08.00 - 16.00"
+                      className="form-control form-control-solid"
+                    />
                   </div>
+                </div>
+              </div>
 
-                  <div>
-                    <label className="tl-form-label">Kontak</label>
-                    <input 
-                      type="text" 
-                      value={form.kontak || ""} 
-                      onChange={(e) => setForm({ ...form, kontak: e.target.value })} 
-                      placeholder="Contoh: 0811112222" 
-                      className="form-control form-control-solid" />
-                  </div>
-                </div>
-                <div className="modal-footer">
-                  <button type="button" onClick={tutupModal} className="btn btn-light">Batal</button>
-                  <button type="submit" className="btn btn-primary">
-                    <Save size={16} />
-                    {modeEdit && form.id ? "Perubahan" : "Simpan"}
-                  </button>
-                </div>
-              </form>
+              <div className="card-body border-top d-flex justify-content-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setForm(bentukForm(lokasi))}
+                  disabled={menyimpan}
+                  className="btn btn-light"
+                >
+                  Reset
+                </button>
+                <button type="submit" disabled={menyimpan} className="btn btn-primary">
+                  <Save size={16} />
+                  {menyimpan ? "Menyimpan..." : "Simpan Perubahan"}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {/* ================= DAFTAR ANGGOTA BLC ================= */}
+          <section className="card tl-table-card">
+            <div className="card-header">
+              <div>
+                <h3 className="font-bold text-slate-900">Instruktur di BLC Ini</h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Pengelolaan anggota dilakukan di menu Manajemen Tim.
+                </p>
+              </div>
             </div>
-          </div>
-        </div>
+
+            <div className="table-responsive">
+              <table
+                className="table table-row-bordered table-row-dashed align-middle"
+                style={{ minWidth: 700 }}
+              >
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-5 py-4">No.</th>
+                    <th className="px-5 py-4">Nama Instruktur</th>
+                    <th className="px-5 py-4">Telepon</th>
+                    <th className="px-5 py-4">Status</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-100">
+                  {anggota.length > 0 ? (
+                    anggota.map((item, index) => (
+                      <tr key={item.id} className="transition hover:bg-slate-50">
+                        <td className="px-5 py-4 text-slate-500">{index + 1}</td>
+                        <td className="px-5 py-4">
+                          <p className="font-semibold text-slate-800">{item.nama}</p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            {item.email !== "" ? item.email : "Email belum diisi"}
+                          </p>
+                        </td>
+                        <td className="px-5 py-4 text-slate-600">
+                          {item.telepon !== "" ? item.telepon : "-"}
+                        </td>
+                        <td className="px-5 py-4">
+                          {item.aktif ? (
+                            <span className="badge badge-light-success">Aktif</span>
+                          ) : (
+                            <span className="badge badge-light-warning">Nonaktif</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={4} className="px-5 py-12 text-center text-sm text-slate-400">
+                        Belum ada instruktur di BLC ini.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
       )}
     </div>
   );

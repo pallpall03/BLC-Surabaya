@@ -3,69 +3,79 @@
 namespace App\Modules\Admin\Support;
 
 use App\Models\Role;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\Models\User;
+use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
 
 /**
- * Helper cakupan akses untuk role-based filtering.
- * - superadmin: tanpa batas (mengembalikan null)
- * - ketua_tim: satu lokasi_blc_id (BLC miliknya sendiri)
- * - dirancang mudah diperluas jadi daftar lokasi per wilayah untuk koordinator_wilayah
+ * Cakupan akses data berdasarkan role user yang login.
+ *
+ * - superadmin          : tanpa batas.
+ * - ketua_tim           : satu BLC, yaitu lokasi_blc_id dari baris tim_blc miliknya.
+ * - role lain / tanpa BLC: tidak punya cakupan (semua pengecekan ditolak).
+ *
+ * Disimpan sebagai DAFTAR id lokasi supaya nanti mudah diperluas untuk
+ * koordinator_wilayah (cukup isi $lokasiIds dengan semua BLC di wilayahnya).
  */
 final class CakupanAkses
 {
-    /**
-     * Dapatkan cakupan berdasarkan user yang login.
-     * Returns null for superadmin (tanpa batas), or int lokasi_blc_id for ketua_tim.
-     */
-    public static function dapatkan(): ?int|bool
+    /** @param list<int> $lokasiIds */
+    private function __construct(
+        private readonly bool $tanpaBatas,
+        private readonly array $lokasiIds,
+    ) {}
+
+    public static function dari(?User $user): self
     {
-        $user = Auth::guard('api')->user();
-
-        if (!$user) {
-            return null;
+        if ($user === null) {
+            return new self(false, []);
         }
 
-        $roles = $user->roles->pluck('slug')->toArray();
-
-        // Superadmin: tanpa batas
-        if (in_array('superadmin', $roles)) {
-            return null;
+        if ($user->hasRole(Role::SUPERADMIN)) {
+            return new self(true, []);
         }
 
-        // Ketua tim: satu lokasi_blc_id
-        if (in_array('ketua_tim', $roles)) {
-            // Cari BLC milik ketua tim ini
-            $timBlc = \App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel::query()
+        if ($user->hasRole(Role::KETUA_TIM)) {
+            $lokasiId = TimBlcModel::query()
                 ->where('user_id', $user->id)
                 ->where('is_delete', false)
-                ->first();
+                ->whereNotNull('lokasi_blc_id')
+                ->value('lokasi_blc_id');
 
-            if ($timBlc && $timBlc->lokasi_blc_id) {
-                return (int) $timBlc->lokasi_blc_id;
-            }
-
-            // Jika ketua tim belum punya BLC terkait, return false (akan diproses sebagai 403)
-            return false;
+            return new self(false, $lokasiId === null ? [] : [(int) $lokasiId]);
         }
 
-        // Role lain: tidak punya akses
-        return null;
+        return new self(false, []);
     }
 
-    /**
-     * Cek apakah user superadmin.
-     */
-    public static function superadmin(): bool
+    public function tanpaBatas(): bool
     {
-        return Auth::guard('api')->user()?->hasRole(Role::SUPERADMIN) ?? false;
+        return $this->tanpaBatas;
     }
 
-    /**
-     * Cek apakah user ketua_tim.
-     */
-    public static function ketuaTim(): bool
+    /** True bila user terbatas ke lokasi tertentu (bukan superadmin) dan punya minimal satu. */
+    public function terhubung(): bool
     {
-        return Auth::guard('api')->user()?->hasRole('ketua_tim') ?? false;
+        return $this->tanpaBatas || $this->lokasiIds !== [];
+    }
+
+    /** @return list<int> */
+    public function lokasiIds(): array
+    {
+        return $this->lokasiIds;
+    }
+
+    /** Lokasi tunggal (ketua_tim). Null untuk superadmin atau bila belum terhubung. */
+    public function lokasiTunggal(): ?int
+    {
+        return $this->lokasiIds[0] ?? null;
+    }
+
+    public function boleh(?int $lokasiId): bool
+    {
+        if ($this->tanpaBatas) {
+            return true;
+        }
+
+        return $lokasiId !== null && in_array($lokasiId, $this->lokasiIds, true);
     }
 }

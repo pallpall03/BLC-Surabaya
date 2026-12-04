@@ -2,13 +2,15 @@
 
 namespace App\Modules\Admin\Data\TimBlc\Http;
 
-use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
-use App\Modules\Admin\Support\CakupanAkses;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
+use App\Modules\Admin\Data\TimBlc\Contracts\TimBlcRepository;
+use App\Modules\Admin\Data\LokasiBlc\Infrastructure\LokasiBlcModel;
 use App\Modules\Admin\Data\TimBlc\Domain\TimBlc;
+use App\Modules\Admin\Support\CakupanAkses;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -18,7 +20,7 @@ final class TimBlcController extends Controller
         private readonly TimBlcRepository $repository
     ) {}
 
-    public function index(Request $request): JsonResponse
+        public function index(Request $request): JsonResponse
     {
         // Endpoint ini publik: jangan pernah mengembalikan email/phone/username.
         // Data lengkap tersedia lewat GET /tim-blc/admin (khusus superadmin).
@@ -27,103 +29,98 @@ final class TimBlcController extends Controller
 
     public function daftarAdmin(Request $request): JsonResponse
     {
-        // Hanya ambil anggota dengan lokasi_blc_id = BLC milik ketua tim ini
-        $cakupan = CakupanAkses::dapatkan();
+        $cakupan = CakupanAkses::dari($request->user('api'));
 
-        if ($cakupan === null) {
-            // Superadmin: tanpa batas
+        if ($cakupan->tanpaBatas()) {
             return response()->json(['data' => $this->repository->all()]);
-        } elseif ($cakupan === false) {
-            // Ketua tim tanpa BLC terkait
-            return response()->json(['message' => 'Akun ketua tim belum terhubung ke BLC'], 403);
-        } else {
-            // Ketua tim: filter sesuai lokasi_blc_id-nya
-            $tim = $this->repository->getByLokasiBlcId($cakupan);
-            return response()->json(['data' => $tim]);
         }
+        if (! $cakupan->terhubung()) {
+            return $this->tolakBelumTerhubung();
+        }
+
+        // Ketua tim: hanya instruktur di BLC miliknya.
+        return response()->json(['data' => $this->repository->getInstrukturByLokasi($cakupan->lokasiTunggal())]);
     }
 
-    public function aktif(Request $request): JsonResponse
+    /** BLC milik ketua tim yang login. Superadmin tidak terikat BLC, jadi nilainya null. */
+    public function cakupan(Request $request): JsonResponse
     {
-        $cakupan = CakupanAkses::dapatkan();
+        $cakupan = CakupanAkses::dari($request->user('api'));
 
-        if ($cakupan !== null && $cakupan !== false) {
-            // Ketua tim: filter sesuai lokasi_blc_id-nya
-            $tim = $this->repository->getByLokasiBlcIdAktif($cakupan);
-            return response()->json(['data' => array_map(fn (TimBlc $item) => $this->publik($item), $tim)]);
+        if ($cakupan->tanpaBatas()) {
+            return response()->json(['data' => ['lokasi_blc_id' => null, 'nama_blc' => null]]);
+        }
+        if (! $cakupan->terhubung()) {
+            return $this->tolakBelumTerhubung();
         }
 
+        $lokasiId = $cakupan->lokasiTunggal();
+
+        return response()->json(['data' => [
+            'lokasi_blc_id' => $lokasiId,
+            'nama_blc' => LokasiBlcModel::query()->whereKey($lokasiId)->value('nama_blc'),
+        ]]);
+    }
+
+    public function aktif(): JsonResponse
+    {
         $tim = $this->repository->getAktif();
         return response()->json(['data' => array_map(fn (TimBlc $item) => $this->publik($item), $tim)]);
     }
 
-    public function cakupan(Request $request): JsonResponse
-    {
-        $cakupan = CakupanAkses::dapatkan();
-
-        if ($cakupan === null) {
-            // Superadmin: bisa ambil semua, tapi kembalikan BLC milik superadmin
-            // Untuk sekarang, kita ambil BLC pertama atau kembalikan struktur kosong
-            $blc = $this->repository->all()->first();
-            if ($blc) {
-                $nama = $blc->namaLokasi ?? ($blc->lokasiBlcId ? 'BLC ID ' . $blc->lokasiBlcId : 'Tanpa nama');
-                return response()->json(['data' => ['lokasi_blc_id' => $blc->lokasi_blc_id, 'nama_blc' => $nama]]);
-            }
-            return response()->json(['data' => ['lokasi_blc_id' => null, 'nama_blc' => null]]);
-        } elseif ($cakupan === false) {
-            // Ketua tim tanpa BLC terkait
-            return response()->json(['data' => ['lokasi_blc_id' => null, 'nama_blc' => null]]);
-        } else {
-            // Ketua tim: kembalikan BLC milik dirinya
-            $tim = $this->repository->findByLokasiBlcId($cakupan);
-            if ($tim) {
-                return response()->json(['data' => ['lokasi_blc_id' => $tim->lokasiBlcId, 'nama_blc' => $tim->namaLokasi ?? 'BLC Milik']]);
-            }
-            return response()->json(['data' => ['lokasi_blc_id' => null, 'nama_blc' => null]]);
-        }
-    }
-
     public function store(Request $request): JsonResponse
     {
-        // Ketua tim harus paksa role jadi instruktur dan lokasi_blc_id = BLC miliknya
-        $cakupan = CakupanAkses::dapatkan();
+        $cakupan = CakupanAkses::dari($request->user('api'));
+        $terbatas = ! $cakupan->tanpaBatas();
 
-        if ($cakupan === false) {
-            // Ketua tim tanpa BLC terkait - reject
-            return response()->json(['message' => 'Akun ketua tim belum terhubung ke BLC'], 403);
+        if ($terbatas && ! $cakupan->terhubung()) {
+            return $this->tolakBelumTerhubung();
         }
 
-        // Force role = instruktur
-        $role = 'instruktur';
+        $this->normalisasiEmail($request);
+        // Ketua tim selalu menambah instruktur; nilai role dari request diabaikan.
+        $role = $terbatas ? 'instruktur' : ($request->input('role') ?: 'instruktur');
 
-        // Force lokasi_blc_id = BLC milik ketua tim ini (abaikan nilai dari request)
-        $lokasiBlcId = $cakupan;
-
-        // Validasi: hanya nama_lengkap wajib, role dan lokasi_blc_id akan di-force
         $validated = $request->validate([
             'nama_lengkap' => 'required|string|max:255',
-            'role' => 'sometimes|string|max:100',  // akan di-overwrite jadi instruktur
-            'lokasi_blc_id' => 'sometimes|integer',  // akan di-overwrite jadi BLC milik ketua tim
+            'role' => 'sometimes|string|max:100',
+            'lokasi_blc_id' => 'nullable|integer',
             'avatar' => 'nullable|string',
-            'gender' => 'nullable|string|in:L,P',
+            // Email wajib & unik hanya untuk Instruktur (identitas untuk akun login di User Manager)
+            'email' => [
+                Rule::requiredIf($role === 'instruktur'),
+                'nullable', 'email', 'max:255',
+                Rule::unique('tim_blc', 'email')->where('is_delete', false),
+            ],
             'phone' => 'nullable|string|max:50',
-            'email' => 'nullable|email|max:255',
-            'username' => 'nullable|string|max:100',
+            'gender' => 'nullable|string|in:L,P',
             'is_delete' => 'sometimes|boolean',
         ], [
-            'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi untuk Instruktur.',
+            'email.unique' => 'Email sudah dipakai personil Tim BLC lain.',
         ]);
 
-        // Force role dan lokasi_blc_id setelah validasi
         $validated['role'] = $role;
-        $validated['lokasi_blc_id'] = $lokasiBlcId;
 
-        // Pastikan email bukan akun non-instruktur
+        if ($terbatas) {
+            // Abaikan nilai dari request: BLC selalu BLC milik ketua tim, dan tidak boleh langsung nonaktif.
+            $validated['lokasi_blc_id'] = $cakupan->lokasiTunggal();
+            unset($validated['is_delete']);
+        }
+
         if ($role === 'instruktur') {
             $this->pastikanEmailBukanAkunNonInstruktur($validated['email'] ?? null);
         }
 
-        $tim = $this->repository->create($validated);
+        $tim = DB::transaction(function () use ($validated, $terbatas, $cakupan, $request) {
+            $tim = $this->repository->create($validated);
+            if ($terbatas) {
+                $this->repository->catatRiwayat($tim->id, null, $cakupan->lokasiTunggal(), (int) $request->user('api')->id);
+            }
+
+            return $tim;
+        });
+
         return response()->json(['data' => $tim], 201);
     }
 
@@ -133,13 +130,6 @@ final class TimBlcController extends Controller
         if (!$tim) {
             return response()->json(['message' => 'Tim BLC not found'], 404);
         }
-
-        // Ketua tim hanya boleh melihat anggota BLC-nya sendiri
-        $cakupan = CakupanAkses::dapatkan();
-        if ($cakupan !== null && $cakupan !== false && $tim->lokasiBlcId != $cakupan) {
-            return response()->json(['message' => 'Akses ditolak: bukan anggota BLC Anda'], 403);
-        }
-
         if (! $this->admin($request) && $tim->isDelete) {
             return response()->json(['message' => 'Tim BLC not found'], 404);
         }
@@ -153,27 +143,38 @@ final class TimBlcController extends Controller
             return response()->json(['message' => 'Tim BLC not found'], 404);
         }
 
-        // Ketua tim hanya boleh mengupdate anggota BLC-nya sendiri
-        $cakupan = CakupanAkses::dapatkan();
-        if ($cakupan !== null && $cakupan !== false && $existing->lokasiBlcId != $cakupan) {
-            return response()->json(['message' => 'Akses ditolak: bukan anggota BLC Anda'], 403);
+        $cakupan = CakupanAkses::dari($request->user('api'));
+        $terbatas = ! $cakupan->tanpaBatas();
+
+        if ($terbatas) {
+            if (! $cakupan->terhubung()) {
+                return $this->tolakBelumTerhubung();
+            }
+            // Hanya instruktur di BLC miliknya yang boleh disentuh.
+            if (! $cakupan->boleh($existing->lokasiBlcId) || ($existing->role ?? 'instruktur') !== 'instruktur') {
+                return response()->json(['message' => 'Anggota ini bukan bagian dari BLC Anda'], 403);
+            }
+            // Role tidak boleh diubah oleh ketua tim.
+            $request->request->remove('role');
+            // BLC hanya boleh tetap BLC sendiri atau null (lepas).
+            if ($request->filled('lokasi_blc_id') && ! $cakupan->boleh((int) $request->input('lokasi_blc_id'))) {
+                return response()->json(['message' => 'Anggota tidak boleh ditempatkan di BLC lain'], 403);
+            }
         }
 
-        // Force role = instruktur untuk ketua tim
-        $role = 'instruktur';
-        if ($request->user() && in_array('ketua_tim', $request->user()->roles->pluck('slug')->toArray())) {
-            $role = 'instruktur';
-        }
+        $this->normalisasiEmail($request);
 
-        // Penentuan apakah request hanya mengandung is_delete (status update saja)
-        $hanyaStatus = array_keys($request->all()) === ['is_delete'];
+        $role = $terbatas
+            ? 'instruktur'
+            : ($request->has('role') ? ($request->input('role') ?: 'instruktur') : ($existing->role ?? 'instruktur'));
 
-        // Rule email wajib: hanya jika role instruktur DAN ada perubahan data identitas
-        // Request yang hanya mengandung lokasi_blc_id dan/atau is_delete tidak boleh memicu error email wajib
+        // Request yang hanya berisi lokasi_blc_id dan/atau is_delete (lepas, aktif/nonaktif)
+        // bukan perubahan identitas: jangan dipaksa mengisi email.
+        $kunci = array_keys($request->all());
+        $hanyaStatus = $kunci !== [] && array_diff($kunci, ['is_delete', 'lokasi_blc_id']) === [];
         $emailWajib = $role === 'instruktur' && !$hanyaStatus
             && ($request->has('email') || empty($existing->email));
 
-        // Build rules - whitelist field yang boleh diubah
         $rules = [
             'nama_lengkap' => 'sometimes|required|string|max:255',
             'role' => 'sometimes|string|max:100',
@@ -181,9 +182,7 @@ final class TimBlcController extends Controller
             'avatar' => 'nullable|string',
             'email' => [
                 Rule::requiredIf($emailWajib),
-                'nullable',
-                'email',
-                'max:255',
+                'nullable', 'email', 'max:255',
                 Rule::unique('tim_blc', 'email')->ignore($id)->where('is_delete', false),
             ],
             'phone' => 'nullable|string|max:50',
@@ -192,45 +191,59 @@ final class TimBlcController extends Controller
             'is_delete' => 'sometimes|boolean',
         ];
 
-        // Force role menjadi instruktur setelah validasi
+        // Email Tim BLC disalin ke users.email (email login) bila sudah tertaut ke akun
+        if ($existing->userId) {
+            $rules['email'][] = Rule::unique('users', 'email')->ignore($existing->userId);
+        }
+
         $validated = $request->validate($rules, [
             'email.required' => 'Email wajib diisi untuk Instruktur.',
             'email.unique' => 'Email sudah dipakai akun atau personil lain.',
         ]);
 
-        // Force role setelah validasi - ini yang penting agar ketua tim tidak bisa ganti role
-        $validated['role'] = $role;
-
-        // LOGIC BARU: lokasi_blc_id hanya boleh bernilai BLC-nya sendiri atau null
-        // Jika user coba pindahkan ke BLC lain, blokir
-        if (isset($validated['lokasi_blc_id']) && $validated['lokasi_blc_id'] !== null) {
-            // Cek apakah lokasi_blc_id ini sesuai dengan BLC milik user ini
-            $timBlcUser = \App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel::query()
-                ->where('user_id', $request->user('api')?->id ?? null)
-                ->where('is_delete', false)
-                ->first();
-
-            if ($timBlcUser && $timBlcUser->lokasi_blc_id != $validated['lokasi_blc_id']) {
-                return response()->json([
-                    'message' => 'Tidak dapat memindahkan ke BLC lain. Anggota hanya boleh berada di BLC milik ketua tim ini.',
-                ], 403);
-            }
+        if ($terbatas) {
+            unset($validated['role']);
         }
 
-        // Pastikan email bukan akun non-instruktur
         if ($role === 'instruktur' && !empty($validated['email']) && !$existing->userId) {
             $this->pastikanEmailBukanAkunNonInstruktur($validated['email']);
         }
 
-        $tim = $this->repository->update($id, $validated);
+        $melepas = $terbatas
+            && array_key_exists('lokasi_blc_id', $validated)
+            && $validated['lokasi_blc_id'] === null
+            && $existing->lokasiBlcId !== null;
+        $menonaktifkan = $terbatas
+            && ($validated['is_delete'] ?? false) === true
+            && ! $existing->isDelete;
+
+        if (($melepas || $menonaktifkan) && $this->repository->adaKelasAktif($id)) {
+            return response()->json([
+                'message' => 'Anggota masih memiliki kelas aktif, alihkan kelasnya dulu',
+            ], 422);
+        }
+
+        $tim = DB::transaction(function () use ($id, $validated, $melepas, $existing, $request) {
+            $tim = $this->repository->update($id, $validated);
+            if ($melepas) {
+                $this->repository->catatRiwayat($id, $existing->lokasiBlcId, null, (int) $request->user('api')->id);
+            }
+
+            return $tim;
+        });
+
         return response()->json(['data' => $tim]);
     }
 
     public function destroy(int $id): JsonResponse
     {
-        // DELETE tetap hanya superadmin
         $this->repository->delete($id);
         return response()->json(['message' => 'Deleted']);
+    }
+
+    private function tolakBelumTerhubung(): JsonResponse
+    {
+        return response()->json(['message' => 'Akun ketua tim belum terhubung ke BLC'], 403);
     }
 
     /** Email disimpan huruf kecil tanpa spasi agar pencocokan dengan users.email konsisten. */
@@ -254,6 +267,15 @@ final class TimBlcController extends Controller
             throw ValidationException::withMessages([
                 'email' => 'Email ini sudah dipakai akun dengan peran lain.',
             ]);
+        }
+    }
+
+    private function admin(Request $request): bool
+    {
+        try {
+            return $request->user('api')?->hasRole(Role::SUPERADMIN) ?? false;
+        } catch (\Throwable) {
+            return false;
         }
     }
 
