@@ -23,9 +23,13 @@ final class LokasiBlcServiceProvider extends ServiceProvider
 
             Route::middleware(['auth:api', 'role:superadmin'])->group(function (): void {
                 Route::post('/', [Http\LokasiBlcController::class, 'store']);
+                Route::delete('/{id}', [Http\LokasiBlcController::class, 'destroy']);
+            });
+
+            // Ketua tim hanya boleh mengubah (data operasional BLC miliknya; dibatasi di controller).
+            Route::middleware(['auth:api', 'role:superadmin,ketua_tim'])->group(function (): void {
                 Route::put('/{id}', [Http\LokasiBlcController::class, 'update']);
                 Route::patch('/{id}', [Http\LokasiBlcController::class, 'update']);
-                Route::delete('/{id}', [Http\LokasiBlcController::class, 'destroy']);
             });
         });
     }

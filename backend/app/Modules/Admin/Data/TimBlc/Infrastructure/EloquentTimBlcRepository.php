@@ -7,6 +7,7 @@ use App\Modules\Admin\Data\TimBlc\Domain\TimBlc;
 use App\Modules\Admin\Data\TimBlc\Infrastructure\TimBlcModel;
 use App\Models\User;
 use App\Models\Role;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Implementasi Repository untuk Tim BLC menggunakan Eloquent.
@@ -124,6 +125,40 @@ final class EloquentTimBlcRepository implements TimBlcRepository
     {
         return TimBlcModel::with('lokasi')->aktif()->orderBy('id', 'desc')->get()->map(fn ($m) => $this->toDomain($m))->all();
 }
+    public function getInstrukturByLokasi(int $lokasiBlcId): array
+    {
+        return TimBlcModel::with('lokasi')
+            ->where('lokasi_blc_id', $lokasiBlcId)
+            ->where('role', 'instruktur')
+            ->orderBy('id', 'desc')
+            ->get()
+            ->map(fn ($m) => $this->toDomain($m))
+            ->all();
+    }
+
+    public function adaKelasAktif(int $timBlcId): bool
+    {
+        return DB::table('kelas')
+            ->where('instruktur_id', $timBlcId)
+            ->where('is_delete', false)
+            ->whereIn('status', [1, 2]) // 1 = berlangsung, 2 = akan datang
+            ->exists();
+    }
+
+    public function catatRiwayat(int $timBlcId, ?int $dariLokasiId, ?int $keLokasiId, int $olehUserId, ?string $alasan = null): void
+    {
+        DB::table('riwayat_penugasan')->insert([
+            'tim_blc_id' => $timBlcId,
+            'dari_lokasi_id' => $dariLokasiId,
+            'ke_lokasi_id' => $keLokasiId,
+            'tanggal' => now()->toDateString(),
+            'oleh_user_id' => $olehUserId,
+            'alasan' => $alasan,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
     public function createWithUser(array $data): TimBlc
     {
         return $this->create($data);
