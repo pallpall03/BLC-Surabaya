@@ -17,15 +17,18 @@ final class LokasiBlcServiceProvider extends ServiceProvider
     public static function routes(): void
     {
         Route::prefix('lokasi-blc')->group(function (): void {
-            Route::get('/', [Http\LokasiBlcController::class, 'index']);
-            Route::get('/aktif', [Http\LokasiBlcController::class, 'aktif']);
-            Route::get('/{id}', [Http\LokasiBlcController::class, 'show']);
+            Route::get('/', [\App\Modules\Admin\Data\LokasiBlc\Http\LokasiBlcController::class, 'index']);
+            Route::get('/aktif', [\App\Modules\Admin\Data\LokasiBlc\Http\LokasiBlcController::class, 'aktif']);
+            Route::get('/{id}', [\App\Modules\Admin\Data\LokasiBlc\Http\LokasiBlcController::class, 'show']);
+
+            Route::middleware(['auth:api', 'role:superadmin', 'role:ketua_tim'])->group(function (): void {
+                Route::post('/', [\App\Modules\Admin\Data\LokasiBlc\Http\LokasiBlcController::class, 'store']);
+                Route::put('/{id}', [\App\Modules\Admin\Data\LokasiBlc\Http\LokasiBlcController::class, 'update']);
+                Route::patch('/{id}', [\App\Modules\Admin\Data\LokasiBlc\Http\LokasiBlcController::class, 'update']);
+            });
 
             Route::middleware(['auth:api', 'role:superadmin'])->group(function (): void {
-                Route::post('/', [Http\LokasiBlcController::class, 'store']);
-                Route::put('/{id}', [Http\LokasiBlcController::class, 'update']);
-                Route::patch('/{id}', [Http\LokasiBlcController::class, 'update']);
-                Route::delete('/{id}', [Http\LokasiBlcController::class, 'destroy']);
+                Route::delete('/{id}', [\App\Modules\Admin\Data\LokasiBlc\Http\LokasiBlcController::class, 'destroy']);
             });
         });
     }

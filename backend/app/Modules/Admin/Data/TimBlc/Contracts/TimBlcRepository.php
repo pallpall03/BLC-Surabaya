@@ -5,9 +5,7 @@ namespace App\Modules\Admin\Data\TimBlc\Contracts;
 use App\Shared\Contracts\Repository;
 use App\Modules\Admin\Data\TimBlc\Domain\TimBlc;
 
-/**
- * @extends Repository<TimBlc>
- */
+/** @extends Repository<TimBlc> */
 interface TimBlcRepository extends Repository
 {
     public function getByRole(string $role): array;
@@ -19,4 +17,9 @@ interface TimBlcRepository extends Repository
     public function createWithUser(array $data): TimBlc;
     public function updateWithUserSync(int $id, array $data): TimBlc;
     public function getInstrukturWithUserStatus(): array;
+
+    // New methods for cakupan filtering
+    public function getByLokasiBlcId(int $lokasiBlcId): array;
+    public function getByLokasiBlcIdAktif(int $lokasiBlcId): array;
+    public function findByLokasiBlcId(int $lokasiBlcId): ?TimBlc;
 }
